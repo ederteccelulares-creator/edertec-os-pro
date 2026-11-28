@@ -308,6 +308,14 @@ export default function EpartsCatalogAdminPanel({companyId,initialTab='products'
           gap: 10px;
         }
       }
+      @media(min-width:1000px){
+        .eparts-admin-panel .eparts-tabs{grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:12px!important}
+        .eparts-admin-panel .eparts-tabs>button{min-height:54px!important;font-size:13px!important;padding:13px 12px!important}
+        .eparts-admin-panel .company-form-grid{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:16px!important}
+        .eparts-admin-panel .company-form{padding:24px!important}
+        .eparts-admin-panel .company-table-wrap table{min-width:900px}
+        .eparts-admin-panel .company-table-wrap th,.eparts-admin-panel .company-table-wrap td{padding:14px 16px;font-size:13px}
+      }
       /* EPARTS: identidade visual preta e vermelha compartilhada */
       .eparts-admin-panel .eparts-tabs>button{border:1px solid #64202a!important;background:#171012!important;color:#f4eeee!important}
       .eparts-admin-panel .eparts-tabs>button.company-primary,
