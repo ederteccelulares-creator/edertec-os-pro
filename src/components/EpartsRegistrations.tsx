@@ -20,6 +20,8 @@ export default function EpartsRegistrations({companyId,initialTab,initialCreate=
   const [accessSupplier,setAccessSupplier]=useState<Row|null>(null)
   const [accessUsername,setAccessUsername]=useState('')
   const [accessPassword,setAccessPassword]=useState('')
+  const [brandSuppliers,setBrandSuppliers]=useState<Row[]>([])
+  const [brandSupplierId,setBrandSupplierId]=useState('')
   const table=tab==='customers'?'eparts_customers':tab==='suppliers'?'eparts_suppliers':tab==='brands'?'eparts_brands':'eparts_categories'
   const label=tab==='customers'?'cliente':tab==='suppliers'?'fornecedor':tab==='brands'?'marca':'categoria'
   const load=async()=>{
@@ -29,13 +31,27 @@ export default function EpartsRegistrations({companyId,initialTab,initialCreate=
       const columns=tab==='customers'?'id,name,phone,email,document,address':tab==='suppliers'?'id,name,contact_name,phone,email,document,notes,is_active,username':tab==='brands'?'id,name':'id,name,description,is_active'
       const {data,error}=await supabase.from(table).select(columns).eq('company_id',companyId).order('name')
       if(error)throw error
-      setRows(data||[])
+      if(tab==='brands'){
+        const [{data:supplierData,error:supplierError},{data:links,error:linksError}]=await Promise.all([
+          supabase.from('eparts_suppliers').select('id,name').eq('company_id',companyId).eq('is_active',true).order('name'),
+          supabase.from('eparts_supplier_brands').select('brand_id,supplier_id').eq('company_id',companyId)
+        ])
+        if(supplierError)throw supplierError
+        if(linksError)throw linksError
+        const supplierList=supplierData||[]
+        setBrandSuppliers(supplierList)
+        const supplierNames=new Map(supplierList.map(s=>[s.id,s.name]))
+        const supplierByBrand=new Map((links||[]).map(link=>[link.brand_id,{supplier_id:link.supplier_id,supplier_name:supplierNames.get(link.supplier_id)||'Fornecedor não encontrado'}]))
+        setRows((data||[]).map(row=>({...row,...(supplierByBrand.get(row.id)||{})})))
+      }else{
+        setRows(data||[])
+      }
     } catch(e) {setError(e instanceof Error?e.message:'Não foi possível carregar os cadastros.')}
     finally {setLoading(false)}
   }
   useEffect(()=>{void load()},[companyId,tab])
   useEffect(()=>{setTab(initialTab);setShowForm(initialCreate)},[initialTab,initialCreate])
-  const startNew=()=>{setForm(empty);setError('');setNotice('');setShowForm(true)}
+  const startNew=()=>{setForm(empty);setBrandSupplierId('');setError('');setNotice('');setShowForm(true)}
   async function save(e:FormEvent){
     e.preventDefault();if(!supabase)return
     if(form.name.trim().length<2){setError('Informe um nome com pelo menos 2 caracteres.');return}
@@ -45,9 +61,20 @@ export default function EpartsRegistrations({companyId,initialTab,initialCreate=
       if(tab==='customers') payload={...payload,phone:form.phone.trim()||null,email:form.email.trim()||null,document:form.document.trim()||null,address:{street:form.street.trim(),number:form.number.trim(),complement:form.complement.trim(),neighborhood:form.neighborhood.trim(),city:form.city.trim(),state:form.state.trim(),zip:form.zip.trim(),notes:form.notes.trim()}}
       if(tab==='suppliers') payload={...payload,contact_name:form.contact_name.trim()||null,phone:form.phone.trim()||null,email:form.email.trim()||null,document:form.document.trim()||null,notes:form.notes.trim()||null,is_active:true}
       if(tab==='categories') payload={...payload,description:form.description.trim()||null,is_active:true}
-      const {error}=await supabase.from(table).insert(payload)
-      if(error)throw error
-      setForm(empty);setShowForm(false);setNotice(label[0].toUpperCase()+label.slice(1)+' cadastrado(a) com sucesso.');await load()
+      if(tab==='brands'){
+        if(!brandSupplierId){throw new Error('Selecione o fornecedor responsável por esta marca.')}
+        const {data:brand,error:brandError}=await supabase.from('eparts_brands').insert(payload).select('id').single()
+        if(brandError)throw brandError
+        const {error:linkError}=await supabase.from('eparts_supplier_brands').insert({company_id:companyId,brand_id:brand.id,supplier_id:brandSupplierId})
+        if(linkError){
+          await supabase.from('eparts_brands').delete().eq('id',brand.id).eq('company_id',companyId)
+          throw linkError
+        }
+      }else{
+        const {error}=await supabase.from(table).insert(payload)
+        if(error)throw error
+      }
+      setForm(empty);setBrandSupplierId('');setShowForm(false);setNotice(label[0].toUpperCase()+label.slice(1)+' cadastrado(a) com sucesso.');await load()
     } catch(e) {setError(e instanceof Error?e.message:'Não foi possível salvar o cadastro.')}
     finally {setBusy(false)}
   }
@@ -74,13 +101,13 @@ export default function EpartsRegistrations({companyId,initialTab,initialCreate=
       .eparts-registrations .er-form{display:grid;gap:10px;padding:14px;margin:12px 0;border:1px solid #8f1524;border-radius:14px;background:#12110f}
       .eparts-registrations .er-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
       .eparts-registrations label{display:grid;gap:6px;color:#d7c8ab;font-size:12px}
-      .eparts-registrations input,.eparts-registrations textarea{width:100%;min-height:43px;box-sizing:border-box;padding:10px;border:1px solid #57472f;border-radius:9px;background:#090909;color:#fff;font-size:16px}
+      .eparts-registrations input,.eparts-registrations textarea,.eparts-registrations select{width:100%;min-height:43px;box-sizing:border-box;padding:10px;border:1px solid #57472f;border-radius:9px;background:#090909;color:#fff;font-size:16px}
       .eparts-registrations .er-actions{display:flex;gap:9px;justify-content:flex-end;flex-wrap:wrap}
       .eparts-registrations .er-table{width:100%;overflow:auto}
       .eparts-registrations table{width:100%;min-width:520px;border-collapse:collapse}
       .eparts-registrations th,.eparts-registrations td{padding:12px;text-align:left;border-bottom:1px solid #3c3327;color:#e8e0d3;font-size:12px}
       .eparts-registrations th{color:#ed142c;font-size:10px}
-      .eparts-registrations .er-message{padding:11px;border-radius:9px;margin:10px 0;background:#292016;color:#ffb5bd}
+      .eparts-registrations select{min-height:43px;box-sizing:border-box;padding:10px;border:1px solid #57472f;border-radius:9px;background:#090909;color:#fff;font-size:16px}\n      .eparts-registrations .er-message{padding:11px;border-radius:9px;margin:10px 0;background:#292016;color:#ffb5bd}
       @media(max-width:600px){.eparts-registrations .er-grid{grid-template-columns:1fr}.eparts-registrations .er-form{padding:12px}}
       @media(min-width:1000px){
         .eparts-registrations .er-tabs{grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:20px 0}
@@ -118,6 +145,7 @@ export default function EpartsRegistrations({companyId,initialTab,initialCreate=
         <label>Nome {tab==='customers'?'completo':tab==='suppliers'?'da empresa / fornecedor':tab==='brands'?'da marca':'da categoria'}<input autoFocus required value={form.name} onChange={e=>setForm(v=>({...v,name:e.target.value}))} placeholder="Digite o nome"/></label>
         {tab==='customers'&&<><label>Telefone / WhatsApp<input value={form.phone} onChange={e=>setForm(v=>({...v,phone:e.target.value}))}/></label><label>E-mail<input type="email" value={form.email} onChange={e=>setForm(v=>({...v,email:e.target.value}))}/></label><label>CPF / CNPJ<input value={form.document} onChange={e=>setForm(v=>({...v,document:e.target.value}))}/></label><label>CEP<input value={form.zip} onChange={e=>setForm(v=>({...v,zip:e.target.value}))}/></label><label>Rua<input value={form.street} onChange={e=>setForm(v=>({...v,street:e.target.value}))}/></label><label>Número<input value={form.number} onChange={e=>setForm(v=>({...v,number:e.target.value}))}/></label><label>Complemento<input value={form.complement} onChange={e=>setForm(v=>({...v,complement:e.target.value}))}/></label><label>Bairro<input value={form.neighborhood} onChange={e=>setForm(v=>({...v,neighborhood:e.target.value}))}/></label><label>Cidade<input value={form.city} onChange={e=>setForm(v=>({...v,city:e.target.value}))}/></label><label>Estado<input maxLength={2} value={form.state} onChange={e=>setForm(v=>({...v,state:e.target.value.toUpperCase()}))}/></label></>}
         {tab==='suppliers'&&<><label>Responsável<input value={form.contact_name} onChange={e=>setForm(v=>({...v,contact_name:e.target.value}))}/></label><label>Telefone / WhatsApp<input value={form.phone} onChange={e=>setForm(v=>({...v,phone:e.target.value}))}/></label><label>E-mail<input type="email" value={form.email} onChange={e=>setForm(v=>({...v,email:e.target.value}))}/></label><label>CPF / CNPJ<input value={form.document} onChange={e=>setForm(v=>({...v,document:e.target.value}))}/></label></>}
+        {tab==='brands'&&<label>Fornecedor responsável pela marca<select required value={brandSupplierId} onChange={e=>setBrandSupplierId(e.target.value)}><option value="">Selecione o fornecedor</option>{brandSuppliers.map(s=><option key={s.id} value={s.id}>{s.name}</option>)}</select>{brandSuppliers.length===0&&<small>Cadastre e ative um fornecedor antes de cadastrar a marca.</small>}</label>}
         {(tab==='categories')&&<label>Descrição<input value={form.description} onChange={e=>setForm(v=>({...v,description:e.target.value}))}/></label>}
       </div>
       {tab==='customers'&&<label>Observações<textarea rows={2} value={form.notes} onChange={e=>setForm(v=>({...v,notes:e.target.value}))}/></label>}
@@ -125,6 +153,6 @@ export default function EpartsRegistrations({companyId,initialTab,initialCreate=
       <div className="er-actions"><button type="button" className="company-secondary" onClick={()=>setShowForm(false)}>Cancelar</button><button className="company-primary" disabled={busy}>{busy?'Salvando...':'Salvar '+label}</button></div>
     </form>}
     <label style={{display:'block',margin:'14px 0'}}>Buscar {label}<input value={search} onChange={e=>setSearch(e.target.value)} placeholder={'Digite o nome do '+label}/></label>
-    {loading?<p className="company-empty">Carregando cadastros...</p>:filtered.length===0?<p className="company-empty">Nenhum(a) {label} encontrado(a). Clique em “Cadastrar {label}” para adicionar.</p>:<div className="er-table"><table><thead><tr><th>NOME</th>{tab==='customers'&&<><th>TELEFONE</th><th>E-MAIL</th><th>DOCUMENTO</th></>}{tab==='suppliers'&&<><th>RESPONSÁVEL</th><th>TELEFONE</th><th>E-MAIL</th><th>USUÁRIO</th><th>ACESSO</th></>}{tab==='categories'&&<th>DESCRIÇÃO</th>}{tab==='brands'&&<th>CADASTRO</th>}</tr></thead><tbody>{filtered.map(r=><tr key={r.id}><td><b>{r.name}</b></td>{tab==='customers'&&<><td data-label="TELEFONE">{r.phone||'—'}</td><td data-label="E-MAIL">{r.email||'—'}</td><td data-label="DOCUMENTO">{r.document||'—'}</td></>}{tab==='suppliers'&&<><td data-label="RESPONSÁVEL">{r.contact_name||'—'}</td><td data-label="TELEFONE">{r.phone||'—'}</td><td data-label="E-MAIL">{r.email||'—'}</td><td data-label="USUÁRIO">{r.username||'Não criado'}</td><td data-label="ACESSO"><button type="button" className="company-secondary" onClick={()=>{setAccessSupplier(r);setAccessUsername(r.username||'');setAccessPassword('')}}>{r.username?'Alterar acesso':'Criar acesso'}</button></td></>}{tab==='categories'&&<td>{r.description||'—'}</td>}{tab==='brands'&&<td>Ativa</td>}</tr>)}</tbody></table></div>}
+    {loading?<p className="company-empty">Carregando cadastros...</p>:filtered.length===0?<p className="company-empty">Nenhum(a) {label} encontrado(a). Clique em “Cadastrar {label}” para adicionar.</p>:<div className="er-table"><table><thead><tr><th>NOME</th>{tab==='customers'&&<><th>TELEFONE</th><th>E-MAIL</th><th>DOCUMENTO</th></>}{tab==='suppliers'&&<><th>RESPONSÁVEL</th><th>TELEFONE</th><th>E-MAIL</th><th>USUÁRIO</th><th>ACESSO</th></>}{tab==='categories'&&<th>DESCRIÇÃO</th>}{tab==='brands'&&<th>FORNECEDOR RESPONSÁVEL</th>}</tr></thead><tbody>{filtered.map(r=><tr key={r.id}><td><b>{r.name}</b></td>{tab==='customers'&&<><td data-label="TELEFONE">{r.phone||'—'}</td><td data-label="E-MAIL">{r.email||'—'}</td><td data-label="DOCUMENTO">{r.document||'—'}</td></>}{tab==='suppliers'&&<><td data-label="RESPONSÁVEL">{r.contact_name||'—'}</td><td data-label="TELEFONE">{r.phone||'—'}</td><td data-label="E-MAIL">{r.email||'—'}</td><td data-label="USUÁRIO">{r.username||'Não criado'}</td><td data-label="ACESSO"><button type="button" className="company-secondary" onClick={()=>{setAccessSupplier(r);setAccessUsername(r.username||'');setAccessPassword('')}}>{r.username?'Alterar acesso':'Criar acesso'}</button></td></>}{tab==='categories'&&<td>{r.description||'—'}</td>}{tab==='brands'&&<td>{r.supplier_name||'Não vinculado'}</td>}</tr>)}</tbody></table></div>}
   </section>
 }
