@@ -181,6 +181,10 @@ export default function EpartsSupplierPortal(){
       }
       @media(max-width:720px){.ep-supplier-root{padding:18px 12px 30px}.ep-supplier-card{padding:15px}.ep-supplier-login{padding:24px 17px}.ep-supplier-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.ep-supplier-stat{padding:13px}.ep-supplier-stat strong{font-size:19px}.ep-supplier-top{align-items:flex-start;flex-direction:column}.ep-supplier-top button{align-self:flex-end}.ep-supplier-login-links span{font-size:10px}}
       /* Ajustes de organização do portal do fornecedor em telas pequenas */
+      /* O portal é uma página independente: neutraliza o recuo global do <main> do painel administrativo. */
+      .ep-supplier-root{margin-left:0!important;width:100%!important;max-width:100%!important;min-width:0!important;left:auto!important;right:auto!important}
+      .ep-supplier-root .ep-supplier-wrap{width:min(1100px,100%);margin-left:auto;margin-right:auto}
+      @media(min-width:1100px){.ep-supplier-root .ep-supplier-login{width:min(720px,100%);margin-left:auto;margin-right:auto}}
       .ep-supplier-root{box-sizing:border-box;width:100%;max-width:100%;overflow-x:hidden}
       .ep-supplier-root *{box-sizing:border-box}
       .ep-supplier-wrap{min-width:0;width:100%}
