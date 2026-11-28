@@ -5467,3 +5467,26 @@ td b { font-weight:650; }
  .company-app .company-main .company-pos-mobile-v2 .company-pos-mobile-payment>b{font-size:12px!important}
  .company-app .company-main .company-pos-mobile-v2 .company-pos-more{margin:0!important}
 }
+
+
+/* PDV: formas de pagamento visiveis em desktop e mobile */
+.company-app .company-main .company-pos-mobile-payment{
+ display:grid!important;gap:10px!important;margin-top:10px!important;padding:12px!important;
+ border:1px solid #594735!important;border-radius:11px!important;background:#171418!important;
+}
+.company-app .company-main .company-pos-mobile-payment>b{color:#e8c98e!important;font-size:12px!important}
+.company-app .company-main .company-pos-payment-grid{
+ display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:8px!important;
+}
+.company-app .company-main .company-pos-payment-grid button{
+ min-height:44px;padding:8px;border:1px solid #654a35;border-radius:9px;
+ background:#171418;color:#e8d9c7;font-size:11px;font-weight:700;cursor:pointer;
+}
+.company-app .company-main .company-pos-payment-grid button.selected{
+ border-color:#c75a61;background:linear-gradient(145deg,#552027,#35171c);
+ color:#fff1df;box-shadow:inset 0 0 0 1px #d46b70;
+}
+.company-app .company-main .company-pos-payment-hint{color:#e8bd70;font-size:10px}
+@media(max-width:760px){
+ .company-app .company-main .company-pos-payment-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+}
