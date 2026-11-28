@@ -119,6 +119,34 @@ export default function EpartsPublicCatalog(){
    .ep-store-form input:focus,.ep-store-form textarea:focus{border-color:#f04459;box-shadow:0 0 0 3px #f0445920}
    .ep-store-submit{border:0;border-radius:11px;padding:15px;background:linear-gradient(110deg,#ed142c,#a5001b);color:#fff;font-weight:900;cursor:pointer}
    .ep-store-submit:disabled{opacity:.55}
+   /* Desktop catalog layout: wider canvas, wrapped categories and balanced product grid */
+   @media(min-width:1024px){
+    .ep-store-head-inner{width:min(1440px,100%);min-height:88px;padding:16px 36px}
+    .ep-store-brand strong{font-size:24px}
+    .ep-store-cart{padding:14px 20px;font-size:14px}
+    .ep-store-hero{width:min(1440px,100%);padding:58px 36px 34px}
+    .ep-store-hero-box{min-height:330px;padding:58px 64px}
+    .ep-store-hero h1{max-width:760px;font-size:clamp(48px,4vw,68px)}
+    .ep-store-hero p{font-size:17px}
+    .ep-store-searchbar{max-width:720px}
+    .ep-store-benefits{width:min(1440px,100%);padding:8px 36px 22px;gap:22px}
+    .ep-store-benefit{font-size:13px}
+    .ep-store-benefit b{font-size:13px}
+    .ep-store-section{width:min(1440px,100%);padding:22px 36px 88px}
+    .ep-store-categories{flex-wrap:wrap;overflow:visible;gap:12px;padding:8px 0 22px}
+    .ep-store-category{min-width:118px;min-height:86px}
+    .ep-store-products{grid-template-columns:repeat(4,minmax(0,1fr));gap:22px}
+    .ep-store-product-image{height:250px;padding:22px}
+    .ep-store-product-body{padding:20px}
+    .ep-store-product h3{font-size:17px;min-height:46px}
+    .ep-store-product-desc{font-size:13px;min-height:40px}
+    .ep-store-product-price{font-size:25px}
+    .ep-store-add{min-height:48px;font-size:13px}
+    .ep-store-local{width:min(1368px,calc(100% - 72px));padding:16px 24px}
+   }
+   @media(min-width:1500px){
+    .ep-store-products{grid-template-columns:repeat(5,minmax(0,1fr))}
+   }
    @media(max-width:640px){
     .ep-store-head-inner{min-height:66px;padding:10px 14px}
     .ep-store-mark{width:39px;height:39px}
