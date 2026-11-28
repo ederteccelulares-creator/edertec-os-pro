@@ -29,13 +29,33 @@ jobs:
         run: npm install
 
       - name: Build Eparts
-        run: npm run build -- --mode eparts
+        env:
+          VITE_SUPABASE_URL: https://btouoeftgatyrvuobicr.supabase.co
+          VITE_SUPABASE_ANON_KEY: ${{ secrets.EPARTS_SUPABASE_PUBLISHABLE_KEY }}
+        run: |
+          test -n "$VITE_SUPABASE_URL"
+          test -n "$VITE_SUPABASE_ANON_KEY"
+          npm run build -- --mode eparts
 
       - name: Install lftp
         run: sudo apt-get update && sudo apt-get install -y lftp
 
-      - name: Verify lftp
-        run: lftp --version
+      - name: Verify deployment target
+        env:
+          FTP_SERVER_DIR: ${{ secrets.FTP_SERVER_DIR }}
+        run: |
+          if [ -z "$FTP_SERVER_DIR" ]; then
+            echo "FTP_SERVER_DIR não está configurado."
+            exit 1
+          fi
+          case "$FTP_SERVER_DIR" in
+            */eparts) ;;
+            *)
+              echo "Destino recusado: a pasta FTP precisa terminar exatamente em /eparts."
+              exit 1
+              ;;
+          esac
+          echo "Destino validado: pasta dedicada /eparts."
 
       - name: Upload Eparts files
         env:
@@ -45,10 +65,20 @@ jobs:
           FTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
           FTP_SERVER_DIR: ${{ secrets.FTP_SERVER_DIR }}
         run: |
+          set -eu
+          test -n "$FTP_SERVER"
+          test -n "$FTP_PORT"
+          test -n "$FTP_USERNAME"
+          test -n "$FTP_PASSWORD"
+          case "$FTP_SERVER_DIR" in
+            */eparts) ;;
+            *) echo "Destino FTP fora da pasta Eparts; publicação bloqueada."; exit 1 ;;
+          esac
           lftp -u "$FTP_USERNAME","$FTP_PASSWORD" \
             -p "$FTP_PORT" \
             "ftp://$FTP_SERVER" \
             -e "
+              set cmd:fail-exit yes
               set ftp:passive-mode true
               mirror --reverse \
                 ./dist/ \
