@@ -5341,3 +5341,55 @@ td b { font-weight:650; }
     max-width:100%!important;
   }
 }
+
+
+/* EDERTEC POS MOBILE V2 — dedicated compact header and true mobile layout */
+.company-pos-mobile-header{display:none}
+@media screen and (max-width:760px){
+  html body .company-app .company-main .company-pos.company-pos-mobile-v2{
+    display:flex!important;flex-direction:column!important;align-items:stretch!important;
+    gap:12px!important;width:100%!important;max-width:100%!important;min-height:0!important;
+    height:auto!important;margin:0!important;padding:0!important;
+  }
+  html body .company-app .company-main .company-pos-mobile-header{
+    display:flex!important;align-items:center!important;justify-content:space-between!important;
+    gap:12px!important;padding:14px 15px!important;margin:0 0 2px!important;
+    border:1px solid #715735!important;border-radius:14px!important;
+    background:linear-gradient(120deg,#25201b,#151519 72%)!important;
+    box-shadow:0 7px 18px #0005!important;color:#f5ead8!important;
+  }
+  html body .company-app .company-main .company-pos-mobile-header>div:first-child{
+    display:grid!important;gap:3px!important;min-width:0!important;
+  }
+  html body .company-app .company-main .company-pos-mobile-header small{
+    color:#d4ad68!important;font-size:9px!important;font-weight:800!important;letter-spacing:1.4px!important;
+  }
+  html body .company-app .company-main .company-pos-mobile-header b{
+    color:#fff2dd!important;font-size:18px!important;line-height:1.2!important;
+  }
+  html body .company-app .company-main .company-pos-mobile-header span{
+    color:#b9aa96!important;font-size:10px!important;
+  }
+  html body .company-app .company-main .company-pos-mobile-count{
+    display:flex!important;align-items:center!important;gap:5px!important;flex:0 0 auto!important;
+    padding:9px 11px!important;border:1px solid #745733!important;border-radius:10px!important;
+    background:#171411!important;color:#eacb8d!important;
+  }
+  html body .company-app .company-main .company-pos-mobile-count b{font-size:17px!important;color:#f5d58f!important}
+  html body .company-app .company-main .company-pos-mobile-count small{font-size:9px!important;color:#c7b79e!important;letter-spacing:0!important}
+  html body .company-app .company-main .company-pos-mobile-v2 .company-pos-products .company-empty{
+    display:block!important;min-height:0!important;height:auto!important;padding:9px 6px 4px!important;
+    margin:4px 0 0!important;font-size:11px!important;line-height:1.35!important;
+  }
+  html body .company-app .company-main .company-pos-mobile-v2 .company-pos-products{
+    min-height:0!important;height:auto!important;padding:12px!important;margin:0!important;
+    border:1px solid #3b3430!important;border-radius:14px!important;
+    background:#171719!important;box-shadow:0 5px 16px #0004!important;
+  }
+  html body .company-app .company-main .company-pos-mobile-v2 .company-pos-cart{
+    min-height:0!important;height:auto!important;margin:0!important;
+  }
+  html body .company-app .company-main .company-pos-mobile-v2 .company-pos-history{
+    margin:0!important;min-width:0!important;
+  }
+}
