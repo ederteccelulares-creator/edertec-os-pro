@@ -223,7 +223,28 @@ export default function EpartsSupplierPortal(){
         .ep-supplier-grid{grid-template-columns:minmax(0,1fr)}
         .ep-supplier-grid>.ep-supplier-stat:last-child:nth-child(odd){grid-column:auto}
       }
-    `}</style>
+    `}
+      /* Supplier portal high-contrast EPARTS identity */
+      .ep-supplier-root{--sp-red:#ff1738;--sp-panel:#17191f;--sp-border:#454a55;color:#fff!important;background:radial-gradient(ellipse at 50% 0%,#3a0c18 0%,#0a0b0e 58%)!important}
+      .ep-supplier-brand b,.ep-supplier-login-head h1,.ep-supplier-top h1,.ep-supplier-section-title{color:#fff!important}
+      .ep-supplier-brand small,.ep-supplier-top small{color:#ff657b!important}
+      .ep-supplier-card,.ep-supplier-stat{background:linear-gradient(145deg,#1c1f26,#111319)!important;border:1px solid #454a55!important;box-shadow:0 12px 32px #0009,inset 0 1px #ffffff0b!important}
+      .ep-supplier-login{border-top:3px solid #ff1738!important}
+      .ep-supplier-stat{border-left:3px solid #ff1738!important}
+      .ep-supplier-stat span,.ep-supplier-card p,.ep-supplier-login-head p{color:#c6cad3!important}
+      .ep-supplier-stat strong{color:#fff!important}
+      .ep-supplier-field{background:#0b0d12!important;border-color:#59606d!important}
+      .ep-supplier-field input{background:transparent!important;color:#fff!important}
+      .ep-supplier-field input::placeholder{color:#9299a7!important}
+      .ep-supplier-field:focus-within{border-color:#ff3655!important;box-shadow:0 0 0 3px #ff173822!important}
+      .ep-supplier-field button,.ep-supplier-top button{background:#2b111a!important;border:1px solid #ff3655!important;color:#fff!important}
+      .ep-supplier-login-submit{background:linear-gradient(100deg,#ff1738,#bd001f)!important;border:1px solid #ff667c!important;color:#fff!important;box-shadow:0 8px 22px #ff173833!important}
+      .ep-supplier-error{background:#3a1019!important;border-color:#ff405b!important;color:#fff!important}
+      .ep-supplier-notice{color:#c8ced8!important}
+      .ep-supplier-root table th{background:#30111b!important;color:#ff9aaa!important}
+      .ep-supplier-root table td{color:#f1f2f5!important;border-color:#373c46!important}
+
+</style>
     <div className="ep-supplier-wrap">
       <div className="ep-supplier-brand"><span className="ep-supplier-brand-mark"><Store size={23}/></span><div><b>EPARTS</b><small>PORTAL DO FORNECEDOR</small></div></div>
       {!session?<section className="ep-supplier-card ep-supplier-login">
