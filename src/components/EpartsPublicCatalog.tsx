@@ -201,7 +201,35 @@ export default function EpartsPublicCatalog(){
     .ep-store-products{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
     .ep-store-product-image{height:145px;padding:10px}
    }
-  `}</style>
+  `}
+   /* EPARTS storefront contrast and visual hierarchy */
+   .ep-public{background:#090a0d!important;color:#fff!important}
+   .ep-store-header{background:#0c0e13!important;border-bottom:1px solid #353a45!important}
+   .ep-store-brand strong{color:#fff!important}
+   .ep-store-brand small,.ep-store-kicker,.ep-store-section-head small{color:#ff657b!important}
+   .ep-store-searchbar,.ep-store-searchbar-header{background:#14171e!important;border:1px solid #555c69!important}
+   .ep-store-searchbar input{color:#fff!important}
+   .ep-store-searchbar input::placeholder{color:#a6adba!important}
+   .ep-store-nav{background:#0c0e13!important}
+   .ep-store-nav button{color:#e9ebf0!important}
+   .ep-store-nav button.active,.ep-store-nav button:hover{background:linear-gradient(100deg,#ff1738,#b90024)!important;border-color:#ff667c!important;color:#fff!important}
+   .ep-store-hero-box{border:1px solid #783044!important;box-shadow:0 20px 60px #000b,0 0 30px #ff17381c!important}
+   .ep-store-hero h1,.ep-store-section-head h2{color:#fff!important}
+   .ep-store-hero p,.ep-store-benefit,.ep-store-product-desc{color:#c7cbd4!important}
+   .ep-store-benefit b{color:#fff!important}
+   .ep-store-category{background:linear-gradient(145deg,#1c1f26,#111319)!important;border:1px solid #454a55!important;color:#f3f4f7!important}
+   .ep-store-category.active{background:linear-gradient(145deg,#ff1738,#a90022)!important;border-color:#ff7185!important;color:#fff!important;box-shadow:0 7px 22px #ff173833!important}
+   .ep-store-product{background:linear-gradient(145deg,#1c1f26,#111319)!important;border:1px solid #454a55!important;box-shadow:0 10px 28px #0009!important}
+   .ep-store-product h3{color:#fff!important}
+   .ep-store-product-price{color:#ffd27b!important}
+   .ep-store-add,.ep-store-submit{background:linear-gradient(100deg,#ff1738,#bd001f)!important;border:1px solid #ff667c!important;color:#fff!important}
+   .ep-store-cart{background:linear-gradient(100deg,#ff1738,#bd001f)!important;border-color:#ff667c!important;color:#fff!important}
+   .ep-store-local,.ep-store-footer{color:#d2d5dc!important}
+   .ep-store-drawer-panel{background:#14171e!important;border-left:1px solid #4b515e!important}
+   .ep-store-form input,.ep-store-form textarea{background:#0b0d12!important;border:1px solid #4b515e!important;color:#fff!important}
+   .ep-store-form input::placeholder,.ep-store-form textarea::placeholder{color:#9299a7!important}
+
+</style>
   <header className="ep-store-header"><div className="ep-store-head-inner">
    <div className="ep-store-brand"><span className="ep-store-mark"><ShoppingBag size={25}/></span><div><strong>EPARTS</strong><small>ACESSÓRIOS PARA CELULARES</small></div></div>
    <div className="ep-store-searchbar ep-store-searchbar-header"><Search size={19} color="#aaa"/><input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Buscar produtos, marcas ou modelos..."/><button onClick={()=>void load()} title="Atualizar catálogo"><RefreshCw size={17}/></button></div>
