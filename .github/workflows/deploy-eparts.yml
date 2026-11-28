@@ -7,7 +7,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: deploy-eparts-hostinger
+  group: deploy-eparts-dedicated-ftp
   cancel-in-progress: false
 
 jobs:
