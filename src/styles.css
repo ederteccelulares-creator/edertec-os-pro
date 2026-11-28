@@ -5393,3 +5393,42 @@ td b { font-weight:650; }
     margin:0!important;min-width:0!important;
   }
 }
+
+/* PDV mobile: acabamento de checkout, histórico e relatórios */
+@media screen and (max-width:760px){
+ html body .company-app .company-main .company-pos.company-pos-mobile-v2{display:flex!important;flex-direction:column!important;gap:12px!important;padding:0 0 112px!important;min-width:0!important}
+ html body .company-app .company-main .company-pos-mobile-v2 .company-panel{min-width:0!important;padding:14px!important;border-radius:16px!important;margin:0!important}
+ html body .company-app .company-main .company-pos-mobile-v2 .company-panel-head{display:flex!important;flex-wrap:wrap!important;align-items:center!important;gap:9px!important}
+ html body .company-app .company-main .company-pos-mobile-v2 .company-pos-tools>label:first-child{min-height:48px!important;border-radius:12px!important}
+ html body .company-app .company-main .company-pos-mobile-v2 .company-pos-product-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:9px!important}
+ html body .company-app .company-main .company-pos-mobile-v2 .company-pos-product{min-width:0!important;padding:10px!important;border-radius:13px!important;gap:6px!important}
+ html body .company-app .company-main .company-pos-mobile-v2 .company-pos-cart .company-empty,html body .company-app .company-main .company-pos-mobile-v2 .company-pos-products .company-empty{min-height:0!important;padding:14px 8px!important;line-height:1.45!important}
+ html body .company-app .company-main .company-pos-mobile-v2 .company-pos-checkout{gap:10px!important;padding-top:12px!important}
+ html body .company-app .company-main .company-pos-mobile-v2 .company-pos-grand{padding:12px 14px!important;border-radius:13px!important}
+ html body .company-app .company-main .company-pos-mobile-v2 .company-pos-grand strong{font-size:clamp(23px,7vw,30px)!important}
+ html body .company-app .company-main .company-pos-mobile-v2 .company-pos-payment-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px!important}
+ html body .company-app .company-main .company-pos-mobile-v2 .company-pos-payment-grid button{min-height:48px!important;border-radius:11px!important;font-size:12px!important}
+ html body .company-app .company-main .company-pos-mobile-v2 .company-pos-finish{min-height:54px!important;border-radius:13px!important;font-size:15px!important}
+ html body .company-app .company-main .company-pos-mobile-v2 .company-pos-history .company-table-wrap,html body .company-app .company-main .company-pos-mobile-v2 .company-pos-reports .company-table-wrap{max-width:100%!important;overflow-x:auto!important;-webkit-overflow-scrolling:touch!important}
+ html body .company-app .company-main .company-pos-mobile-v2 .company-pos-history table,html body .company-app .company-main .company-pos-mobile-v2 .company-pos-reports table{min-width:590px!important}
+ html body .company-app .company-main .company-pos-mobile-v2 .company-pos-reports{min-width:0!important;width:100%!important;margin:0!important;padding:14px!important;border-radius:16px!important}
+ html body .company-app .company-main .company-pos-mobile-v2 .company-pos-report-filters{display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:10px!important;margin:12px 0!important}
+ html body .company-app .company-main .company-pos-mobile-v2 .company-pos-report-filters label{display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:6px!important;min-width:0!important}
+ html body .company-app .company-main .company-pos-mobile-v2 .company-pos-report-filters input,html body .company-app .company-main .company-pos-mobile-v2 .company-pos-report-filters select{width:100%!important;min-width:0!important;min-height:46px!important;box-sizing:border-box!important}
+ html body .company-app .company-main .company-pos-mobile-v2 .company-pos-report-cards{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:9px!important}
+ html body .company-app .company-main .company-pos-mobile-v2 .company-pos-report-cards article{min-width:0!important;padding:12px!important;border-radius:12px!important}
+ html body .company-app .company-main .company-pos-mobile-v2 .company-pos-report-cards article strong{font-size:19px!important;overflow-wrap:anywhere!important}
+ html body .company-app .company-main .company-pos-mobile-v2 .company-pos-report-columns{display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:10px!important}
+ html body .company-app .company-main .company-pos-mobile-v2 .company-pos-report-block{min-width:0!important;padding:13px!important;border-radius:13px!important;margin-top:10px!important}
+ html body .company-app .company-main .company-pos-mobile-v2 .company-pos-commission-edit{display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:8px!important;padding:12px 0!important}
+ html body .company-app .company-main .company-pos-mobile-v2 .company-pos-commission-edit>div{display:grid!important;grid-template-columns:minmax(70px,100px) auto minmax(82px,1fr)!important;align-items:center!important;gap:9px!important}
+ html body .company-app .company-main .company-pos-mobile-v2 .company-pos-commission-edit input{width:100%!important;min-width:0!important;min-height:44px!important}
+ html body .company-app .company-main .company-pos-mobile-v2 .company-pos-commission-edit button{min-height:44px!important;padding:8px 10px!important}
+ html body .company-app .company-main .company-pos-mobile-v2 .company-pos-report-row{gap:10px!important;align-items:center!important;min-width:0!important;padding:10px 0!important}
+ html body .company-app .company-main .company-pos-mobile-v2 .company-pos-report-row>span{min-width:0!important;overflow-wrap:anywhere!important}
+ html body .company-app .company-main .company-pos-mobile-v2 .company-pos-report-row button{flex:0 0 auto!important;min-height:42px!important}
+}
+@media screen and (max-width:390px){
+ html body .company-app .company-main .company-pos-mobile-v2 .company-panel,html body .company-app .company-main .company-pos-mobile-v2 .company-pos-reports{padding:11px!important}
+ html body .company-app .company-main .company-pos-mobile-v2 .company-pos-report-cards{grid-template-columns:minmax(0,1fr)!important}
+}
