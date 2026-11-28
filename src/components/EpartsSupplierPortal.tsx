@@ -223,8 +223,7 @@ export default function EpartsSupplierPortal(){
         .ep-supplier-grid{grid-template-columns:minmax(0,1fr)}
         .ep-supplier-grid>.ep-supplier-stat:last-child:nth-child(odd){grid-column:auto}
       }
-    `}
-      /* Supplier portal high-contrast EPARTS identity */
+    /* Supplier portal high-contrast EPARTS identity */
       .ep-supplier-root{--sp-red:#ff1738;--sp-panel:#17191f;--sp-border:#454a55;color:#fff!important;background:radial-gradient(ellipse at 50% 0%,#3a0c18 0%,#0a0b0e 58%)!important}
       .ep-supplier-brand b,.ep-supplier-login-head h1,.ep-supplier-top h1,.ep-supplier-section-title{color:#fff!important}
       .ep-supplier-brand small,.ep-supplier-top small{color:#ff657b!important}
@@ -243,8 +242,8 @@ export default function EpartsSupplierPortal(){
       .ep-supplier-notice{color:#c8ced8!important}
       .ep-supplier-root table th{background:#30111b!important;color:#ff9aaa!important}
       .ep-supplier-root table td{color:#f1f2f5!important;border-color:#373c46!important}
-
-</style>
+      `}
+      </style>
     <div className="ep-supplier-wrap">
       <div className="ep-supplier-brand"><span className="ep-supplier-brand-mark"><Store size={23}/></span><div><b>EPARTS</b><small>PORTAL DO FORNECEDOR</small></div></div>
       {!session?<section className="ep-supplier-card ep-supplier-login">
