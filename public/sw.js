@@ -33,7 +33,7 @@ self.addEventListener('fetch', event => {
 
   const relativePath = url.pathname.startsWith(APP_PATH)
     ? url.pathname.slice(APP_PATH.length)
-    : url.pathname.replace(/^\\//, '');
+    : url.pathname.replace(/^\//, '');
   if (/^(rest|auth|functions)(\\/|$)/.test(relativePath)) return;
 
   if (request.mode === 'navigate') {
