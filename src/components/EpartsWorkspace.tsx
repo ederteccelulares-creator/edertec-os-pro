@@ -705,7 +705,39 @@ export default function EpartsWorkspace({companyId,companyName,email,role,onSign
         }
       }
       `}
-      </style>
+      
+      /* Desktop-first refinement for Eparts management workspace */
+      @media(min-width:1100px){
+        .eparts-workspace>.company-sidebar{width:286px!important;min-width:286px!important;padding:28px 18px 20px!important}
+        .eparts-workspace .company-sidebar nav{gap:22px!important}
+        .eparts-workspace .company-nav-section{gap:7px!important}
+        .eparts-workspace .company-nav-section-label{font-size:10px!important;letter-spacing:1.7px!important}
+        .eparts-workspace .company-sidebar nav button,.eparts-workspace .company-sidebar nav .eparts-nav-link{min-height:46px!important;padding:11px 13px!important;font-size:13px!important}
+        .eparts-workspace>.company-main{width:calc(100% - 286px)!important;max-width:none!important;min-width:0!important;padding:34px clamp(30px,3vw,58px)!important;margin:0!important}
+        .eparts-workspace .company-top{align-items:center!important;padding-bottom:22px!important;margin-bottom:28px!important}
+        .eparts-workspace .company-top h1{font-size:clamp(30px,2vw,38px)!important}
+        .eparts-workspace .company-top small{font-size:10px!important}
+        .eparts-workspace .company-panel{padding:24px!important;border-radius:18px!important}
+        .eparts-workspace .company-panel-head{gap:18px!important}
+        .eparts-workspace .company-panel-head b{font-size:17px!important}
+        .eparts-workspace .company-panel-head small{font-size:12px!important}
+        .eparts-workspace .company-stats-grid{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:16px!important}
+        .eparts-workspace .eparts-overview-panel .company-stats-grid{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:16px!important}
+        .eparts-workspace .eparts-overview-panel .company-stat-card{min-height:128px!important;padding:21px!important}
+        .eparts-workspace .eparts-overview-panel .company-stat-card strong{font-size:clamp(25px,2vw,34px)!important}
+        .eparts-workspace .eparts-quick-grid{grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:14px!important}
+        .eparts-workspace .eparts-financial-grid{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:14px!important}
+        .eparts-workspace .eparts-menu-page{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:18px!important}
+        .eparts-workspace .eparts-menu-options{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+        .eparts-workspace .company-table-wrap,.eparts-workspace .er-table,.eparts-workspace .eparts-admin-panel .company-table-wrap{max-width:100%!important;overflow-x:auto!important}
+        .eparts-workspace .company-table-wrap table,.eparts-workspace .er-table table{min-width:760px}
+        .eparts-workspace .company-form-grid{grid-template-columns:repeat(3,minmax(0,1fr))!important}
+      }
+      @media(min-width:1500px){
+        .eparts-workspace .eparts-overview-panel .company-stats-grid{grid-template-columns:repeat(4,minmax(0,1fr))!important}
+        .eparts-workspace .company-main{padding-left:52px!important;padding-right:52px!important}
+      }
+</style>
     <aside className={menuOpen?"company-sidebar drawer-open":"company-sidebar"}>
       <div className="eparts-brand-row">
         <div className="company-logo"><span><ShoppingCart/></span><div><b>EPARTS</b><small>PORTAL DO FORNECEDOR</small></div></div>
