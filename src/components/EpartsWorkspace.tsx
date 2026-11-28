@@ -704,8 +704,6 @@ export default function EpartsWorkspace({companyId,companyName,email,role,onSign
           z-index:1001!important;
         }
       }
-      `}
-      
       /* Desktop-first refinement for Eparts management workspace */
       @media(min-width:1100px){
         .eparts-workspace>.company-sidebar{width:286px!important;min-width:286px!important;padding:28px 18px 20px!important}
@@ -737,6 +735,8 @@ export default function EpartsWorkspace({companyId,companyName,email,role,onSign
         .eparts-workspace .eparts-overview-panel .company-stats-grid{grid-template-columns:repeat(4,minmax(0,1fr))!important}
         .eparts-workspace .company-main{padding-left:52px!important;padding-right:52px!important}
       }
+      `}
+      
 </style>
     <aside className={menuOpen?"company-sidebar drawer-open":"company-sidebar"}>
       <div className="eparts-brand-row">
