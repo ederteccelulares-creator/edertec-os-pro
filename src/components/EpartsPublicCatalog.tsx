@@ -201,8 +201,7 @@ export default function EpartsPublicCatalog(){
     .ep-store-products{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
     .ep-store-product-image{height:145px;padding:10px}
    }
-  `}
-   /* EPARTS storefront contrast and visual hierarchy */
+  /* EPARTS storefront contrast and visual hierarchy */
    .ep-public{background:#090a0d!important;color:#fff!important}
    .ep-store-header{background:#0c0e13!important;border-bottom:1px solid #353a45!important}
    .ep-store-brand strong{color:#fff!important}
@@ -228,8 +227,8 @@ export default function EpartsPublicCatalog(){
    .ep-store-drawer-panel{background:#14171e!important;border-left:1px solid #4b515e!important}
    .ep-store-form input,.ep-store-form textarea{background:#0b0d12!important;border:1px solid #4b515e!important;color:#fff!important}
    .ep-store-form input::placeholder,.ep-store-form textarea::placeholder{color:#9299a7!important}
-
-</style>
+      `}
+   </style>
   <header className="ep-store-header"><div className="ep-store-head-inner">
    <div className="ep-store-brand"><span className="ep-store-mark"><ShoppingBag size={25}/></span><div><strong>EPARTS</strong><small>ACESSÓRIOS PARA CELULARES</small></div></div>
    <div className="ep-store-searchbar ep-store-searchbar-header"><Search size={19} color="#aaa"/><input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Buscar produtos, marcas ou modelos..."/><button onClick={()=>void load()} title="Atualizar catálogo"><RefreshCw size={17}/></button></div>
