@@ -82,6 +82,14 @@ export default function EpartsRegistrations({companyId,initialTab,initialCreate=
       .eparts-registrations th{color:#ed142c;font-size:10px}
       .eparts-registrations .er-message{padding:11px;border-radius:9px;margin:10px 0;background:#292016;color:#ffb5bd}
       @media(max-width:600px){.eparts-registrations .er-grid{grid-template-columns:1fr}.eparts-registrations .er-form{padding:12px}}
+      @media(min-width:1000px){
+        .eparts-registrations .er-tabs{grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:20px 0}
+        .eparts-registrations .er-tabs button{min-height:52px;font-size:14px}
+        .eparts-registrations .er-form{padding:22px;gap:16px}
+        .eparts-registrations .er-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+        .eparts-registrations .er-table table{min-width:760px}
+        .eparts-registrations th,.eparts-registrations td{padding:14px 16px;font-size:13px}
+      }
       .eparts-registrations .er-tabs button{border-color:#64202a!important;background:#171012!important;color:#eee!important}
       .eparts-registrations .er-tabs button.active{background:linear-gradient(110deg,#ed142c,#76000e)!important;border-color:#ff4052!important;color:#fff!important}
       .eparts-registrations .er-form{border-color:#64202a!important;background:linear-gradient(145deg,#1a1315,#0c0b0b)!important}
