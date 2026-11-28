@@ -65,7 +65,7 @@ begin
    if v_stock<v_item.quantity then raise exception 'Estoque insuficiente para um ou mais produtos.'; end if;
   end loop;
   insert into public.company_pos_sales(company_id,branch_id,idempotency_key,cash_session_id,created_by,subtotal,discount,total,amount_received,change_amount,payment_method,financial_account_id,description,customer_id,due_date)
-  values(p_company_id,p_branch_id,p_idempotency_key,v_session_id,auth.uid(),p_subtotal,p_discount,p_amount,case when p_payment_method='cash' then p_amount_received else 0 end,v_change,p_payment_method,case when p_payment_method='on_credit' then null else p_financial_account_id end,nullif(trim(p_description),''),case when p_payment_method='on_credit' then p_customer_id else null end,case when p_payment_method='on_credit' then p_due_date else null end)
+  values(p_company_id,p_branch_id,p_idempotency_key,v_session_id,auth.uid(),p_subtotal,p_discount,p_amount,case when p_payment_method='cash' then p_amount_received when p_payment_method='on_credit' then 0 else p_amount end,v_change,p_payment_method,case when p_payment_method='on_credit' then null else p_financial_account_id end,nullif(trim(p_description),''),case when p_payment_method='on_credit' then p_customer_id else null end,case when p_payment_method='on_credit' then p_due_date else null end)
   returning id into v_sale;
   for v_item in select x.product_id,x.quantity from jsonb_to_recordset(p_items) as x(product_id uuid,quantity numeric) order by x.product_id loop
    insert into public.company_pos_sale_items(company_id,sale_id,product_id,product_name,sku,quantity,unit_price,unit_cost,line_total)
