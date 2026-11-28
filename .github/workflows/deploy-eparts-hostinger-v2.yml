@@ -56,7 +56,7 @@ jobs:
           FTP_SERVER_DIR: ${{ secrets.FTP_SERVER_DIR }}
         run: |
           set -eu
-          test "$FTP_SERVER" = "ftp.edertecospro.com.br"
+          test "$FTP_SERVER" = "45.132.157.199"
           test "$FTP_PORT" = "21"
           test "$FTP_SERVER_DIR" = "/"
           test -n "$FTP_USERNAME"
