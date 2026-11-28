@@ -5432,3 +5432,38 @@ td b { font-weight:650; }
  html body .company-app .company-main .company-pos-mobile-v2 .company-panel,html body .company-app .company-main .company-pos-mobile-v2 .company-pos-reports{padding:11px!important}
  html body .company-app .company-main .company-pos-mobile-v2 .company-pos-report-cards{grid-template-columns:minmax(0,1fr)!important}
 }
+
+
+/* PDV EDERTEC — visual compacto e foco na venda */
+.company-pos-mobile-header{padding:9px 12px!important;min-height:42px!important;border-radius:10px!important}
+.company-pos-mobile-header> b{font-size:14px!important;color:#fff!important}
+.company-pos-mobile-count{padding:5px 8px!important}
+.company-pos-products .company-panel-head{margin-bottom:8px!important}
+.company-pos-tools{margin:10px 0!important}
+.company-pos-product-grid{gap:8px!important}
+.company-pos-product{padding:10px!important;gap:5px!important}
+.company-pos-cart .company-panel-head{margin-bottom:6px!important}
+.company-pos-line{padding:8px 0!important;gap:4px!important}
+.company-pos-checkout{gap:8px!important;margin-top:10px!important;padding-top:10px!important}
+.company-pos-grand{padding:10px 12px!important}
+.company-pos-more{margin-top:2px!important}
+.company-pos-more summary{font-size:11px!important}
+@media(max-width:760px){
+ .company-app .company-main .company-pos-mobile-header{padding:9px 12px!important;min-height:42px!important;margin:0!important}
+ .company-app .company-main .company-pos-mobile-header>b{font-size:14px!important}
+ .company-app .company-main .company-pos-mobile-count{padding:5px 8px!important}
+ .company-app .company-main .company-pos-mobile-v2 .company-panel{padding:11px!important;border-radius:12px!important}
+ .company-app .company-main .company-pos-mobile-v2 .company-pos-products{padding:10px!important}
+ .company-app .company-main .company-pos-mobile-v2 .company-pos-tools{margin:0!important}
+ .company-app .company-main .company-pos-mobile-v2 .company-pos-product{padding:8px!important;gap:4px!important}
+ .company-app .company-main .company-pos-mobile-v2 .company-pos-product>small:last-of-type{display:none!important}
+ .company-app .company-main .company-pos-mobile-v2 .company-pos-product em{font-size:9px!important}
+ .company-app .company-main .company-pos-mobile-v2 .company-pos-cart .company-panel-head{margin:0!important}
+ .company-app .company-main .company-pos-mobile-v2 .company-pos-line{grid-template-columns:minmax(0,1fr) auto!important;padding:7px 0!important}
+ .company-app .company-main .company-pos-mobile-v2 .company-pos-line>strong{grid-column:1/-1!important}
+ .company-app .company-main .company-pos-mobile-v2 .company-pos-checkout{gap:8px!important;margin-top:8px!important;padding-top:9px!important}
+ .company-app .company-main .company-pos-mobile-v2 .company-pos-grand{padding:9px 11px!important}
+ .company-app .company-main .company-pos-mobile-v2 .company-pos-grand strong{font-size:23px!important}
+ .company-app .company-main .company-pos-mobile-v2 .company-pos-mobile-payment>b{font-size:12px!important}
+ .company-app .company-main .company-pos-mobile-v2 .company-pos-more{margin:0!important}
+}
