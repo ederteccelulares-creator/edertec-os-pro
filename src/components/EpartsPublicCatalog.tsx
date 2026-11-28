@@ -119,73 +119,111 @@ export default function EpartsPublicCatalog(){
    .ep-store-form input:focus,.ep-store-form textarea:focus{border-color:#f04459;box-shadow:0 0 0 3px #f0445920}
    .ep-store-submit{border:0;border-radius:11px;padding:15px;background:linear-gradient(110deg,#ed142c,#a5001b);color:#fff;font-weight:900;cursor:pointer}
    .ep-store-submit:disabled{opacity:.55}
-   /* Desktop catalog layout: wider canvas, wrapped categories and balanced product grid */
-   @media(min-width:1024px){
-    .ep-store-head-inner{width:min(1440px,100%);min-height:68px;padding:10px 36px}
-    .ep-store-mark{width:40px;height:40px}
-    .ep-store-brand strong{font-size:21px}
-    .ep-store-cart{padding:10px 16px;font-size:13px}
-    .ep-store-hero{width:min(1440px,100%);padding:24px 36px 16px}
-    .ep-store-hero-box{min-height:0;padding:34px 44px;border-radius:22px}
-    .ep-store-hero h1{max-width:680px;font-size:clamp(40px,3.2vw,52px);margin:10px 0 8px}
-    .ep-store-hero p{font-size:15px;line-height:1.5}
-    .ep-store-searchbar{max-width:680px;margin-top:16px}
-    .ep-store-searchbar input{padding:12px 0}
-    .ep-store-benefits{width:min(1440px,100%);padding:8px 36px 22px;gap:22px}
-    .ep-store-benefit{font-size:13px}
-    .ep-store-benefit b{font-size:13px}
-    .ep-store-section{width:min(1440px,100%);padding:22px 36px 88px}
-    .ep-store-categories{flex-wrap:wrap;overflow:visible;gap:12px;padding:8px 0 22px}
-    .ep-store-category{min-width:118px;min-height:86px}
-    .ep-store-products{grid-template-columns:repeat(4,minmax(0,1fr));gap:22px}
-    .ep-store-product-image{height:250px;padding:22px}
-    .ep-store-product-body{padding:20px}
-    .ep-store-product h3{font-size:17px;min-height:46px}
-    .ep-store-product-desc{font-size:13px;min-height:40px}
-    .ep-store-product-price{font-size:25px}
-    .ep-store-add{min-height:48px;font-size:13px}
-    .ep-store-local{width:min(1368px,calc(100% - 72px));padding:16px 24px}
-   }
-   @media(min-width:1500px){
-    .ep-store-products{grid-template-columns:repeat(5,minmax(0,1fr))}
+   /* EPARTS premium storefront redesign */
+   .ep-store-head-inner{width:min(1480px,100%);min-height:78px;padding:12px 28px}
+   .ep-store-brand{flex:0 0 auto}
+   .ep-store-searchbar-header{flex:1;max-width:520px;margin:0 18px;padding:0 14px;border-radius:999px}
+   .ep-store-searchbar-header input{padding:13px 0}
+   .ep-store-nav{width:min(1480px,100%);margin:auto;padding:0 28px 12px;display:flex;align-items:center;gap:18px}
+   .ep-store-nav button{min-height:42px;border:1px solid transparent;border-radius:999px;background:transparent;color:#eee;padding:9px 15px;font:inherit;font-size:13px;font-weight:750;white-space:nowrap;cursor:pointer}
+   .ep-store-nav button:hover,.ep-store-nav button.active{border-color:#9d2638;background:#260b12;color:#fff}
+   .ep-store-nav-all{display:flex;align-items:center;gap:9px;background:linear-gradient(110deg,#ed142c,#a5001b)!important}
+   .ep-store-nav-links{display:flex;align-items:center;justify-content:space-around;gap:4px;flex:1;min-width:0}
+   .ep-store-nav-refresh{display:flex;align-items:center;gap:8px;border-color:#54202a!important}
+   .ep-store-hero{width:min(1480px,100%);padding:20px 28px 18px}
+   .ep-store-hero-box{min-height:330px;padding:34px 42px;display:grid;grid-template-columns:minmax(280px,.85fr) minmax(320px,1.35fr) 190px;align-items:center;gap:24px;border-radius:24px;background:radial-gradient(ellipse at 67% 45%,#690f20 0%,transparent 40%),radial-gradient(ellipse at 90% 0%,#3a0b17 0%,transparent 35%),linear-gradient(115deg,#160e12,#08090b 68%);box-shadow:0 24px 70px #0008}
+   .ep-store-hero-copy{position:relative;z-index:1}
+   .ep-store-hero h1{max-width:460px;font-size:clamp(38px,3.6vw,56px);margin:12px 0;line-height:.98;letter-spacing:-2px}
+   .ep-store-hero h1 em{color:#ff344d}
+   .ep-store-hero p{font-size:15px;max-width:420px;line-height:1.5}
+   .ep-store-hero-cta{margin-top:18px;display:inline-flex;align-items:center;gap:10px;border:1px solid #ff344d;border-radius:12px;padding:12px 18px;background:linear-gradient(110deg,#ed142c,#a5001b);color:white;font:inherit;font-weight:850;cursor:pointer;box-shadow:0 8px 24px #ed142c35}
+   .ep-store-hero-cta span{font-size:20px;line-height:1}
+   .ep-store-hero-visual{position:relative;min-height:265px;display:flex;align-items:center;justify-content:center;isolation:isolate}
+   .ep-store-hero-visual:before{content:"";position:absolute;width:min(85%,360px);aspect-ratio:1;border:2px solid #ff344d88;border-radius:50%;box-shadow:0 0 30px #ed142c55,inset 0 0 40px #ed142c20;z-index:-1}
+   .ep-store-hero-product{position:relative;width:34%;height:210px;padding:12px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;border:1px solid #572b36;border-radius:16px;background:linear-gradient(145deg,#21181d,#0b0b0e);box-shadow:0 18px 34px #0009}
+   .ep-store-hero-product img{width:100%;height:145px;object-fit:contain;filter:drop-shadow(0 8px 12px #0009)}
+   .ep-store-hero-product span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:10px;color:#e8dfe2}
+   .ep-store-hero-product-1{transform:translateY(16px) rotate(-7deg);z-index:1}
+   .ep-store-hero-product-2{height:245px;width:38%;z-index:2;border-color:#a93245;box-shadow:0 0 35px #ed142c35,0 20px 45px #000b}
+   .ep-store-hero-product-2 img{height:175px}
+   .ep-store-hero-product-3{transform:translateY(16px) rotate(7deg);z-index:1}
+   .ep-store-hero-glow{width:260px;height:260px;display:grid;place-items:center;border-radius:50%;color:#ff344d;background:radial-gradient(circle,#50101e,#0a090b 70%);box-shadow:0 0 50px #ed142c55}
+   .ep-store-hero-trust{display:grid;gap:12px}
+   .ep-store-hero-trust div{min-height:64px;padding:12px;border:1px solid #71303d;border-radius:13px;background:#0b0b0dcc;display:flex;align-items:center;gap:10px;color:#f3e8eb;font-size:12px;font-weight:800}
+   .ep-store-hero-trust svg{flex:0 0 auto;color:#ff5266}
+   .ep-store-benefits{width:min(1480px,100%);padding:10px 28px 18px}
+   .ep-store-section{width:min(1480px,100%);padding:18px 28px 76px}
+   .ep-store-categories{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:10px;overflow:visible;padding:4px 0 22px}
+   .ep-store-category{min-width:0;min-height:88px;border-radius:14px;font-weight:750;background:linear-gradient(145deg,#1c1419,#0c0c0f)}
+   .ep-store-section-head{margin:10px 0 18px}
+   .ep-store-section-head h2{font-size:28px}
+   .ep-store-section-head:before{content:"🔥";font-size:25px}
+   .ep-store-products{grid-template-columns:repeat(5,minmax(0,1fr));gap:14px}
+   .ep-store-product{border-radius:15px}
+   .ep-store-product-image{height:190px}
+   .ep-store-product-body{padding:15px}
+   .ep-store-product h3{font-size:14px;min-height:38px}
+   .ep-store-product-desc{font-size:11px;min-height:32px}
+   .ep-store-product-price{font-size:21px;color:#ffd17a}
+   .ep-store-add{min-height:42px}
+   @media(max-width:1100px){
+    .ep-store-head-inner{flex-wrap:wrap}
+    .ep-store-searchbar-header{order:3;flex-basis:100%;max-width:none;margin:0}
+    .ep-store-nav{overflow-x:auto}
+    .ep-store-nav-links{justify-content:flex-start}
+    .ep-store-hero-box{grid-template-columns:minmax(240px,.9fr) minmax(260px,1.1fr);padding:28px}
+    .ep-store-hero-trust{grid-column:1/-1;grid-template-columns:repeat(3,minmax(0,1fr))}
+    .ep-store-categories{grid-template-columns:repeat(4,minmax(0,1fr))}
+    .ep-store-products{grid-template-columns:repeat(3,minmax(0,1fr))}
    }
    @media(max-width:640px){
-    .ep-store-head-inner{min-height:66px;padding:10px 14px}
-    .ep-store-mark{width:39px;height:39px}
-    .ep-store-brand strong{font-size:18px}
-    .ep-store-cart{padding:10px 12px;font-size:12px}
-    .ep-store-benefits{grid-template-columns:repeat(2,minmax(0,1fr));padding:8px 14px 14px;gap:14px 10px}
-    .ep-store-benefit{font-size:10px}
-    .ep-store-benefit b{font-size:11px}
-    .ep-store-hero{padding:22px 14px 12px}
-    .ep-store-hero-box{padding:27px 21px;border-radius:20px}
-    .ep-store-hero h1{font-size:37px;letter-spacing:-1px}
-    .ep-store-hero p{font-size:14px}
-    .ep-store-searchbar{margin-top:20px}
-    .ep-store-section{padding:18px 14px 52px}
-    .ep-store-section-head h2{font-size:22px}
+    .ep-store-head-inner{flex-wrap:nowrap;gap:10px}
+    .ep-store-searchbar-header{display:none}
+    .ep-store-nav{padding:0 12px 10px;gap:8px}
+    .ep-store-nav button{font-size:11px;padding:8px 11px}
+    .ep-store-nav-links{gap:2px}
+    .ep-store-nav-links button{padding:8px 9px}
+    .ep-store-nav-refresh{display:none!important}
+    .ep-store-hero{padding:16px 14px 10px}
+    .ep-store-hero-box{display:block;min-height:0;padding:26px 20px;border-radius:19px}
+    .ep-store-hero h1{font-size:37px;max-width:300px}
+    .ep-store-hero-visual{min-height:185px;margin:14px 0 4px}
+    .ep-store-hero-product{height:150px;padding:8px}
+    .ep-store-hero-product img{height:100px}
+    .ep-store-hero-product-2{height:175px}
+    .ep-store-hero-product-2 img{height:125px}
+    .ep-store-hero-trust{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:10px}
+    .ep-store-hero-trust div{min-height:56px;padding:7px;display:flex;flex-direction:column;justify-content:center;text-align:center;gap:4px;font-size:9px}
+    .ep-store-hero-trust svg{width:17px;height:17px}
+    .ep-store-benefits{padding:8px 14px 14px}
+    .ep-store-categories{grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}
+    .ep-store-category{min-height:68px;font-size:10px;padding:7px}
     .ep-store-products{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
-    .ep-store-product{border-radius:14px}
-    .ep-store-product-image{height:150px;padding:10px}
-    .ep-store-product-body{padding:12px}
-    .ep-store-product h3{font-size:13px;min-height:35px}
-    .ep-store-product-desc{font-size:11px;min-height:30px}
-    .ep-store-product-price{font-size:17px}
-    .ep-store-stock{font-size:10px}
-    .ep-store-add{font-size:11px;padding:9px 5px}
-    .ep-store-drawer-panel{padding:18px 15px}
+    .ep-store-product-image{height:145px;padding:10px}
    }
-   @media(max-width:360px){.ep-store-products{grid-template-columns:minmax(0,1fr)}.ep-store-product-image{height:210px}}
   `}</style>
   <header className="ep-store-header"><div className="ep-store-head-inner">
-   <div className="ep-store-brand"><span className="ep-store-mark"><Smartphone size={23}/></span><div><strong>EPARTS</strong><small>ACESSÓRIOS PARA CELULARES</small></div></div>
+   <div className="ep-store-brand"><span className="ep-store-mark"><ShoppingBag size={25}/></span><div><strong>EPARTS</strong><small>ACESSÓRIOS PARA CELULARES</small></div></div>
+   <div className="ep-store-searchbar ep-store-searchbar-header"><Search size={19} color="#aaa"/><input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Buscar produtos, marcas ou modelos..."/><button onClick={()=>void load()} title="Atualizar catálogo"><RefreshCw size={17}/></button></div>
    <button className="ep-store-cart" onClick={()=>setCheckout(true)}><ShoppingBag size={17}/> Carrinho <span>({quantity})</span><b>{money(total)}</b></button>
-  </div></header>
+  </div>
+  <nav className="ep-store-nav" aria-label="Categorias rápidas">
+   <button className={`ep-store-nav-all ${category==='Todas'?'active':''}`} onClick={()=>setCategory('Todas')}><Package size={17}/> Todas as categorias</button>
+   <div className="ep-store-nav-links">{categories.filter(item=>item.name!=='Todas'&&item.name!=='Outros').map(item=><button key={item.name} className={category===item.name?'active':''} onClick={()=>setCategory(item.name)}>{item.name}</button>)}</div>
+   <button className="ep-store-nav-refresh" onClick={()=>void load()}><RefreshCw size={16}/> Atualizar</button>
+  </nav></header>
   <section className="ep-store-hero"><div className="ep-store-hero-box">
-   <div className="ep-store-kicker">ESTILO • PROTEÇÃO • TECNOLOGIA</div>
-   <h1>Tudo em<br/><em>acessórios</em><br/>para o seu celular.</h1>
-   <p>Capas, películas, carregadores, fones e muito mais para o seu dia a dia.</p>
-   <div className="ep-store-searchbar"><Search size={19} color="#aaa"/><input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Buscar produtos, marcas ou modelos..."/><button onClick={()=>void load()} title="Atualizar catálogo"><RefreshCw size={17}/></button></div>
+   <div className="ep-store-hero-copy">
+    <div className="ep-store-kicker">ESTILO • PROTEÇÃO • TECNOLOGIA</div>
+    <h1>Acessórios<br/>para o seu<br/><em>celular.</em></h1>
+    <p>Qualidade, proteção e tecnologia com os melhores produtos para o seu dia a dia.</p>
+    <button className="ep-store-hero-cta" onClick={()=>{setCategory('Todas');document.getElementById('eparts-products')?.scrollIntoView({behavior:'smooth',block:'start'})}}><ShoppingBag size={18}/> Confira os produtos <span>→</span></button>
+   </div>
+   <div className="ep-store-hero-visual" aria-label="Produtos em destaque">
+    {products.slice(0,3).map((p,i)=><div className={`ep-store-hero-product ep-store-hero-product-${i+1}`} key={p.product_id}>{p.image_url?<img src={p.image_url} alt={p.name}/>:<ShoppingBag size={42}/>}<span>{p.name}</span></div>)}
+    {products.length===0&&<div className="ep-store-hero-glow"><Smartphone size={112}/></div>}
+   </div>
+   <div className="ep-store-hero-trust"><div><Truck size={20}/><span>Entrega rápida</span></div><div><ShieldCheck size={20}/><span>Qualidade garantida</span></div><div><CreditCard size={20}/><span>Compra segura</span></div></div>
   </div></section>
   <section className="ep-store-benefits">
    <div className="ep-store-benefit"><Store size={28}/><span><b>Retirada na loja</b>Com agilidade</span></div>
@@ -193,7 +231,7 @@ export default function EpartsPublicCatalog(){
    <div className="ep-store-benefit"><CreditCard size={28}/><span><b>Pagamento</b>Diversas opções</span></div>
    <div className="ep-store-benefit"><ShieldCheck size={29}/><span><b>Qualidade</b>Produtos selecionados</span></div>
   </section>
-  <section className="ep-store-section">
+  <section className="ep-store-section" id="eparts-products">
    <div className="ep-store-categories" aria-label="Categorias de acessórios">
     {categories.map(item=>{const Icon=item.icon;return <button key={item.name} className={`ep-store-category ${category===item.name?'active':''}`} onClick={()=>setCategory(item.name)}><Icon size={22}/>{item.name}</button>})}
    </div>
