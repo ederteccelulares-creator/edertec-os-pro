@@ -5232,3 +5232,69 @@ td b { font-weight:650; }
   .company-app .company-main .company-pos-payment-grid button{font-size:9px}
   .company-app .company-main .company-pos-grand strong{font-size:24px!important}
 }
+
+
+/* PDV mobile usability fixes — reduce dead space, protect content from fixed navigation */
+.company-app .company-main .company-pos-products,
+.company-app .company-main .company-pos-cart,
+.company-app .company-main .company-pos-history,
+.company-app .company-main .company-pos-reports,
+.company-app .company-main .company-pos-reports>.company-panel {
+  min-width:0;
+  max-width:100%;
+}
+.company-app .company-main .company-pos-products .company-empty {
+  min-height:0!important;
+  margin:14px 0 4px!important;
+  padding:18px 10px!important;
+}
+.company-app .company-main .company-pos-tools { margin-bottom:8px!important; }
+.company-app .company-main .company-pos-cart { align-self:start; }
+.company-app .company-main .company-pos-report-filters,
+.company-app .company-main .company-pos-report-cards,
+.company-app .company-main .company-pos-report-columns { min-width:0; }
+.company-app .company-main .company-pos-report-filters>*,
+.company-app .company-main .company-pos-report-cards>*,
+.company-app .company-main .company-pos-report-columns>* { min-width:0; }
+.company-app .company-main .company-pos-report-filters input,
+.company-app .company-main .company-pos-report-filters select {
+  display:block;
+  box-sizing:border-box;
+  width:100%;
+  max-width:100%;
+  min-width:0;
+}
+.company-app .company-main .company-pos-report-filters label { min-width:0; }
+@media(max-width:760px) {
+  .company-app .company-main {
+    padding-bottom:calc(118px + env(safe-area-inset-bottom))!important;
+  }
+  .company-app .company-main .company-pos {
+    gap:12px!important;
+  }
+  .company-app .company-main .company-pos-products {
+    padding-bottom:10px!important;
+  }
+  .company-app .company-main .company-pos-products .company-empty {
+    padding:14px 8px!important;
+    line-height:1.45;
+  }
+  .company-app .company-main .company-pos-report-filters {
+    grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important;
+    gap:8px!important;
+  }
+  .company-app .company-main .company-pos-report-filters label:last-child {
+    grid-column:1/-1;
+  }
+  .company-app .company-main .company-pos-report-filters input,
+  .company-app .company-main .company-pos-report-filters select {
+    font-size:13px!important;
+    padding:9px 8px!important;
+  }
+  .company-app .company-bottom-nav {
+    min-height:72px!important;
+    padding-bottom:calc(9px + env(safe-area-inset-bottom))!important;
+  }
+  .company-app .company-main .company-pos-history,
+  .company-app .company-main .company-pos-reports { scroll-margin-bottom:130px; }
+}
