@@ -735,9 +735,6 @@ export default function EpartsWorkspace({companyId,companyName,email,role,onSign
         .eparts-workspace .eparts-overview-panel .company-stats-grid{grid-template-columns:repeat(4,minmax(0,1fr))!important}
         .eparts-workspace .company-main{padding-left:52px!important;padding-right:52px!important}
       }
-      `}
-      
-
       /* EPARTS visual refresh: high contrast black, vivid red and clean neutral surfaces */
       .eparts-workspace{--ep-red:#ff1738;--ep-red-dark:#b90024;--ep-bg:#090a0d;--ep-panel:#15171c;--ep-panel-2:#1b1e25;--ep-border:#373b45;--ep-text:#fff;--ep-muted:#c0c4ce;color:var(--ep-text)!important;background:var(--ep-bg)!important}
       .eparts-workspace .company-sidebar{background:linear-gradient(180deg,#111319,#090a0d)!important;border-right:1px solid #343842!important}
@@ -762,8 +759,10 @@ export default function EpartsWorkspace({companyId,companyName,email,role,onSign
       .eparts-workspace .company-empty,.eparts-workspace .company-footer{color:#aeb4c0!important}
       .eparts-workspace .eparts-mobile-bottom-nav{background:#111319!important;border-color:#454b57!important}
       .eparts-workspace .eparts-mobile-bottom-nav button.active{background:#b90024!important;color:#fff!important}
+      `}
+      
 
-</style>
+      </style>
     <aside className={menuOpen?"company-sidebar drawer-open":"company-sidebar"}>
       <div className="eparts-brand-row">
         <div className="company-logo"><span><ShoppingCart/></span><div><b>EPARTS</b><small>PORTAL DO FORNECEDOR</small></div></div>
