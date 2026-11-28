@@ -723,10 +723,10 @@ export default function EpartsWorkspace({companyId,companyName,email,role,onSign
             <button type="button" onClick={()=>quickAdd('categories')}><Boxes size={17}/><span>Cadastrar categoria</span><ChevronRight className="eparts-nav-arrow" size={15}/></button>
           </>}
           {group.section==='CATÁLOGO ONLINE'&&
-            <a className="eparts-nav-link" href={`${window.location.origin}/?catalogo=eparts`} target="_blank" rel="noreferrer"><Store size={17}/><span>Abrir catálogo</span><ExternalLink size={14} className="eparts-nav-arrow"/></a>
+            <a className="eparts-nav-link" href={`${import.meta.env.BASE_URL}catalogo`} target="_blank" rel="noreferrer"><Store size={17}/><span>Abrir catálogo</span><ExternalLink size={14} className="eparts-nav-arrow"/></a>
           }
           {group.section==='PORTAL DO FORNECEDOR'&&
-            <a className="eparts-nav-link" href={`${window.location.origin}/?portal=fornecedor`} target="_blank" rel="noreferrer"><Users size={17}/><span>Acesso do fornecedor</span><ExternalLink size={14} className="eparts-nav-arrow"/></a>
+            <a className="eparts-nav-link" href={`${import.meta.env.BASE_URL}fornecedor`} target="_blank" rel="noreferrer"><Users size={17}/><span>Acesso do fornecedor</span><ExternalLink size={14} className="eparts-nav-arrow"/></a>
           }
         </div>)}
       </nav>
@@ -743,7 +743,7 @@ export default function EpartsWorkspace({companyId,companyName,email,role,onSign
       <button type="button" className={menuOpen?'active':''} aria-expanded={menuOpen} aria-controls="eparts-mobile-drawer" onClick={()=>setMenuOpen(v=>!v)}>{menuOpen?<X size={19}/>:<Menu size={19}/>}<span>Menu</span></button>
     </nav>
     <main className="company-main">
-      <header className="company-top"><div><small>EPARTS / PAINEL DE GESTÃO</small><h1>{title}</h1></div><div className="eparts-header-actions"><a href={`${window.location.origin}/?catalogo=eparts`} target="_blank" rel="noreferrer" className="company-secondary" style={{textDecoration:'none',display:'inline-flex',alignItems:'center',gap:7}}><ExternalLink size={15}/> Catálogo online</a><button className="company-icon-button" onClick={()=>void load()} title="Atualizar dados" aria-label="Atualizar dados"><RefreshCw size={16}/></button></div></header>
+      <header className="company-top"><div><small>EPARTS / PAINEL DE GESTÃO</small><h1>{title}</h1></div><div className="eparts-header-actions"><a href={`${import.meta.env.BASE_URL}catalogo`} target="_blank" rel="noreferrer" className="company-secondary" style={{textDecoration:'none',display:'inline-flex',alignItems:'center',gap:7}}><ExternalLink size={15}/> Catálogo online</a><button className="company-icon-button" onClick={()=>void load()} title="Atualizar dados" aria-label="Atualizar dados"><RefreshCw size={16}/></button></div></header>
       {error&&<div className="company-error-banner">{error}</div>}
       {menuOpen?<section className="eparts-menu-page">
         {navItems.map(group=><div className="company-panel eparts-menu-group" key={group.section}>
@@ -756,8 +756,8 @@ export default function EpartsWorkspace({companyId,companyName,email,role,onSign
               <button type="button" onClick={()=>quickAdd('brands')}><Tags size={20}/><span>Cadastrar marca</span><ChevronRight size={17}/></button>
               <button type="button" onClick={()=>quickAdd('categories')}><Boxes size={20}/><span>Cadastrar categoria</span><ChevronRight size={17}/></button>
             </>}
-            {group.section==='CATÁLOGO ONLINE'&&<a href={`${window.location.origin}/?catalogo=eparts`} target="_blank" rel="noreferrer"><Store size={20}/><span>Abrir catálogo</span><ExternalLink size={17}/></a>}
-            {group.section==='PORTAL DO FORNECEDOR'&&<a href={`${window.location.origin}/?portal=fornecedor`} target="_blank" rel="noreferrer"><Users size={20}/><span>Acesso do fornecedor</span><ExternalLink size={17}/></a>}
+            {group.section==='CATÁLOGO ONLINE'&&<a href={`${import.meta.env.BASE_URL}catalogo`} target="_blank" rel="noreferrer"><Store size={20}/><span>Abrir catálogo</span><ExternalLink size={17}/></a>}
+            {group.section==='PORTAL DO FORNECEDOR'&&<a href={`${import.meta.env.BASE_URL}fornecedor`} target="_blank" rel="noreferrer"><Users size={20}/><span>Acesso do fornecedor</span><ExternalLink size={17}/></a>}
           </div>
         </div>)}
       </section>:['customers','suppliers','brands','categories'].includes(tab)?<EpartsRegistrations key={tab+'-'+createVersion} companyId={companyId} initialTab={tab as 'customers'|'suppliers'|'brands'|'categories'} initialCreate={quickCreate===tab}/>:tab==='pos'?<EpartsPOS companyId={companyId}/>:tab==='dashboard'?<div className="eparts-dashboard">
