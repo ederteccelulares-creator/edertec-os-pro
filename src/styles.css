@@ -5298,3 +5298,46 @@ td b { font-weight:650; }
   .company-app .company-main .company-pos-history,
   .company-app .company-main .company-pos-reports { scroll-margin-bottom:130px; }
 }
+
+
+/* Ajustes finais do PDV mobile — sobrescrevem alturas antigas do layout */
+@media screen and (max-width:760px) {
+  .company-app .company-main .company-pos-products .company-empty {
+    min-height:0!important;
+    height:auto!important;
+    display:block!important;
+    padding:12px 8px 8px!important;
+    margin:8px 0 0!important;
+    line-height:1.4!important;
+  }
+  .company-app .company-main .company-pos-products {
+    min-height:0!important;
+    height:auto!important;
+    margin-bottom:0!important;
+  }
+  .company-app .company-main .company-pos {
+    min-height:0!important;
+    height:auto!important;
+    align-content:start!important;
+  }
+  .company-app .company-main {
+    padding-bottom:calc(112px + env(safe-area-inset-bottom))!important;
+  }
+  .company-app .company-main .company-pos-report-filters {
+    display:grid!important;
+    grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important;
+    width:100%!important;
+    max-width:100%!important;
+  }
+  .company-app .company-main .company-pos-report-filters>* {
+    min-width:0!important;
+    max-width:100%!important;
+  }
+  .company-app .company-main .company-pos-report-filters input,
+  .company-app .company-main .company-pos-report-filters select {
+    box-sizing:border-box!important;
+    width:100%!important;
+    min-width:0!important;
+    max-width:100%!important;
+  }
+}
