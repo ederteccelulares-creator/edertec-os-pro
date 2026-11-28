@@ -164,6 +164,21 @@ export default function EpartsSupplierPortal(){
       .ep-supplier-empty{padding:25px;text-align:center;color:#b8adad}
       .ep-supplier-section-title{margin:0 0 14px;color:#ff777d;font-size:16px}
       .ep-supplier-brand-list{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 18px}.ep-supplier-brand-chip{padding:7px 11px;border:1px solid #743039;border-radius:999px;background:#251014;color:#ffb0b4;font-size:12px;font-weight:700}.ep-supplier-muted{color:#a99d9d;font-size:12px}
+      @media(min-width:1100px){
+        .ep-supplier-root{padding:42px 36px 64px}
+        .ep-supplier-wrap{width:min(1380px,100%)}
+        .ep-supplier-card{padding:28px;border-radius:20px}
+        .ep-supplier-top{margin-bottom:24px}
+        .ep-supplier-top h1{font-size:36px}
+        .ep-supplier-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:18px;margin:22px 0}
+        .ep-supplier-stat{padding:22px}
+        .ep-supplier-stat span{font-size:13px}
+        .ep-supplier-stat strong{font-size:28px}
+        .ep-supplier-table-wrap{border-radius:14px}
+        .ep-supplier-root table{min-width:900px}
+        .ep-supplier-root th,.ep-supplier-root td{padding:15px 18px;font-size:13px}
+        .ep-supplier-section-title{font-size:19px}
+      }
       @media(max-width:720px){.ep-supplier-root{padding:18px 12px 30px}.ep-supplier-card{padding:15px}.ep-supplier-login{padding:24px 17px}.ep-supplier-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.ep-supplier-stat{padding:13px}.ep-supplier-stat strong{font-size:19px}.ep-supplier-top{align-items:flex-start;flex-direction:column}.ep-supplier-top button{align-self:flex-end}.ep-supplier-login-links span{font-size:10px}}
       /* Ajustes de organização do portal do fornecedor em telas pequenas */
       .ep-supplier-root{box-sizing:border-box;width:100%;max-width:100%;overflow-x:hidden}
