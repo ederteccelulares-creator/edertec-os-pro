@@ -121,14 +121,16 @@ export default function EpartsPublicCatalog(){
    .ep-store-submit:disabled{opacity:.55}
    /* Desktop catalog layout: wider canvas, wrapped categories and balanced product grid */
    @media(min-width:1024px){
-    .ep-store-head-inner{width:min(1440px,100%);min-height:88px;padding:16px 36px}
-    .ep-store-brand strong{font-size:24px}
-    .ep-store-cart{padding:14px 20px;font-size:14px}
-    .ep-store-hero{width:min(1440px,100%);padding:58px 36px 34px}
-    .ep-store-hero-box{min-height:330px;padding:58px 64px}
-    .ep-store-hero h1{max-width:760px;font-size:clamp(48px,4vw,68px)}
-    .ep-store-hero p{font-size:17px}
-    .ep-store-searchbar{max-width:720px}
+    .ep-store-head-inner{width:min(1440px,100%);min-height:68px;padding:10px 36px}
+    .ep-store-mark{width:40px;height:40px}
+    .ep-store-brand strong{font-size:21px}
+    .ep-store-cart{padding:10px 16px;font-size:13px}
+    .ep-store-hero{width:min(1440px,100%);padding:24px 36px 16px}
+    .ep-store-hero-box{min-height:0;padding:34px 44px;border-radius:22px}
+    .ep-store-hero h1{max-width:680px;font-size:clamp(40px,3.2vw,52px);margin:10px 0 8px}
+    .ep-store-hero p{font-size:15px;line-height:1.5}
+    .ep-store-searchbar{max-width:680px;margin-top:16px}
+    .ep-store-searchbar input{padding:12px 0}
     .ep-store-benefits{width:min(1440px,100%);padding:8px 36px 22px;gap:22px}
     .ep-store-benefit{font-size:13px}
     .ep-store-benefit b{font-size:13px}
