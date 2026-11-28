@@ -5105,3 +5105,130 @@ td b { font-weight:650; }
  .platform-admin .platform-company-mobile-card button svg{width:13px;height:13px}
  .platform-admin .platform-companies-table-wrap{display:none}
 }
+
+
+/* PDV mobile — venda rápida Edertec OS Pro | somente telas pequenas */
+.company-pos-mobile-payment{display:none}
+.company-pos-more{display:none}
+@media screen and (max-width:760px){
+  .company-app .company-main .company-pos{
+    display:flex!important;flex-direction:column!important;align-items:stretch!important;
+    gap:12px!important;width:100%;min-width:0;
+  }
+  .company-app .company-main .company-pos-products{
+    order:1;width:100%;padding:0!important;border:0!important;background:transparent!important;
+    box-shadow:none!important;
+  }
+  .company-app .company-main .company-pos-products>.company-panel-head{display:none!important}
+  .company-app .company-main .company-pos-tools{display:flex!important;flex-direction:column!important;gap:8px!important;margin:0!important}
+  .company-app .company-main .company-pos-tools>label:first-child{
+    min-height:54px;padding:0 14px!important;border:1px solid #765536!important;border-radius:13px!important;
+    background:#111115!important;box-shadow:0 5px 18px #0005,inset 0 1px #ffffff08;
+    color:#f0cf8a!important;
+  }
+  .company-app .company-main .company-pos-tools input{
+    min-height:50px!important;font-size:16px!important;color:#f7f1e9!important;
+  }
+  .company-app .company-main .company-pos-tools input::placeholder{color:#a99b8e!important}
+  .company-app .company-main .company-pos-desktop-only{display:none!important}
+  .company-app .company-main .company-pos-product-grid{
+    grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px!important;margin-top:9px!important;
+  }
+  .company-app .company-main .company-pos-product{
+    min-height:0!important;padding:10px!important;border:1px solid #594735!important;border-radius:11px!important;
+    background:linear-gradient(145deg,#211f23,#151519 72%,#211518)!important;
+  }
+  .company-app .company-main .company-pos-product-image{height:78px!important;background:#111115!important}
+  .company-app .company-main .company-pos-product>b{font-size:11px!important;min-height:0!important}
+  .company-app .company-main .company-pos-product>strong{font-size:14px!important;color:#f0c66f!important}
+  .company-app .company-main .company-pos-product>small{font-size:9px!important}
+  .company-app .company-main .company-pos-cart{
+    order:2;width:100%;padding:14px!important;border:1px solid #765536!important;border-radius:15px!important;
+    background:linear-gradient(145deg,#211f23 0%,#151519 72%,#211518 100%)!important;
+    box-shadow:0 8px 22px #0006!important;
+  }
+  .company-app .company-main .company-pos-cart .company-panel-head{margin-bottom:7px}
+  .company-app .company-main .company-pos-cart .company-panel-head b{font-size:15px!important;color:#f0cf8a!important}
+  .company-app .company-main .company-pos-cart .company-panel-head small{font-size:10px!important;color:#b9ada4!important}
+  .company-app .company-main .company-pos-cart-lines{gap:0!important}
+  .company-app .company-main .company-pos-line{
+    display:grid!important;grid-template-columns:minmax(0,1fr) auto!important;gap:7px 10px!important;
+    align-items:center;padding:13px 0!important;border-bottom:1px solid #44352d!important;
+  }
+  .company-app .company-main .company-pos-line>div:first-child{gap:4px!important}
+  .company-app .company-main .company-pos-line>div:first-child b{font-size:12px!important;color:#f7f1e9!important}
+  .company-app .company-main .company-pos-line small{font-size:10px!important;color:#b9ada4!important}
+  .company-app .company-main .company-pos-line>strong{
+    grid-column:2!important;grid-row:1!important;text-align:right!important;font-size:13px!important;color:#f0c66f!important;
+  }
+  .company-app .company-main .company-pos-qty{gap:9px!important;grid-column:1!important}
+  .company-app .company-main .company-pos-qty button{
+    width:30px!important;height:30px!important;border:1px solid #765536!important;border-radius:7px!important;
+    background:#211a1b!important;color:#f0cf8a!important;
+  }
+  .company-app .company-main .company-pos-qty b{color:#fff!important}
+  .company-app .company-main .company-pos-checkout{
+    display:grid!important;gap:10px!important;margin-top:12px!important;padding-top:12px!important;
+    border-top:1px solid #594735!important;
+  }
+  .company-app .company-main .company-pos-subtotal,
+  .company-app .company-main .company-pos-discount-total{font-size:11px!important;color:#a99b8e!important}
+  .company-app .company-main .company-pos-subtotal b,
+  .company-app .company-main .company-pos-discount-total b{color:#d9c6ae!important}
+  .company-app .company-main .company-pos-grand{
+    padding:13px!important;margin:0!important;border:1px solid #765536!important;border-radius:11px!important;
+    background:linear-gradient(145deg,#211b19,#171316)!important;color:#f7f1e9!important;
+  }
+  .company-app .company-main .company-pos-grand span{font-size:13px!important;color:#f0e4d4!important}
+  .company-app .company-main .company-pos-grand strong{font-size:27px!important;color:#f0c66f!important}
+  .company-app .company-main .company-pos-mobile-payment{display:grid!important;gap:9px!important;margin-top:4px}
+  .company-app .company-main .company-pos-mobile-payment>b{font-size:12px!important;color:#e7d8c6!important}
+  .company-app .company-main .company-pos-payment-grid{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px!important}
+  .company-app .company-main .company-pos-payment-grid button{
+    min-width:0;min-height:62px;padding:8px 3px;border:1px solid #654a35;border-radius:10px;
+    background:#171418;color:#e8d9c7;font-size:10px;font-weight:700;
+  }
+  .company-app .company-main .company-pos-payment-grid button.selected{
+    border-color:#c75a61;background:linear-gradient(145deg,#552027,#35171c);
+    color:#fff1df;box-shadow:inset 0 0 0 1px #d46b70,0 0 12px #d52e3c22;
+  }
+  .company-app .company-main .company-pos-more{
+    display:block!important;border:1px solid #594735!important;border-radius:10px!important;
+    background:#171418!important;padding:11px 12px!important;
+  }
+  .company-app .company-main .company-pos-more summary{
+    color:#e8c98e;font-size:11px;font-weight:700;cursor:pointer;list-style:none;
+  }
+  .company-app .company-main .company-pos-more summary::-webkit-details-marker{display:none}
+  .company-app .company-main .company-pos-more summary:after{content:"＋";float:right;color:#e8c98e}
+  .company-app .company-main .company-pos-more[open] summary:after{content:"−"}
+  .company-app .company-main .company-pos-more-fields{display:grid;gap:10px;margin-top:12px}
+  .company-app .company-main .company-pos-more-fields label,
+  .company-app .company-main .company-pos-checkout>label:not(.company-pos-desktop-only){
+    display:grid;gap:6px;color:#d8cabc!important;font-size:11px!important;
+  }
+  .company-app .company-main .company-pos-more-fields input,
+  .company-app .company-main .company-pos-more-fields select,
+  .company-app .company-main .company-pos-checkout>label input{
+    min-height:44px!important;font-size:16px!important;
+  }
+  .company-app .company-main .company-pos-finish{
+    min-height:56px!important;border:1px solid #b83b46!important;border-radius:12px!important;
+    background:linear-gradient(110deg,#9e2632,#681722)!important;color:#fff2e6!important;
+    box-shadow:0 7px 20px #9b1e2b35!important;font-size:15px!important;font-weight:800!important;
+  }
+  .company-app .company-main .company-pos-history{order:3;width:100%;margin-top:2px}
+  .company-app .company-main .company-pos-history .company-panel-head{gap:10px;align-items:center}
+  .company-app .company-main .company-pos-history .company-panel-head b{font-size:14px!important}
+  .company-app .company-main .company-pos-history .company-panel-head small{font-size:10px!important}
+  .company-app .company-main .company-pos-history .company-panel-head button{min-height:40px;padding:8px 10px}
+  .company-app .company-main .company-pos-history .company-table-wrap{overflow-x:auto}
+  .company-app .company-main .company-pos-history table{min-width:620px}
+  .company-app .company-main .company-pos-history td,
+  .company-app .company-main .company-pos-history th{padding:10px 8px}
+}
+@media screen and (max-width:390px){
+  .company-app .company-main .company-pos-payment-grid{gap:5px}
+  .company-app .company-main .company-pos-payment-grid button{font-size:9px}
+  .company-app .company-main .company-pos-grand strong{font-size:24px!important}
+}
