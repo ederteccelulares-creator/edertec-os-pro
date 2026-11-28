@@ -73,6 +73,7 @@ jobs:
           lftp -u "$FTP_USERNAME","$FTP_PASSWORD" -p "$FTP_PORT" "ftp://$FTP_SERVER" -e "
             set cmd:fail-exit yes
             set ftp:passive-mode true
+            set ssl:check-hostname no
             mirror --reverse --verbose ./dist/ /
             bye
           "
