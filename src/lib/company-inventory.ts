@@ -200,3 +200,58 @@ export async function recordCompanyStockMovement(input: {
   if (error) throw error
   return data as string
 }
+
+export async function updateCompanyProduct(input: {
+  companyId: string
+  productId: string
+  sku?: string
+  name: string
+  description?: string
+  costPrice?: number
+  salePrice?: number
+  minimumStock?: number
+  imageFile?: File | null
+}) {
+  const name = input.name.trim()
+  if (!name) throw new Error('Informe o nome do produto.')
+  if (input.imageFile) {
+    if (!['image/jpeg','image/png','image/webp'].includes(input.imageFile.type)) throw new Error('A foto deve estar em JPG, PNG ou WebP.')
+    if (input.imageFile.size > 5 * 1024 * 1024) throw new Error('A foto deve ter no máximo 5 MB.')
+  }
+  const costPrice = Number(input.costPrice ?? 0)
+  const salePrice = Number(input.salePrice ?? 0)
+  const minimumStock = Number(input.minimumStock ?? 0)
+  if (![costPrice,salePrice,minimumStock].every(Number.isFinite) ||
+      costPrice < 0 || salePrice < 0 || minimumStock < 0 || !Number.isInteger(minimumStock)) {
+    throw new Error('Preços devem ser positivos ou zero; estoque mínimo deve ser um número inteiro não negativo.')
+  }
+
+  let imageUrl: string | undefined
+  if (input.imageFile) {
+    const extension = input.imageFile.type === 'image/png' ? 'png' : input.imageFile.type === 'image/webp' ? 'webp' : 'jpg'
+    const path = input.companyId + '/' + input.productId + '.' + extension
+    const { error: uploadError } = await db().storage.from('product-images').upload(path, input.imageFile, { upsert: true, contentType: input.imageFile.type })
+    if (uploadError) throw uploadError
+    imageUrl = db().storage.from('product-images').getPublicUrl(path).data.publicUrl
+  }
+
+  const updates: Record<string, unknown> = {
+    sku: input.sku?.trim() || null,
+    name,
+    description: input.description?.trim() || null,
+    cost_price: costPrice,
+    sale_price: salePrice,
+    min_stock: minimumStock,
+    updated_at: new Date().toISOString(),
+  }
+  if (imageUrl) updates.image_url = imageUrl
+  const { data, error } = await db().from('products')
+    .update(updates)
+    .eq('company_id', input.companyId)
+    .eq('id', input.productId)
+    .select('id,company_id,sku,name,description,image_url,cost_price,sale_price,stock_quantity,min_stock,is_active,created_at,updated_at')
+    .single()
+  if (error) throw error
+  return data as CompanyProduct
+}
+
