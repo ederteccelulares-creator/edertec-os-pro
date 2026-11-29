@@ -30,9 +30,13 @@ jobs:
         run: npm run build -- --base=/
         env:
           VITE_SUPABASE_URL: https://btouoeftgatyrvuobicr.supabase.co
-          VITE_SUPABASE_ANON_KEY: sb_publishable_Ve97MvIsk4cVBwcrL03JCQ_SAMzQ-CN
-      - name: Add SPA fallback for direct routes
-        run: cp dist/index.html dist/404.html
+          VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
+      - name: Prepare direct routes for GitHub Pages
+        run: |
+          mkdir -p dist/financeiro
+          cp dist/index.html dist/financeiro/index.html
+          cp dist/index.html dist/404.html
+          printf '%s\n' 'edertecospro.com.br' > dist/CNAME
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v3
         with:
