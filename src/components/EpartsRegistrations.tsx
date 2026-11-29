@@ -22,6 +22,7 @@ export default function EpartsRegistrations({companyId,initialTab,initialCreate=
   const [accessPassword,setAccessPassword]=useState('')
   const [brandSuppliers,setBrandSuppliers]=useState<Row[]>([])
   const [brandSupplierId,setBrandSupplierId]=useState('')
+  const [editingBrandId,setEditingBrandId]=useState<string|null>(null)
   const table=tab==='customers'?'eparts_customers':tab==='suppliers'?'eparts_suppliers':tab==='brands'?'eparts_brands':'eparts_categories'
   const label=tab==='customers'?'cliente':tab==='suppliers'?'fornecedor':tab==='brands'?'marca':'categoria'
   const load=async()=>{
@@ -52,7 +53,19 @@ export default function EpartsRegistrations({companyId,initialTab,initialCreate=
   }
   useEffect(()=>{void load()},[companyId,tab])
   useEffect(()=>{setTab(initialTab);setShowForm(initialCreate)},[initialTab,initialCreate])
-  const startNew=()=>{setForm(empty);setBrandSupplierId('');setError('');setNotice('');setShowForm(true)}
+  const startNew=()=>{setForm(empty);setBrandSupplierId('');setEditingBrandId(null);setError('');setNotice('');setShowForm(true)}
+  async function editBrand(brand:Row){
+    if(!supabase)return
+    setBusy(true);setError('');setNotice('')
+    try{
+      const {data,error}=await supabase.from('eparts_supplier_brands').select('supplier_id').eq('company_id',companyId).eq('brand_id',brand.id)
+      if(error)throw error
+      setForm({...empty,name:brand.name||''})
+      setBrandSupplierId((data||[])[0]?.supplier_id||'')
+      setEditingBrandId(brand.id);setShowForm(true)
+    }catch(e){setError(e instanceof Error?e.message:'Não foi possível carregar o vínculo da marca.')}
+    finally{setBusy(false)}
+  }
   async function save(e:FormEvent){
     e.preventDefault();if(!supabase)return
     if(form.name.trim().length<2){setError('Informe um nome com pelo menos 2 caracteres.');return}
@@ -64,19 +77,37 @@ export default function EpartsRegistrations({companyId,initialTab,initialCreate=
       if(tab==='categories') payload={...payload,description:form.description.trim()||null,is_active:true}
       if(tab==='brands'){
         if(!brandSupplierId){throw new Error('Selecione o fornecedor responsável por esta marca.')}
-        const {data:brandData,error:brandError}=await supabase.from('eparts_brands').insert(payload as any).select('id').single()
-        if(brandError)throw brandError
-        const brandId=(brandData as {id:string}).id
-        const {error:linkError}=await supabase.from('eparts_supplier_brands').insert({company_id:companyId,brand_id:brandId,supplier_id:brandSupplierId})
-        if(linkError){
-          await supabase.from('eparts_brands').delete().eq('id',brandId).eq('company_id',companyId)
-          throw linkError
+        if(editingBrandId){
+          const {error:brandError}=await supabase.from('eparts_brands').update({name:form.name.trim()}).eq('id',editingBrandId).eq('company_id',companyId)
+          if(brandError)throw brandError
+          const {data:links,error:linksError}=await supabase.from('eparts_supplier_brands').select('supplier_id').eq('company_id',companyId).eq('brand_id',editingBrandId)
+          if(linksError)throw linksError
+          const existingIds=(links||[]).map((link:any)=>link.supplier_id as string)
+          if(!existingIds.includes(brandSupplierId)){
+            const {error:insertError}=await supabase.from('eparts_supplier_brands').insert({company_id:companyId,brand_id:editingBrandId,supplier_id:brandSupplierId})
+            if(insertError)throw insertError
+          }
+          const obsoleteIds=existingIds.filter(id=>id!==brandSupplierId)
+          if(obsoleteIds.length){
+            const {error:deleteError}=await supabase.from('eparts_supplier_brands').delete().eq('company_id',companyId).eq('brand_id',editingBrandId).in('supplier_id',obsoleteIds)
+            if(deleteError)throw deleteError
+          }
+        }else{
+          const {data:brandData,error:brandError}=await supabase.from('eparts_brands').insert(payload as any).select('id').single()
+          if(brandError)throw brandError
+          const brandId=(brandData as {id:string}).id
+          const {error:linkError}=await supabase.from('eparts_supplier_brands').insert({company_id:companyId,brand_id:brandId,supplier_id:brandSupplierId})
+          if(linkError){
+            await supabase.from('eparts_brands').delete().eq('id',brandId).eq('company_id',companyId)
+            throw linkError
+          }
         }
       }else{
         const {error}=await supabase.from(table).insert(payload)
         if(error)throw error
       }
-      setForm(empty);setBrandSupplierId('');setShowForm(false);setNotice(label[0].toUpperCase()+label.slice(1)+' cadastrado(a) com sucesso.');await load()
+      const wasEditing=Boolean(editingBrandId)
+      setForm(empty);setBrandSupplierId('');setEditingBrandId(null);setShowForm(false);setNotice(wasEditing?'Marca e fornecedor atualizados com sucesso.':label[0].toUpperCase()+label.slice(1)+' cadastrado(a) com sucesso.');await load()
     } catch(e) {setError(e instanceof Error?e.message:'Não foi possível salvar o cadastro.')}
     finally {setBusy(false)}
   }
@@ -152,9 +183,9 @@ export default function EpartsRegistrations({companyId,initialTab,initialCreate=
       </div>
       {tab==='customers'&&<label>Observações<textarea rows={2} value={form.notes} onChange={e=>setForm(v=>({...v,notes:e.target.value}))}/></label>}
       {tab==='suppliers'&&<label>Observações<textarea rows={2} value={form.notes} onChange={e=>setForm(v=>({...v,notes:e.target.value}))}/></label>}
-      <div className="er-actions"><button type="button" className="company-secondary" onClick={()=>setShowForm(false)}>Cancelar</button><button className="company-primary" disabled={busy}>{busy?'Salvando...':'Salvar '+label}</button></div>
+      <div className="er-actions"><button type="button" className="company-secondary" onClick={()=>{setShowForm(false);setEditingBrandId(null);setForm(empty);setBrandSupplierId('')}}>Cancelar</button><button className="company-primary" disabled={busy}>{busy?'Salvando...':editingBrandId?'Atualizar marca':'Salvar '+label}</button></div>
     </form>}
     <label style={{display:'block',margin:'14px 0'}}>Buscar {label}<input value={search} onChange={e=>setSearch(e.target.value)} placeholder={'Digite o nome do '+label}/></label>
-    {loading?<p className="company-empty">Carregando cadastros...</p>:filtered.length===0?<p className="company-empty">Nenhum(a) {label} encontrado(a). Clique em “Cadastrar {label}” para adicionar.</p>:<div className="er-table"><table><thead><tr><th>NOME</th>{tab==='customers'&&<><th>TELEFONE</th><th>E-MAIL</th><th>DOCUMENTO</th></>}{tab==='suppliers'&&<><th>RESPONSÁVEL</th><th>TELEFONE</th><th>E-MAIL</th><th>USUÁRIO</th><th>ACESSO</th></>}{tab==='categories'&&<th>DESCRIÇÃO</th>}{tab==='brands'&&<th>FORNECEDOR RESPONSÁVEL</th>}</tr></thead><tbody>{filtered.map(r=><tr key={r.id}><td><b>{r.name}</b></td>{tab==='customers'&&<><td data-label="TELEFONE">{r.phone||'—'}</td><td data-label="E-MAIL">{r.email||'—'}</td><td data-label="DOCUMENTO">{r.document||'—'}</td></>}{tab==='suppliers'&&<><td data-label="RESPONSÁVEL">{r.contact_name||'—'}</td><td data-label="TELEFONE">{r.phone||'—'}</td><td data-label="E-MAIL">{r.email||'—'}</td><td data-label="USUÁRIO">{r.username||'Não criado'}</td><td data-label="ACESSO"><button type="button" className="company-secondary" onClick={()=>{setAccessSupplier(r);setAccessUsername(r.username||'');setAccessPassword('')}}>{r.username?'Alterar acesso':'Criar acesso'}</button></td></>}{tab==='categories'&&<td>{r.description||'—'}</td>}{tab==='brands'&&<td>{r.supplier_name||'Não vinculado'}</td>}</tr>)}</tbody></table></div>}
+    {loading?<p className="company-empty">Carregando cadastros...</p>:filtered.length===0?<p className="company-empty">Nenhum(a) {label} encontrado(a). Clique em “Cadastrar {label}” para adicionar.</p>:<div className="er-table"><table><thead><tr><th>NOME</th>{tab==='customers'&&<><th>TELEFONE</th><th>E-MAIL</th><th>DOCUMENTO</th></>}{tab==='suppliers'&&<><th>RESPONSÁVEL</th><th>TELEFONE</th><th>E-MAIL</th><th>USUÁRIO</th><th>ACESSO</th></>}{tab==='categories'&&<th>DESCRIÇÃO</th>}{tab==='brands'&&<><th>FORNECEDOR RESPONSÁVEL</th><th>AÇÕES</th></>}</tr></thead><tbody>{filtered.map(r=><tr key={r.id}><td><b>{r.name}</b></td>{tab==='customers'&&<><td data-label="TELEFONE">{r.phone||'—'}</td><td data-label="E-MAIL">{r.email||'—'}</td><td data-label="DOCUMENTO">{r.document||'—'}</td></>}{tab==='suppliers'&&<><td data-label="RESPONSÁVEL">{r.contact_name||'—'}</td><td data-label="TELEFONE">{r.phone||'—'}</td><td data-label="E-MAIL">{r.email||'—'}</td><td data-label="USUÁRIO">{r.username||'Não criado'}</td><td data-label="ACESSO"><button type="button" className="company-secondary" onClick={()=>{setAccessSupplier(r);setAccessUsername(r.username||'');setAccessPassword('')}}>{r.username?'Alterar acesso':'Criar acesso'}</button></td></>}{tab==='categories'&&<td>{r.description||'—'}</td>}{tab==='brands'&&<><td>{r.supplier_name||'Não vinculado'}</td><td><button type="button" className="company-secondary" disabled={busy} onClick={()=>void editBrand(r)}>Editar / vincular fornecedor</button></td></>}</tr>)}</tbody></table></div>}
   </section>
 }
