@@ -508,8 +508,7 @@ export default function CompanyWorkspace({company,role,email,onSignOut}:Props) {
         <section className="company-panel company-dashboard-recent"><div className="company-panel-head"><div><b>Últimas ordens de serviço</b><small>Acompanhe os atendimentos recentes</small></div><button className="company-text-link" onClick={()=>navigate('orders')}>Ver todas →</button></div>
           {loading?<p className="company-empty">Carregando...</p>:orders.length===0?<p className="company-empty">Nenhuma OS registrada</p>:orders.slice(0,5).map(o=><div className="company-dashboard-order" key={o.id}><span>#{o.order_number}</span><div><b>{o.customers?.name||'Cliente não informado'}</b><small>{[o.device_brand,o.device_model].filter(Boolean).join(' ')}</small></div><em>{statusLabels[o.status]||o.status}</em></div>)}
         </section>
-      </section>}
-      )}
+      </section>)}
       {error&&<div className="company-error-banner">{error}</div>}{notice&&<div className="company-notice-banner">{notice}</div>}
       {tab==='orders'&&<section className="company-panel">
         <div className="company-panel-head"><div><b>Ordens cadastradas</b><small>{filteredOrders.length} de {orders.length} ordens</small></div><button className="company-primary" onClick={()=>setShowOrder(v=>!v)}><Plus size={16}/> Nova OS</button></div>
