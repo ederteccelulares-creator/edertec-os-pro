@@ -36,7 +36,7 @@ export default function CompanyAuthGate() {
   const [registrationInfo, setRegistrationInfo] = useState<{companyCode:string;username:string;email:string}|null>(null)
 
   const refreshMemberships = useCallback(async () => {
-    setSelected(null)
+    // Atualizar permissões/membership não deve desmontar o workspace ativo.
     const rows = await listMyCompanies()
     setMemberships(rows)
     const { data, error } = await supabase!.rpc('is_platform_admin')
@@ -106,10 +106,21 @@ export default function CompanyAuthGate() {
       }
       if (alive) setLoading(false)
     })
-    const {data:{subscription}} = supabase.auth.onAuthStateChange((_event,next) => {
+    const {data:{subscription}} = supabase.auth.onAuthStateChange((event,next) => {
       setSession(next)
-      if (!next) { setMemberships([]); setSelected(null); setPlatformAdmin(false) }
-      else { setMemberships([]); setSelected(null); setPlatformAdmin(false); window.setTimeout(() => { finishPendingCompany(next.user).catch(e => setError(e instanceof Error ? e.message : 'Não foi possível concluir o cadastro da empresa.')) .finally(() => refreshMemberships().catch(e => setError(e instanceof Error ? e.message : 'Erro ao carregar assistências.'))) },0) }
+      if (event === 'SIGNED_OUT' || !next) {
+        setMemberships([]); setSelected(null); setPlatformAdmin(false)
+        return
+      }
+      // TOKEN_REFRESHED apenas renova a sessão; não é um novo login.
+      // Mantém a empresa e a tela atual montadas durante a renovação.
+      if (event !== 'SIGNED_IN' && event !== 'INITIAL_SESSION') return
+      setPlatformAdmin(false)
+      window.setTimeout(() => {
+        finishPendingCompany(next.user)
+          .catch(e => setError(e instanceof Error ? e.message : 'Não foi possível concluir o cadastro da empresa.'))
+          .finally(() => refreshMemberships().catch(e => setError(e instanceof Error ? e.message : 'Erro ao carregar assistências.')))
+      }, 0)
     })
     return () => { alive = false; subscription.unsubscribe() }
   }, [refreshMemberships])
