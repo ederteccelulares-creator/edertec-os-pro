@@ -16,10 +16,9 @@ export default function CompanyAuthGate() {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [quickMode, setQuickMode] = useState(false)
-  const [companyCode, setCompanyCode] = useState('')
+  const [companyCode, setCompanyCode] = useState(() => window.localStorage.getItem('edertec_quick_company_code') || '')
   const [username, setUsername] = useState('')
   const [pin, setPin] = useState('')
-  const [quickCompanyId, setQuickCompanyId] = useState(() => window.localStorage.getItem('edertec_quick_company_id') || '')
   const [fullName, setFullName] = useState('')
   const [companyName, setCompanyName] = useState('')
   const [taxId, setTaxId] = useState('')
@@ -127,7 +126,15 @@ export default function CompanyAuthGate() {
   }, [refreshMemberships])
 
 
-  useEffect(() => { if (selected) { window.localStorage.setItem('edertec_quick_company_id', selected.id); setQuickCompanyId(selected.id) } }, [selected])
+  useEffect(() => {
+    if (!selected) return
+    window.localStorage.setItem('edertec_quick_company_id', selected.id)
+    if (selected.login_code) {
+      const savedCode = selected.login_code.toUpperCase()
+      window.localStorage.setItem('edertec_quick_company_code', savedCode)
+      setCompanyCode(savedCode)
+    }
+  }, [selected])
 
   useEffect(() => {
     if (!selected || !supabase || platformAdmin) { setAccessStatus(null); return }
