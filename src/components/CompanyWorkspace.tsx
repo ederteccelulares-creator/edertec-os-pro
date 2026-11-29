@@ -362,6 +362,7 @@ export default function CompanyWorkspace({company,role,email,onSignOut}:Props) {
   const isFinance = role==='finance'\n  const canManage = role==='owner'||role==='admin'||role==='manager'
   const canAdmin = role==='owner'||role==='admin'
   const navigate = (next: typeof tab) => {
+    if(isFinance&&!financeOnlyTabs.includes(next))return
     if(next==='plans'&&!canAdmin)return
     const managementTabs = ['pos','posHistory','posReports','customerPortal','inventory','suppliers','purchases','cash','entries','accounts']
     if (managementTabs.includes(next) && !canManage) return
@@ -418,6 +419,7 @@ export default function CompanyWorkspace({company,role,email,onSignOut}:Props) {
           {canAdmin&&<button className={tab==='plans'?'active':''} onClick={()=>navigate('plans')}><CreditCard size={18}/> Planos e assinatura</button>}
           {canAdmin&&<button className={tab==='settings'?'active':''} onClick={()=>navigate('settings')}><Settings size={18}/> Configurações</button>}
         </div>
+        </>}
       </nav>
       <div className="company-user"><b>{email}</b><small>Perfil: {isFinance?'Financeiro':role}</small><button onClick={onSignOut}><LogOut size={15}/> Sair</button></div>
     </aside>
@@ -429,7 +431,8 @@ export default function CompanyWorkspace({company,role,email,onSignOut}:Props) {
         {canManage&&<button className={tab==='pos'?'active':''} onClick={()=>navigate('pos')}><ShoppingCart size={19}/><span>PDV</span></button>}
         {canManage&&<button className={['cash','entries','expenseReport','accounts','creditCards','cardInvoices'].includes(tab)?'active':''} onClick={()=>navigate('cash')}><Wallet size={19}/><span>Financeiro</span></button>}
         <button onClick={()=>setMenuOpen(true)}><Menu size={19}/><span>Mais</span></button>
-      </nav>
+      </nav>}
+      {isFinance&&<nav className="company-bottom-nav" aria-label="Navegação financeira"><button className={tab==='dashboard'?'active':''} onClick={()=>navigate('dashboard')}><LayoutDashboard size={19}/><span>Início</span></button><button className={tab==='entries'?'active':''} onClick={()=>navigate('entries')}><Receipt size={19}/><span>Contas</span></button><button className={tab==='accounts'?'active':''} onClick={()=>navigate('accounts')}><Building2 size={19}/><span>Bancos</span></button><button className={tab==='creditCards'?'active':''} onClick={()=>navigate('creditCards')}><CreditCard size={19}/><span>Cartões</span></button><button onClick={()=>setMenuOpen(true)}><Menu size={19}/><span>Mais</span></button></nav>}
       <header className="company-top"><div><small>PAINEL DA ASSISTÊNCIA</small><h1>{tab==='dashboard'?'Dashboard':tab==='orders'?'Ordens de serviço':tab==='customers'?'Clientes':tab==='inventory'?'Estoque e produtos':tab==='suppliers'?'Fornecedores':tab==='purchases'?'Compras e recebimento':tab==='receipts'?'Recibo simples':tab==='partPurchases'?'Registro de compra de peças':tab==='backup'?'Backup de dados':tab==='settings'?'Configurações':tab==='team'?'Funcionários e usuários':tab==='customerPortal'?'Compartilhar Área do Cliente':tab==='support'?'Suporte e chamados':tab==='pos'?'PDV / Vendas':tab==='posHistory'?'Histórico de vendas':tab==='posReports'?'Relatórios do PDV':tab==='plans'?'Planos e assinatura':tab==='accounts'?'Contas bancárias':tab==='creditCards'?'Cartões de crédito':tab==='cardInvoices'?'Faturas e parcelas':tab==='cash'?'Caixa':'Financeiro'}</h1></div><div className="company-top-actions"><div className="company-brasilia-clock"><b>{brasiliaTime}</b><span>{brasiliaDate}</span><small>Horário de Brasília</small></div><div className={'company-plan-period '+(planInfo?.subscription_status==='trial'?'is-trial':!planInfo?.subscription_status||planInfo?.subscription_status==='expired'?'is-unsubscribed':'')}>
           <b>{planInfo?.plan_name||(planInfo?.subscription_status==='trial'?'Período de teste':'Nenhum plano contratado')}</b>
           {planInfo?.subscription_status==='trial'?<>
