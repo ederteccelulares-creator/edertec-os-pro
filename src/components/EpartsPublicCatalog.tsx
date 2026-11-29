@@ -346,7 +346,7 @@ export default function EpartsPublicCatalog(){
  
    .ep-store-local{margin-bottom:18px}
    }
-   .ep-store-mobile-menu-button,.ep-store-mobile-search-button,.ep-store-mobile-bottom,.ep-store-mobile-search-overlay{display:none}
+   .ep-store-mobile-menu-button,.ep-store-mobile-search-button,.ep-store-mobile-search-overlay{display:none}
    @media(max-width:640px){
     /* The page shell already applies the iOS safe-area inset. Do not apply it twice.
        Keep the header in normal flow so it cannot cover the hero title. */
@@ -367,9 +367,6 @@ export default function EpartsPublicCatalog(){
     .ep-store-mobile-search-overlay input{min-width:0}
     .ep-store-mobile-search-overlay button{background:transparent;border:0;color:#ff8795;font-size:11px}
     .ep-store-nav{display:none}
-    .ep-store-mobile-bottom{position:fixed;left:12px;right:12px;bottom:calc(8px + env(safe-area-inset-bottom,0px));z-index:18;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;padding:8px 7px;border:1px solid #5b343d;border-radius:20px;background:rgba(13,13,17,.96);backdrop-filter:blur(18px);box-shadow:0 8px 30px #000b,0 0 20px #ed142c20}
-    .ep-store-mobile-bottom button{min-width:0;min-height:58px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;border:1px solid transparent;border-radius:13px;background:transparent;color:#e8e3e5;font:inherit;font-size:10px;font-weight:750}
-    .ep-store-mobile-bottom button.active{border-color:#ff465c;background:linear-gradient(145deg,#ed142c,#a5001b);color:#fff;box-shadow:0 0 16px #ed142c40}
     .ep-store-section{padding-bottom:112px}
     .ep-store-products{grid-template-columns:1fr;gap:10px}
     .ep-store-product{display:grid;grid-template-columns:38% minmax(0,1fr);align-items:stretch;min-height:154px}
