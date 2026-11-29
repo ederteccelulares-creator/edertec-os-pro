@@ -181,12 +181,28 @@ export default function EpartsCatalogAdminPanel({companyId,initialTab='products'
     }catch(e){setError(e instanceof Error?e.message:'Falha ao pesquisar produto na internet.')}
     finally{setProductLookupBusy(false)}
   }
+  function onlineProductImage(item:any){
+    return Array.isArray(item.images)?item.images.find((url:any)=>typeof url==='string'&&/^https?:\/\//i.test(url))||'':''
+  }
+  function applyOnlineDescription(item:any){
+    const description=typeof item.description==='string'&&item.description.trim()?item.description.trim():''
+    if(!description){setNotice('Essa fonte não disponibilizou uma descrição para este produto.');return}
+    setProductForm(v=>({...v,description}))
+    setNotice('Descrição importada. Confira o texto antes de salvar.')
+  }
+  function applyOnlineImage(item:any){
+    const image=onlineProductImage(item)
+    if(!image){setNotice('Esse resultado não possui foto disponível.');return}
+    setProductForm(v=>({...v,imageUrl:image}))
+    setNotice('Foto importada. Confira a prévia antes de salvar.')
+  }
   function selectOnlineProduct(item:any){
-    const image=Array.isArray(item.images)?item.images.find((url:any)=>typeof url==='string'&&/^https?:\/\//i.test(url))||'':''
-    setProductForm(v=>({...v,name:v.name||item.title||'',barcode:v.barcode||item.ean||item.upc||item.gtin||'',description:v.description||item.description||'',imageUrl:image}))
+    const image=onlineProductImage(item)
+    const description=typeof item.description==='string'?item.description.trim():''
+    setProductForm(v=>({...v,name:item.title||v.name,barcode:item.ean||item.upc||item.gtin||v.barcode,description:description||v.description,imageUrl:image||v.imageUrl}))
     setProductLookupResults([])
     setProductLookupQuery('')
-    setNotice(image?'Produto encontrado. Confira a foto e os dados antes de salvar.':'Produto encontrado, mas sem foto disponível. Você pode informar uma imagem manualmente.')
+    setNotice('Dados encontrados aplicados. Confira nome, descrição e foto antes de salvar.')
   }
   async function saveProduct(event:FormEvent){
     event.preventDefault();if(!supabase)return
@@ -433,10 +449,10 @@ export default function EpartsCatalogAdminPanel({companyId,initialTab='products'
           <input style={{flex:'1 1 220px',minWidth:0}} value={productLookupQuery} onChange={e=>setProductLookupQuery(e.target.value)} placeholder="EAN, GTIN, SKU ou modelo" />
           <button type="button" className="company-secondary" disabled={productLookupBusy} onClick={()=>void searchProductOnline()}>{productLookupBusy?'Pesquisando...':'Buscar na internet'}</button>
         </div>
-        {productLookupResults.length>0&&<div style={{display:'grid',gap:9,marginTop:12}}>{productLookupResults.map((item,i)=><div key={(item.ean||item.upc||item.title)+i} style={{display:'flex',alignItems:'center',gap:10,padding:9,border:'1px solid rgba(255,255,255,.12)',borderRadius:9}}>
-          {item.images?.[0]&&<img src={item.images[0]} alt="" style={{width:58,height:58,objectFit:'contain',background:'#fff',borderRadius:6}}/>}
-          <div style={{flex:1,minWidth:0}}><b>{item.title}</b><small style={{display:'block',opacity:.7}}>{[item.brand,item.model,item.ean||item.upc].filter(Boolean).join(' · ')}</small></div>
-          <button type="button" className="company-primary" onClick={()=>selectOnlineProduct(item)}>Usar</button>
+        {productLookupResults.length>0&&<div style={{display:'grid',gap:10,marginTop:12}}>{productLookupResults.map((item,i)=><div key={(item.ean||item.upc||item.title)+i} style={{display:'grid',gridTemplateColumns:'64px minmax(0,1fr)',gap:10,padding:10,border:'1px solid rgba(255,255,255,.12)',borderRadius:9}}>
+          {onlineProductImage(item)?<img src={onlineProductImage(item)} alt="" style={{width:64,height:64,objectFit:'contain',background:'#fff',borderRadius:6}}/>:<div style={{width:64,height:64,display:'grid',placeItems:'center',background:'rgba(255,255,255,.06)',borderRadius:6,fontSize:11}}>Sem foto</div>}
+          <div style={{minWidth:0}}><b>{item.title}</b><small style={{display:'block',opacity:.7}}>{[item.brand,item.model,item.ean||item.upc].filter(Boolean).join(' · ')}</small>{item.description&&<small style={{display:'block',opacity:.8,marginTop:4}}>{item.description}</small>}
+          <div style={{display:'flex',gap:6,flexWrap:'wrap',marginTop:8}}><button type="button" className="company-secondary" disabled={!item.description} onClick={()=>applyOnlineDescription(item)}>Puxar descrição</button><button type="button" className="company-secondary" disabled={!onlineProductImage(item)} onClick={()=>applyOnlineImage(item)}>Puxar foto</button><button type="button" className="company-primary" onClick={()=>selectOnlineProduct(item)}>Aplicar dados encontrados</button></div></div>
         </div>)}</div>}
       </section>
       <div className="company-form-grid"><label>Nome do produto<input required value={productForm.name} onChange={e=>setProductForm(v=>({...v,name:e.target.value}))}/></label><label>SKU / Código interno<input value={productForm.sku} onChange={e=>setProductForm(v=>({...v,sku:e.target.value}))}/></label><label>Código de barras<input value={productForm.barcode} onChange={e=>setProductForm(v=>({...v,barcode:e.target.value.replace(/\s/g,'')}))} placeholder='EAN / GTIN'/></label><label>Marca<select value={productForm.brandId} onChange={e=>setProductForm(v=>({...v,brandId:e.target.value}))}><option value="">Sem marca</option>{brands.map(b=><option key={b.id} value={b.id}>{b.name}</option>)}</select></label><label>Fornecedor<select required value={productForm.supplierId} onChange={e=>setProductForm(v=>({...v,supplierId:e.target.value}))}><option value="">Sem fornecedor</option>{suppliers.map(s=><option key={s.id} value={s.id}>{s.name}</option>)}</select></label><label>Preço de custo (R$)<input type="number" min="0" step="0.01" required value={productForm.costPrice} onChange={e=>setProductForm(v=>({...v,costPrice:e.target.value}))}/></label><label>Preço de venda (R$)<input type="number" min="0" step="0.01" required value={productForm.salePrice} onChange={e=>setProductForm(v=>({...v,salePrice:e.target.value}))}/></label><label>Estoque inicial<input type="number" min="0" step="1" required value={productForm.stock} onChange={e=>setProductForm(v=>({...v,stock:e.target.value}))}/></label></div>
