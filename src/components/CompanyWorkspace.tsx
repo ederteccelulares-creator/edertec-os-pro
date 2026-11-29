@@ -106,14 +106,16 @@ export default function CompanyWorkspace({company,role,email,onSignOut}:Props) {
   const load = useCallback(async () => {
     setLoading(true); setError('')
     try {
-      const [b,c,o,a] = await Promise.all([
+      const [b,a] = await Promise.all([
         listCompanyBranches(company.id),
-        listCompanyCustomers(company.id),
-        listCompanyServiceOrders({companyId:company.id,branchId:branchId||null,limit:250}),
         supabase!.from('company_financial_accounts').select('id,account_name,bank_name,branch_id').eq('company_id',company.id).eq('is_active',true).order('account_name'),
       ])
       if(a.error)throw a.error
-      setBranches(b); setCustomers(c); setOrders(o); setFinancialAccounts(a.data||[])
+      setBranches(b); setFinancialAccounts(a.data||[])
+      if(role!=='finance'){
+        const [c,o]=await Promise.all([listCompanyCustomers(company.id),listCompanyServiceOrders({companyId:company.id,branchId:branchId||null,limit:250})])
+        setCustomers(c); setOrders(o)
+      } else {setCustomers([]);setOrders([])}
     } catch(e) { setError(e instanceof Error?e.message:'Erro ao carregar dados.') }
     finally { setLoading(false) }
   },[company.id,branchId,role])
@@ -502,8 +504,9 @@ export default function CompanyWorkspace({company,role,email,onSignOut}:Props) {
           {loading?<p className="company-empty">Carregando...</p>:orders.length===0?<p className="company-empty">Nenhuma OS registrada</p>:orders.slice(0,5).map(o=><div className="company-dashboard-order" key={o.id}><span>#{o.order_number}</span><div><b>{o.customers?.name||'Cliente não informado'}</b><small>{[o.device_brand,o.device_model].filter(Boolean).join(' ')}</small></div><em>{statusLabels[o.status]||o.status}</em></div>)}
         </section>
       </section>}
+      )}
       {error&&<div className="company-error-banner">{error}</div>}{notice&&<div className="company-notice-banner">{notice}</div>}
-      )}{tab==='orders'&&<section className="company-panel">
+      {tab==='orders'&&<section className="company-panel">
         <div className="company-panel-head"><div><b>Ordens cadastradas</b><small>{filteredOrders.length} de {orders.length} ordens</small></div><button className="company-primary" onClick={()=>setShowOrder(v=>!v)}><Plus size={16}/> Nova OS</button></div>
         <label className="company-order-search"><span>Procurar ordem de serviço</span><input type="search" placeholder="Número da OS, cliente, telefone, aparelho, IMEI ou defeito..." value={orderListSearch} onChange={e=>setOrderListSearch(e.target.value)}/></label>
         {showOrder&&<form className="company-form" onKeyDownCapture={event=>{if(event.key==='Enter'&&(event.target as HTMLElement).tagName!=='TEXTAREA')event.preventDefault()}} onSubmit={submitOrder}>
