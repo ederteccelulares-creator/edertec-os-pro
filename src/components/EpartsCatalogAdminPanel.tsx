@@ -5,7 +5,7 @@ import { supabase } from '../lib/supabase'
 type Customer = { id:string; name:string; email:string|null; phone:string|null; document:string|null; address:Record<string,unknown> }
 type Brand = { id:string; name:string }
 type Supplier = { id:string; name:string; contact_name:string|null; document:string|null; email:string|null; phone:string|null; notes:string|null; user_id?:string|null; is_active:boolean }
-type Product = { id:string; name:string; sku:string|null; barcode:string|null; description:string|null; brand_id:string|null; supplier_id:string|null; sale_price:number; cost_price:number; stock_quantity:number; is_active:boolean; show_in_catalog:boolean; eparts_brands?:{name:string}[]|null; eparts_suppliers?:{name:string}[]|null }
+type Product = { id:string; name:string; sku:string|null; barcode:string|null; description:string|null; image_url:string|null; brand_id:string|null; supplier_id:string|null; sale_price:number; cost_price:number; stock_quantity:number; is_active:boolean; show_in_catalog:boolean; eparts_brands?:{name:string}[]|null; eparts_suppliers?:{name:string}[]|null }
 type Props = { companyId:string; initialTab?:Tab; initialCreate?:boolean }
 type Sale = { id:string; order_number:number; status:string; payment_status:string; total_amount:number; eparts_commission_amount:number; supplier_amount:number; customer_name:string|null; customer_phone:string|null; customer_email?:string|null; customer_address?:Record<string,unknown>|null; notes?:string|null; source?:string; created_at:string };
 type SaleItem = {id:string;product_name:string;sku:string|null;quantity:number;unit_price:number;line_total:number;eparts_commission_amount:number;supplier_amount:number};
@@ -42,7 +42,10 @@ export default function EpartsCatalogAdminPanel({companyId,initialTab='products'
   const [saleEvents,setSaleEvents]=useState<SaleEvent[]>([])
   const [detailLoading,setDetailLoading]=useState(false)
   const [showForm,setShowForm]=useState(initialCreate)
-  const [productForm,setProductForm]=useState({name:'',sku:'',barcode:'',description:'',brandId:'',supplierId:'',costPrice:'0',salePrice:'0',stock:'0',showInCatalog:true})
+  const [productForm,setProductForm]=useState({name:'',sku:'',barcode:'',description:'',imageUrl:'',brandId:'',supplierId:'',costPrice:'0',salePrice:'0',stock:'0',showInCatalog:true})
+  const [productLookupQuery,setProductLookupQuery]=useState('')
+  const [productLookupResults,setProductLookupResults]=useState<any[]>([])
+  const [productLookupBusy,setProductLookupBusy]=useState(false)
   const [editingProductId,setEditingProductId]=useState<string|null>(null)
   const [supplierForm,setSupplierForm]=useState({name:'',contactName:'',document:'',email:'',phone:'',notes:'',userId:''})
   const [supplierBrandIds,setSupplierBrandIds]=useState<string[]>([])
@@ -55,7 +58,7 @@ export default function EpartsCatalogAdminPanel({companyId,initialTab='products'
     setLoading(true);setError('')
     try{
       const [p,s,b,o,po,balances,cu,requests]=await Promise.all([ 
-        supabase.from('eparts_products').select('id,name,sku,barcode,description,brand_id,supplier_id,sale_price,cost_price,stock_quantity,is_active,show_in_catalog,eparts_brands(name),eparts_suppliers(name)').eq('company_id',companyId).order('name'),
+        supabase.from('eparts_products').select('id,name,sku,barcode,description,image_url,brand_id,supplier_id,sale_price,cost_price,stock_quantity,is_active,show_in_catalog,eparts_brands(name),eparts_suppliers(name)').eq('company_id',companyId).order('name'),
         supabase.from('eparts_suppliers').select('id,name,contact_name,document,email,phone,notes,user_id,is_active').eq('company_id',companyId).order('name'),
         supabase.from('eparts_brands').select('id,name').eq('company_id',companyId).order('name'),
         supabase.from('eparts_sales').select('id,order_number,status,payment_status,total_amount,eparts_commission_amount,supplier_amount,customer_name,customer_phone,created_at').eq('company_id',companyId).order('created_at',{ascending:false}).limit(100),
@@ -157,18 +160,46 @@ export default function EpartsCatalogAdminPanel({companyId,initialTab='products'
     try{const {error}=await supabase.from('eparts_suppliers').update({is_active:!supplier.is_active}).eq('company_id',companyId).eq('id',supplier.id);if(error)throw error;setNotice(supplier.is_active?'Fornecedor inativado.':'Fornecedor reativado.');await load()}
     catch(e){setError(e instanceof Error?e.message:'Não foi possível alterar o fornecedor.')}finally{setBusy(false)}
   }
+  async function searchProductOnline(){
+    const query=(productLookupQuery.trim()||productForm.barcode.trim()||productForm.sku.trim()||productForm.name.trim()).trim()
+    if(!query){setError('Digite um código de barras, SKU ou nome para pesquisar.');return}
+    setProductLookupBusy(true);setProductLookupResults([]);setError('');setNotice('')
+    try{
+      const isBarcode=/^\\d{8,14}$/.test(query)
+      const endpoint=isBarcode
+        ?'https://api.upcitemdb.com/prod/trial/lookup?upc='+encodeURIComponent(query)
+        :'https://api.upcitemdb.com/prod/trial/search?s='+encodeURIComponent(query)+'&match_mode=0'
+      const response=await fetch(endpoint,{headers:{Accept:'application/json'}})
+      if(response.status===404)throw new Error('Nenhum produto encontrado com esse código ou descrição.')
+      if(response.status===429)throw new Error('Limite diário de pesquisas atingido. Tente novamente amanhã.')
+      if(!response.ok)throw new Error('O catálogo externo está temporariamente indisponível.')
+      const data=await response.json()
+      const items=Array.isArray(data.items)?data.items.filter((item:any)=>item&&item.title):[]
+      if(!items.length)throw new Error('Nenhum produto encontrado. Tente pesquisar pelo código de barras ou modelo.')
+      setProductLookupResults(items.slice(0,10))
+      setNotice('Encontramos '+items.length+' opção(ões). Confira o modelo antes de selecionar.')
+    }catch(e){setError(e instanceof Error?e.message:'Falha ao pesquisar produto na internet.')}
+    finally{setProductLookupBusy(false)}
+  }
+  function selectOnlineProduct(item:any){
+    const image=Array.isArray(item.images)?item.images.find((url:any)=>typeof url==='string'&&/^https?:\\/\\//i.test(url))||'':''
+    setProductForm(v=>({...v,name:v.name||item.title||'',barcode:v.barcode||item.ean||item.upc||item.gtin||'',description:v.description||item.description||'',imageUrl:image}))
+    setProductLookupResults([])
+    setProductLookupQuery('')
+    setNotice(image?'Produto encontrado. Confira a foto e os dados antes de salvar.':'Produto encontrado, mas sem foto disponível. Você pode informar uma imagem manualmente.')
+  }
   async function saveProduct(event:FormEvent){
     event.preventDefault();if(!supabase)return
     const cost=Number(productForm.costPrice),price=Number(productForm.salePrice),stock=Number(productForm.stock)
     if(!productForm.name.trim()||!productForm.supplierId||!Number.isFinite(cost)||!Number.isFinite(price)||!Number.isInteger(stock)||cost<0||price<0||stock<0){setError('Informe o nome, selecione o fornecedor e confira preços e estoque.');return}
     setBusy(true);setError('');setNotice('')
     try{
-      const payload={name:productForm.name.trim(),sku:productForm.sku.trim()||null,barcode:productForm.barcode.trim()||null,description:productForm.description.trim()||null,brand_id:productForm.brandId||null,supplier_id:productForm.supplierId||null,cost_price:cost,sale_price:price,stock_quantity:stock,show_in_catalog:productForm.showInCatalog}
+      const payload={name:productForm.name.trim(),sku:productForm.sku.trim()||null,barcode:productForm.barcode.trim()||null,description:productForm.description.trim()||null,image_url:productForm.imageUrl.trim()||null,brand_id:productForm.brandId||null,supplier_id:productForm.supplierId||null,cost_price:cost,sale_price:price,stock_quantity:stock,show_in_catalog:productForm.showInCatalog}
       const result=editingProductId
         ?await supabase.from('eparts_products').update(payload).eq('company_id',companyId).eq('id',editingProductId)
         :await supabase.from('eparts_products').insert({company_id:companyId,...payload,is_active:true})
       if(result.error)throw result.error
-      setProductForm({name:'',sku:'',barcode:'',description:'',brandId:'',supplierId:'',costPrice:'0',salePrice:'0',stock:'0',showInCatalog:true});setEditingProductId(null);setShowForm(false);setNotice(editingProductId?'Produto atualizado com sucesso.':'Produto cadastrado no Eparts.');await load()
+      setProductForm({name:'',sku:'',barcode:'',description:'',imageUrl:'',brandId:'',supplierId:'',costPrice:'0',salePrice:'0',stock:'0',showInCatalog:true});setEditingProductId(null);setShowForm(false);setNotice(editingProductId?'Produto atualizado com sucesso.':'Produto cadastrado no Eparts.');await load()
     }catch(e){setError(e instanceof Error?e.message:'Falha ao cadastrar produto.')}
     finally{setBusy(false)}
   }
@@ -239,7 +270,7 @@ export default function EpartsCatalogAdminPanel({companyId,initialTab='products'
   }
   const startNew=()=>{if(tab==='products'){setEditingProductId(null);setProductForm({name:'',sku:'',barcode:'',description:'',brandId:'',supplierId:'',costPrice:'0',salePrice:'0',stock:'0',showInCatalog:true})}if(tab==='brands'){setEditingBrandId(null);setBrandName('');setBrandSupplierIds([])}setShowForm(true);setError('');setNotice('')}
   const editProduct=(product:Product)=>{
-    setProductForm({name:product.name,sku:product.sku||'',barcode:product.barcode||'',description:product.description||'',brandId:product.brand_id||'',supplierId:product.supplier_id||'',costPrice:String(product.cost_price??0),salePrice:String(product.sale_price??0),stock:String(product.stock_quantity??0),showInCatalog:product.show_in_catalog})
+    setProductForm({name:product.name,sku:product.sku||'',barcode:product.barcode||'',description:product.description||'',imageUrl:product.image_url||'',brandId:product.brand_id||'',supplierId:product.supplier_id||'',costPrice:String(product.cost_price??0),salePrice:String(product.sale_price??0),stock:String(product.stock_quantity??0),showInCatalog:product.show_in_catalog})
     setEditingProductId(product.id);setShowForm(true);setError('');setNotice('')
   }
   return <section className="company-panel eparts-admin-panel">
@@ -395,8 +426,21 @@ export default function EpartsCatalogAdminPanel({companyId,initialTab='products'
       <label>Observações<textarea rows={2} value={customerForm.notes} onChange={e=>setCustomerForm(v=>({...v,notes:e.target.value}))}/></label><div className="company-form-actions"><button type="button" className="company-secondary" onClick={()=>{setShowForm(false);setEditingCustomerId(null)}}>Cancelar</button><button className="company-primary" disabled={busy}>{busy?'Salvando...':editingCustomerId?'Atualizar cliente':'Salvar cliente'}</button></div>
     </form>}
     {showForm&&tab==='products'&&<form className="company-form" onSubmit={saveProduct}>
+      <section style={{border:'1px solid rgba(214,166,92,.3)',borderRadius:12,padding:14,marginBottom:14}}>
+        <b>Buscar produto automaticamente</b>
+        <p style={{fontSize:12,opacity:.75,margin:'6px 0 10px'}}>Pesquise pelo código de barras, SKU ou modelo. Confira os dados antes de aplicar.</p>
+        <div style={{display:'flex',gap:8,flexWrap:'wrap'}}>
+          <input style={{flex:'1 1 220px',minWidth:0}} value={productLookupQuery} onChange={e=>setProductLookupQuery(e.target.value)} placeholder="EAN, GTIN, SKU ou modelo" />
+          <button type="button" className="company-secondary" disabled={productLookupBusy} onClick={()=>void searchProductOnline()}>{productLookupBusy?'Pesquisando...':'Buscar na internet'}</button>
+        </div>
+        {productLookupResults.length>0&&<div style={{display:'grid',gap:9,marginTop:12}}>{productLookupResults.map((item,i)=><div key={(item.ean||item.upc||item.title)+i} style={{display:'flex',alignItems:'center',gap:10,padding:9,border:'1px solid rgba(255,255,255,.12)',borderRadius:9}}>
+          {item.images?.[0]&&<img src={item.images[0]} alt="" style={{width:58,height:58,objectFit:'contain',background:'#fff',borderRadius:6}}/>}
+          <div style={{flex:1,minWidth:0}}><b>{item.title}</b><small style={{display:'block',opacity:.7}}>{[item.brand,item.model,item.ean||item.upc].filter(Boolean).join(' · ')}</small></div>
+          <button type="button" className="company-primary" onClick={()=>selectOnlineProduct(item)}>Usar</button>
+        </div>)}</div>}
+      </section>
       <div className="company-form-grid"><label>Nome do produto<input required value={productForm.name} onChange={e=>setProductForm(v=>({...v,name:e.target.value}))}/></label><label>SKU / Código interno<input value={productForm.sku} onChange={e=>setProductForm(v=>({...v,sku:e.target.value}))}/></label><label>Código de barras<input value={productForm.barcode} onChange={e=>setProductForm(v=>({...v,barcode:e.target.value.replace(/\s/g,'')}))} placeholder='EAN / GTIN'/></label><label>Marca<select value={productForm.brandId} onChange={e=>setProductForm(v=>({...v,brandId:e.target.value}))}><option value="">Sem marca</option>{brands.map(b=><option key={b.id} value={b.id}>{b.name}</option>)}</select></label><label>Fornecedor<select required value={productForm.supplierId} onChange={e=>setProductForm(v=>({...v,supplierId:e.target.value}))}><option value="">Sem fornecedor</option>{suppliers.map(s=><option key={s.id} value={s.id}>{s.name}</option>)}</select></label><label>Preço de custo (R$)<input type="number" min="0" step="0.01" required value={productForm.costPrice} onChange={e=>setProductForm(v=>({...v,costPrice:e.target.value}))}/></label><label>Preço de venda (R$)<input type="number" min="0" step="0.01" required value={productForm.salePrice} onChange={e=>setProductForm(v=>({...v,salePrice:e.target.value}))}/></label><label>Estoque inicial<input type="number" min="0" step="1" required value={productForm.stock} onChange={e=>setProductForm(v=>({...v,stock:e.target.value}))}/></label></div>
-      <label>Descrição<textarea rows={2} value={productForm.description} onChange={e=>setProductForm(v=>({...v,description:e.target.value}))}/></label><label className="eparts-checkbox"><input type="checkbox" checked={productForm.showInCatalog} onChange={e=>setProductForm(v=>({...v,showInCatalog:e.target.checked}))}/> Publicar no catálogo online</label>
+      <label>Descrição<textarea rows={2} value={productForm.description} onChange={e=>setProductForm(v=>({...v,description:e.target.value}))}/></label><label>URL da foto do produto<input type="url" value={productForm.imageUrl} onChange={e=>setProductForm(v=>({...v,imageUrl:e.target.value}))} placeholder="https://..."/></label>{productForm.imageUrl&&<img src={productForm.imageUrl} alt="Prévia do produto" style={{width:150,height:150,objectFit:'contain',background:'#fff',borderRadius:10,padding:6}}/>}<label className="eparts-checkbox"><input type="checkbox" checked={productForm.showInCatalog} onChange={e=>setProductForm(v=>({...v,showInCatalog:e.target.checked}))}/> Publicar no catálogo online</label>
       <div className="company-form-actions"><button type="button" className="company-secondary" onClick={()=>{setShowForm(false);setEditingProductId(null)}}>Cancelar</button><button className="company-primary" disabled={busy}>{busy?'Salvando...':editingProductId?'Atualizar produto':'Salvar produto'}</button></div>
     </form>}
     {showForm&&tab==='suppliers'&&<form className="company-form" onSubmit={saveSupplier}><div className="company-form-grid"><label>Nome da empresa / fornecedor<input required value={supplierForm.name} onChange={e=>setSupplierForm(v=>({...v,name:e.target.value}))}/></label><label>Responsável<input value={supplierForm.contactName} onChange={e=>setSupplierForm(v=>({...v,contactName:e.target.value}))}/></label><label>CPF / CNPJ<input value={supplierForm.document} onChange={e=>setSupplierForm(v=>({...v,document:e.target.value}))}/></label><label>E-mail<input type="email" value={supplierForm.email} onChange={e=>setSupplierForm(v=>({...v,email:e.target.value}))}/></label><label>Telefone / WhatsApp<input value={supplierForm.phone} onChange={e=>setSupplierForm(v=>({...v,phone:e.target.value}))}/></label><label>Vínculo da conta (opcional)<input value={supplierForm.userId} onChange={e=>setSupplierForm(v=>({...v,userId:e.target.value}))} placeholder="UUID da conta existente"/><small>Preencha apenas se o fornecedor já tiver acesso ao sistema.</small></label></div><fieldset style={{border:'1px solid rgba(214,166,92,.3)',borderRadius:12,padding:14,margin:'14px 0'}}><legend>Marcas que este fornecedor pode visualizar</legend>{brands.length===0?<small>Cadastre as marcas antes de vinculá-las.</small>:<div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(180px,1fr))',gap:10}}>{brands.map(brand=><label key={brand.id} style={{display:'flex',alignItems:'center',gap:8}}><input type="checkbox" checked={supplierBrandIds.includes(brand.id)} onChange={e=>setSupplierBrandIds(ids=>e.target.checked?[...ids,brand.id]:ids.filter(id=>id!==brand.id))}/>{brand.name}</label>)}</div>}<small>O fornecedor verá movimentações dos produtos pertencentes às marcas selecionadas.</small></fieldset><label>Observações<textarea rows={2} value={supplierForm.notes} onChange={e=>setSupplierForm(v=>({...v,notes:e.target.value}))}/></label><div className="company-form-actions"><button type="button" className="company-secondary" onClick={()=>{setShowForm(false);setEditingSupplierId(null)}}>Cancelar</button><button className="company-primary" disabled={busy}>{busy?'Salvando...':editingSupplierId?'Atualizar fornecedor':'Salvar fornecedor'}</button></div></form>}
