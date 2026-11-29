@@ -31,7 +31,7 @@ export default function EpartsSupplierPortal(){
   const [busy,setBusy]=useState(false)
   const [loading,setLoading]=useState(true)
   const [error,setError]=useState('')
-  const [notice,setNotice]=useState('')
+  const [notice,setNotice]=useState(()=>new URLSearchParams(window.location.search).get('acesso')==='pronto'?'Acesso do fornecedor salvo com sucesso. Entre com o usuário e a senha cadastrados.':'')
   const [from,setFrom]=useState('')
   const [to,setTo]=useState('')
 
