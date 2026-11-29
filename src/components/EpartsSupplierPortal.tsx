@@ -82,14 +82,6 @@ export default function EpartsSupplierPortal(){
   }
 
   useEffect(()=>{
-    const manifestLink=document.querySelector<HTMLLinkElement>('link[rel="manifest"]')
-    if(!manifestLink)return
-    const previousHref=manifestLink.href
-    manifestLink.href=`${import.meta.env.BASE_URL}manifest-supplier.webmanifest`
-    return()=>{manifestLink.href=previousHref}
-  },[])
-
-  useEffect(()=>{
     if(!supplierSupabase){setLoading(false);setError('Conexão com o banco não configurada.');return}
     let alive=true
     supplierSupabase.auth.getSession().then(({data})=>{if(!alive)return;setSession(data.session);if(data.session)void loadSupplier(data.session.user.id);else setLoading(false)})
