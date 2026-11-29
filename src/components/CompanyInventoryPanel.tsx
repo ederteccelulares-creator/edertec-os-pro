@@ -1,7 +1,7 @@
 import { usePersistentDraft } from '../lib/use-persistent-draft'
 import { useCallback, useEffect, useState, type FormEvent, type ChangeEvent } from 'react'
-import { Plus, RefreshCw, Search, Package, AlertTriangle } from 'lucide-react'
-import { createCompanyProduct, listCompanyProducts, listCompanyStockMovements, recordCompanyStockMovement, type CompanyProduct, type CompanyStockMovement } from '../lib/company-inventory'
+import { Plus, RefreshCw, Search, Package, AlertTriangle, Pencil } from 'lucide-react'
+import { createCompanyProduct, updateCompanyProduct, listCompanyProducts, listCompanyStockMovements, recordCompanyStockMovement, type CompanyProduct, type CompanyStockMovement } from '../lib/company-inventory'
 import type { Company } from '../lib/company-data'
 
 const money = (n:number) => Number(n||0).toLocaleString('pt-BR',{style:'currency',currency:'BRL'})
@@ -19,6 +19,9 @@ export default function CompanyInventoryPanel({company}:{company:Company}) {
   const [movement,setMovement] = usePersistentDraft(`edertec-draft:${company.id}:inventory-movement`,{type:'in' as 'in'|'out'|'adjustment',quantity:'1',unitCost:'0',reason:''})
   const [form,setForm] = usePersistentDraft(`edertec-draft:${company.id}:inventory-product`,{sku:'',name:'',description:'',costPrice:'0',salePrice:'0',initialStock:'0',minimumStock:'0'})
   const [imageFile,setImageFile] = useState<File|null>(null)
+  const [editingProduct,setEditingProduct] = useState<CompanyProduct|null>(null)
+  const [editImageFile,setEditImageFile] = useState<File|null>(null)
+  const [editForm,setEditForm] = useState({sku:'',name:'',description:'',costPrice:'0',salePrice:'0',minimumStock:'0'})
 
   const load = useCallback(async()=>{
     setLoading(true);setError('')
@@ -40,6 +43,22 @@ export default function CompanyInventoryPanel({company}:{company:Company}) {
       setForm({sku:'',name:'',description:'',costPrice:'0',salePrice:'0',initialStock:'0',minimumStock:'0'});setImageFile(null)
       setShowForm(false);setNotice('Produto cadastrado com sucesso.');await load()
     } catch(e) {setError(e instanceof Error?e.message:'Falha ao cadastrar produto.')}
+    finally {setBusy(false)}
+  }
+
+  async function submitEdit(event:FormEvent) {
+    event.preventDefault()
+    if (!editingProduct) return
+    setBusy(true);setError('');setNotice('')
+    try {
+      await updateCompanyProduct({
+        companyId:company.id,productId:editingProduct.id,sku:editForm.sku,name:editForm.name,
+        description:editForm.description,costPrice:Number(editForm.costPrice),
+        salePrice:Number(editForm.salePrice),minimumStock:Number(editForm.minimumStock),imageFile:editImageFile,
+      })
+      setEditingProduct(null);setEditImageFile(null)
+      setNotice('Produto atualizado com sucesso.');await load()
+    } catch(e) {setError(e instanceof Error?e.message:'Falha ao atualizar produto.')}
     finally {setBusy(false)}
   }
 
@@ -92,12 +111,25 @@ export default function CompanyInventoryPanel({company}:{company:Company}) {
         <label>Estoque mínimo<input required type="number" min="0" step="1" value={form.minimumStock} onChange={e=>setForm({...form,minimumStock:e.target.value})}/><small>Limite para alertar quando o estoque estiver baixo.</small></label>
       </div>
       <label>Descrição<input value={form.description} onChange={e=>setForm({...form,description:e.target.value})}/></label>
-      <label>Foto do produto (JPG, PNG ou WebP · até 5 MB)<input type="file" accept="image/jpeg,image/png,image/webp" onChange={(e:ChangeEvent<HTMLInputElement>)=>setImageFile(e.target.files?.[0]||null)}/>{imageFile&&<small>{imageFile.name}</small>}</label>
+      <label>Foto do produto (JPG, PNG ou WebP · até 5 MB)<input type="file" accept="image/jpeg,image/png,image/webp" capture="environment" onChange={(e:ChangeEvent<HTMLInputElement>)=>setImageFile(e.target.files?.[0]||null)}/>{imageFile&&<small>Foto selecionada: {imageFile.name}</small>}<small>No celular, você pode tirar uma foto com a câmera ou escolher uma imagem da galeria.</small></label>
       <div className="company-form-actions"><button type="button" className="company-secondary" onClick={()=>setShowForm(false)}>Cancelar</button><button className="company-primary" disabled={busy}>{busy?'Salvando...':'Salvar produto'}</button></div>
+    </form>}
+    {editingProduct&&<form className="company-form" onSubmit={submitEdit}>
+      <h3>Editar produto · {editingProduct.name}</h3>
+      <div className="company-form-grid">
+        <label>Nome do produto<input required value={editForm.name} onChange={e=>setEditForm({...editForm,name:e.target.value})}/></label>
+        <label>SKU / Código<input value={editForm.sku} onChange={e=>setEditForm({...editForm,sku:e.target.value})}/></label>
+        <label>Preço de custo (R$)<input required type="number" min="0" step="0.01" value={editForm.costPrice} onChange={e=>setEditForm({...editForm,costPrice:e.target.value})}/></label>
+        <label>Preço de venda (R$)<input required type="number" min="0" step="0.01" value={editForm.salePrice} onChange={e=>setEditForm({...editForm,salePrice:e.target.value})}/></label>
+        <label>Estoque mínimo<input required type="number" min="0" step="1" value={editForm.minimumStock} onChange={e=>setEditForm({...editForm,minimumStock:e.target.value})}/></label>
+      </div>
+      <label>Descrição<input value={editForm.description} onChange={e=>setEditForm({...editForm,description:e.target.value})}/></label>
+      <div className="company-product-image-edit">{editingProduct.image_url?<img src={editingProduct.image_url} alt={editingProduct.name}/>:<span className="company-product-placeholder"><Package size={20}/></span>}<label>Adicionar ou trocar foto<input type="file" accept="image/jpeg,image/png,image/webp" capture="environment" onChange={(e:ChangeEvent<HTMLInputElement>)=>setEditImageFile(e.target.files?.[0]||null)}/><small>{editImageFile?editImageFile.name:'JPG, PNG ou WebP · até 5 MB. No celular, use a câmera ou galeria.'}</small></label></div>
+      <div className="company-form-actions"><button type="button" className="company-secondary" onClick={()=>{setEditingProduct(null);setEditImageFile(null)}}>Cancelar</button><button className="company-primary" disabled={busy}>{busy?'Salvando...':'Salvar alterações'}</button></div>
     </form>}
     {loading?<p className="company-empty">Carregando estoque...</p>:products.length===0?<p className="company-empty"><Package size={22}/><br/>{search.trim()?'Nenhum produto encontrado para esta pesquisa.':'Nenhum produto cadastrado ainda.'}</p>:
       <div className="company-table-wrap"><table><thead><tr><th>PRODUTO</th><th>SKU</th><th>CUSTO</th><th>VENDA</th><th>ESTOQUE</th><th>MÍNIMO</th><th>SITUAÇÃO</th><th>AÇÃO</th></tr></thead><tbody>
-        {products.map(p=><tr key={p.id}><td><div className="company-product-cell">{p.image_url?<img src={p.image_url} alt={p.name}/>:<span className="company-product-placeholder"><Package size={18}/></span>}<div><b>{p.name}</b><small>{p.description||'—'}</small></div></div></td><td>{p.sku||'—'}</td><td>{money(p.cost_price)}</td><td>{money(p.sale_price)}</td><td><b>{Number(p.stock_quantity).toLocaleString('pt-BR')}</b></td><td>{Number(p.min_stock).toLocaleString('pt-BR')}</td><td>{Number(p.stock_quantity)<=Number(p.min_stock)?<span className="company-low-stock"><AlertTriangle size={13}/> Estoque baixo</span>:<span className="company-stock-ok">Normal</span>}</td><td><button className="company-secondary company-small-action" onClick={()=>{setMovementProduct(p);setMovement({type:'in',quantity:'1',unitCost:String(p.cost_price||0),reason:''})}}>Movimentar</button></td></tr>)}
+        {products.map(p=><tr key={p.id}><td><div className="company-product-cell">{p.image_url?<img src={p.image_url} alt={p.name}/>:<span className="company-product-placeholder"><Package size={18}/></span>}<div><b>{p.name}</b><small>{p.description||'—'}</small></div></div></td><td>{p.sku||'—'}</td><td>{money(p.cost_price)}</td><td>{money(p.sale_price)}</td><td><b>{Number(p.stock_quantity).toLocaleString('pt-BR')}</b></td><td>{Number(p.min_stock).toLocaleString('pt-BR')}</td><td>{Number(p.stock_quantity)<=Number(p.min_stock)?<span className="company-low-stock"><AlertTriangle size={13}/> Estoque baixo</span>:<span className="company-stock-ok">Normal</span>}</td><td><div className="company-product-actions"><button className="company-secondary company-small-action" onClick={()=>{setEditingProduct(p);setEditImageFile(null);setEditForm({sku:p.sku||'',name:p.name,description:p.description||'',costPrice:String(p.cost_price||0),salePrice:String(p.sale_price||0),minimumStock:String(p.min_stock||0)});setMovementProduct(null)}}><Pencil size={13}/> Editar</button><button className="company-secondary company-small-action" onClick={()=>{setMovementProduct(p);setEditingProduct(null);setMovement({type:'in',quantity:'1',unitCost:String(p.cost_price||0),reason:''})}}>Movimentar</button></div></td></tr>)}
       </tbody></table></div>}
     <div className="company-inventory-history">
       <div className="company-panel-head"><div><b>Histórico de movimentações</b><small>Últimos {movements.length} registros</small></div></div>
