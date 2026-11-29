@@ -163,7 +163,7 @@ begin
   where a.company_id=p_company_id and a.is_active=true
   group by a.id,a.opening_balance;
 end;
-$;
+$$;
 
 create or replace function public.settle_financial_entry(
  p_company_id uuid,p_entry_id uuid,p_method text,p_financial_account_id uuid default null
@@ -206,7 +206,7 @@ begin
  returning id into v_tx;
  return v_tx;
 end;
-$;
+$$;
 
 -- Bloqueios adicionais para não expor caixa/PDV, assinatura ou suporte ao perfil Financeiro.
 drop policy if exists "management or own cash sessions read" on public.cash_sessions;
