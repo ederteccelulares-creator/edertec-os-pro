@@ -82,3 +82,40 @@ $$;
 
 RESET ROLE;
 \echo 'Finance role RLS tests passed: own-company finance allowed; cross-company and operational data denied.'
+
+
+-- Finance users must not invoke legacy RPCs that mutate stock or touch OS workflow.
+DO $$
+BEGIN
+  BEGIN
+    PERFORM public.record_stock_movement(
+      (SELECT id FROM public.companies WHERE name='Tenant A'),
+      '00000000-0000-4000-8000-000000000099'::uuid,
+      'in',1,NULL,0,'finance permission test'
+    );
+    RAISE EXCEPTION 'Finance user unexpectedly invoked record_stock_movement';
+  EXCEPTION WHEN raise_exception THEN
+    IF SQLERRM = 'Finance user unexpectedly invoked record_stock_movement' THEN RAISE; END IF;
+  END;
+
+  BEGIN
+    PERFORM public.receive_company_purchase(
+      (SELECT id FROM public.companies WHERE name='Tenant A'),
+      '00000000-0000-4000-8000-000000000099'::uuid
+    );
+    RAISE EXCEPTION 'Finance user unexpectedly invoked receive_company_purchase';
+  EXCEPTION WHEN raise_exception THEN
+    IF SQLERRM = 'Finance user unexpectedly invoked receive_company_purchase' THEN RAISE; END IF;
+  END;
+
+  BEGIN
+    PERFORM public.create_company_service_order_tracking_link(
+      (SELECT id FROM public.companies WHERE name='Tenant A'),
+      '00000000-0000-4000-8000-000000000099'::uuid
+    );
+    RAISE EXCEPTION 'Finance user unexpectedly created a service-order tracking link';
+  EXCEPTION WHEN raise_exception THEN
+    IF SQLERRM = 'Finance user unexpectedly created a service-order tracking link' THEN RAISE; END IF;
+  END;
+END;
+$$;
