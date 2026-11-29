@@ -5105,3 +5105,30 @@ td b { font-weight:650; }
  .platform-admin .platform-company-mobile-card button svg{width:13px;height:13px}
  .platform-admin .platform-companies-table-wrap{display:none}
 }
+
+
+/* Global iOS home-screen / installed PWA safe-area correction.
+   Reserve the status-bar and home-indicator areas for every installed workspace,
+   not only for individual pages. Normal browser tabs keep their existing layout. */
+@media (display-mode: standalone) and (max-width: 760px) {
+  html, body {
+    min-height: 100%;
+    min-height: 100dvh;
+    width: 100%;
+    overflow-x: clip;
+  }
+  body {
+    box-sizing: border-box;
+    padding-top: env(safe-area-inset-top, 0px);
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+  #root {
+    min-height: calc(100dvh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
+    width: 100%;
+    min-width: 0;
+  }
+  input, select, textarea, button {
+    scroll-margin-top: calc(env(safe-area-inset-top, 0px) + 12px);
+    scroll-margin-bottom: calc(env(safe-area-inset-bottom, 0px) + 16px);
+  }
+}
