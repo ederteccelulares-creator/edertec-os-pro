@@ -39,7 +39,7 @@ export default function CompanyWorkspace({company,role,email,onSignOut}:Props) {
     try {
       const saved = window.localStorage.getItem(tabStorageKey)
       const commonTabs: WorkspaceTab[] = role==='finance' ? financeOnlyTabs : ['dashboard','orders','customers','cash','support','help']
-      const managerTabs: WorkspaceTab[] = ['inventory','suppliers','purchases','receipts','partPurchases','cash','entries','expenseReport','accounts','creditCards','cardInvoices','pos','posHistory','posReports','customerPortal']
+      const managerTabs: WorkspaceTab[] = ['inventory','suppliers','purchases','receipts','partPurchases','cash','pos','posHistory','posReports','customerPortal']
       const adminTabs: WorkspaceTab[] = ['backup','settings','team','plans']
       const allowedTabs = [...commonTabs, ...(['owner','admin','manager'].includes(role) ? managerTabs : []), ...(['owner','admin'].includes(role) ? adminTabs : [])]
       return saved && (role==='finance' ? financeOnlyTabs : allowedTabs).includes(saved as WorkspaceTab) ? saved as WorkspaceTab : 'dashboard'
@@ -445,13 +445,8 @@ export default function CompanyWorkspace({company,role,email,onSignOut}:Props) {
           {canAdmin&&<button className={tab==='team'?'active':''} onClick={()=>navigate('team')}><Users size={18}/> Funcionários e usuários</button>}
         </div>
         <div className="company-nav-section">
-          <span className="company-nav-section-label">FINANCEIRO</span>
+          <span className="company-nav-section-label">CAIXA</span>
           <button className={tab==='cash'?'active':''} onClick={()=>navigate('cash')}><Wallet size={18}/> Caixa</button>
-          <button className={tab==='entries'?'active':''} onClick={()=>navigate('entries')}><Receipt size={18}/> Contas a pagar/receber</button>
-          <button className={tab==='accounts'?'active':''} onClick={()=>navigate('accounts')}><Building2 size={18}/> Contas bancárias</button>
-          <button className={tab==='creditCards'?'active':''} onClick={()=>navigate('creditCards')}><CreditCard size={18}/> Cartões de crédito</button>
-          <button className={tab==='cardInvoices'?'active':''} onClick={()=>navigate('cardInvoices')}><Receipt size={18}/> Faturas e parcelas</button>
-          <button className={tab==='expenseReport'?'active':''} onClick={()=>navigate('expenseReport')}><Wallet size={18}/> Relatório de despesas</button>
         </div>
         <div className="company-nav-section">
           <span className="company-nav-section-label">OUTROS MÓDULOS</span>
