@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState, type FormEvent, type ChangeEvent } from 'react'
-import { Building2, ClipboardList, Users, Package, Truck, ShoppingCart, Wallet, Plus, RefreshCw, LogOut, Database, Download, LayoutDashboard, Menu, X, Smartphone, Printer, Settings, LifeBuoy, CreditCard, Receipt, ShieldCheck, Copy } from 'lucide-react'
+import { BookOpen, Building2, ClipboardList, Users, Package, Truck, ShoppingCart, Wallet, Plus, RefreshCw, LogOut, Database, Download, LayoutDashboard, Menu, X, Smartphone, Printer, Settings, LifeBuoy, CreditCard, Receipt, ShieldCheck, Copy } from 'lucide-react'
 import CompanyInventoryPanel from './CompanyInventoryPanel'
 import CompanyPOSPanel from './CompanyPOSPanel'
 import CompanyPOSReportsPanel from './CompanyPOSReportsPanel'
@@ -15,6 +15,7 @@ import CompanyCardInvoicesPanel from './CompanyCardInvoicesPanel'
 import CompanyFinanceDashboardPanel from './CompanyFinanceDashboardPanel'
 import CustomerPortalAdminPanel from './CustomerPortalAdminPanel'
 import CompanySupportPanel from './CompanySupportPanel'
+import CompanyHelpCenterPanel from './CompanyHelpCenterPanel'
 import CompanyTeamPanel from './CompanyTeamPanel'
 import './CompanyMobileNavigation.css'
 import { recordCompanyServiceOrderPayment, type PaymentMethod } from '../lib/company-service-order-payments'
@@ -28,16 +29,16 @@ import { usePersistentDraft } from '../lib/use-persistent-draft'
 type Props = { company: Company; role: CompanyRole; email: string; onSignOut: () => void }
 const statusLabels: Record<string,string> = {received:'Recebido',diagnosis:'Em diagnóstico',waiting_approval:'Aguardando aprovação',approved:'Aprovado',in_repair:'Em conserto',waiting_parts:'Aguardando peça',ready:'Pronto',delivered:'Entregue',cancelled:'Cancelado',rejected:'Serviço recusado'}
 const statusFlow = ['received','diagnosis','waiting_approval','approved','waiting_parts','in_repair','ready','delivered','cancelled','rejected']
-type WorkspaceTab = 'dashboard'|'orders'|'customers'|'inventory'|'suppliers'|'purchases'|'receipts'|'partPurchases'|'cash'|'entries'|'expenseReport'|'accounts'|'creditCards'|'cardInvoices'|'branches'|'pos'|'posHistory'|'posReports'|'backup'|'settings'|'customerPortal'|'support'|'team'|'plans'
+type WorkspaceTab = 'dashboard'|'orders'|'customers'|'inventory'|'suppliers'|'purchases'|'receipts'|'partPurchases'|'cash'|'entries'|'expenseReport'|'accounts'|'creditCards'|'cardInvoices'|'branches'|'pos'|'posHistory'|'posReports'|'backup'|'settings'|'customerPortal'|'support'|'help'|'team'|'plans'
 const money = (n:number) => Number(n||0).toLocaleString('pt-BR',{style:'currency',currency:'BRL'})
 
 export default function CompanyWorkspace({company,role,email,onSignOut}:Props) {
   const tabStorageKey = `edertec-os-pro-active-tab:${company.id}`
-  const financeOnlyTabs: WorkspaceTab[] = ['dashboard','entries','expenseReport','accounts','creditCards','cardInvoices','branches'];
+  const financeOnlyTabs: WorkspaceTab[] = ['dashboard','entries','expenseReport','accounts','creditCards','cardInvoices','branches','support','help'];
   const [tab,setTab] = useState<WorkspaceTab>(() => {
     try {
       const saved = window.localStorage.getItem(tabStorageKey)
-      const commonTabs: WorkspaceTab[] = role==='finance' ? financeOnlyTabs : ['dashboard','orders','customers','support']
+      const commonTabs: WorkspaceTab[] = role==='finance' ? financeOnlyTabs : ['dashboard','orders','customers','support','help']
       const managerTabs: WorkspaceTab[] = ['inventory','suppliers','purchases','receipts','partPurchases','cash','entries','expenseReport','accounts','creditCards','cardInvoices','pos','posHistory','posReports','customerPortal']
       const adminTabs: WorkspaceTab[] = ['backup','settings','team','plans']
       const allowedTabs = [...commonTabs, ...(['owner','admin','manager'].includes(role) ? managerTabs : []), ...(['owner','admin'].includes(role) ? adminTabs : [])]
@@ -421,7 +422,7 @@ export default function CompanyWorkspace({company,role,email,onSignOut}:Props) {
         </select>
       </div>}
       <nav className="company-mobile-organized-nav">
-        {isFinance&&<div className="company-nav-section"><span className="company-nav-section-label">FINANCEIRO</span><button className={tab==='dashboard'?'active':''} onClick={()=>navigate('dashboard')}><LayoutDashboard size={18}/> Visão financeira</button><button className={tab==='entries'?'active':''} onClick={()=>navigateFinance('entries')}><Receipt size={18}/> Contas a pagar/receber</button><button className={tab==='accounts'?'active':''} onClick={()=>navigateFinance('accounts')}><Building2 size={18}/> Contas bancárias</button><button className={tab==='creditCards'?'active':''} onClick={()=>navigate('creditCards')}><CreditCard size={18}/> Cartões de crédito</button><button className={tab==='cardInvoices'?'active':''} onClick={()=>navigate('cardInvoices')}><Receipt size={18}/> Faturas e parcelas</button><button className={tab==='expenseReport'?'active':''} onClick={()=>navigate('expenseReport')}><Wallet size={18}/> Relatório de despesas</button><button className={tab==='branches'?'active':''} onClick={()=>navigateFinance('branches')}><Building2 size={18}/> Cadastrar filial</button></div>}
+        {isFinance&&<div className="company-nav-section"><span className="company-nav-section-label">FINANCEIRO</span><button className={tab==='dashboard'?'active':''} onClick={()=>navigate('dashboard')}><LayoutDashboard size={18}/> Visão financeira</button><button className={tab==='entries'?'active':''} onClick={()=>navigateFinance('entries')}><Receipt size={18}/> Contas a pagar/receber</button><button className={tab==='accounts'?'active':''} onClick={()=>navigateFinance('accounts')}><Building2 size={18}/> Contas bancárias</button><button className={tab==='creditCards'?'active':''} onClick={()=>navigate('creditCards')}><CreditCard size={18}/> Cartões de crédito</button><button className={tab==='cardInvoices'?'active':''} onClick={()=>navigate('cardInvoices')}><Receipt size={18}/> Faturas e parcelas</button><button className={tab==='expenseReport'?'active':''} onClick={()=>navigate('expenseReport')}><Wallet size={18}/> Relatório de despesas</button><button className={tab==='branches'?'active':''} onClick={()=>navigateFinance('branches')}><Building2 size={18}/> Cadastrar filial</button><button className={tab==='help'?'active':''} onClick={()=>navigate('help')}><BookOpen size={18}/> Central de Ajuda</button><button className={tab==='support'?'active':''} onClick={()=>navigate('support')}><LifeBuoy size={18}/> Suporte / Chamados</button></div>}
         {!isFinance&&<>
         <div className="company-nav-section">
           <span className="company-nav-section-label">PRINCIPAL</span>
@@ -455,6 +456,7 @@ export default function CompanyWorkspace({company,role,email,onSignOut}:Props) {
         <div className="company-nav-section">
           <span className="company-nav-section-label">OUTROS MÓDULOS</span>
           <button className={tab==='support'?'active':''} onClick={()=>navigate('support')}><LifeBuoy size={18}/> Suporte / Chamados</button>
+          <button className={tab==='help'?'active':''} onClick={()=>navigate('help')}><BookOpen size={18}/> Central de Ajuda</button>
           {canAdmin&&<button className={tab==='backup'?'active':''} onClick={()=>navigate('backup')}><Database size={18}/> Backup e segurança</button>}
           {canAdmin&&<button className={tab==='plans'?'active':''} onClick={()=>navigate('plans')}><CreditCard size={18}/> Planos e assinatura</button>}
           {canAdmin&&<button className={tab==='settings'?'active':''} onClick={()=>navigate('settings')}><Settings size={18}/> Configurações</button>}
@@ -488,6 +490,7 @@ export default function CompanyWorkspace({company,role,email,onSignOut}:Props) {
         </div>)}<button className="company-icon-button" onClick={()=>void load()} title="Atualizar"><RefreshCw size={16}/></button></div></header>
       {tab==='customerPortal'&&<CustomerPortalAdminPanel company={company} customers={customers}/>}
       {tab==='support'&&<CompanySupportPanel companyId={company.id} companyName={company.name}/ >}
+      {tab==='help'&&<CompanyHelpCenterPanel onOpenSupport={()=>navigate('support')}/ >}
       {tab==='team'&&canAdmin&&<CompanyTeamPanel companyId={company.id} actorRole={role}/ >}
       {tab==='plans'&&canAdmin&&<section className="company-panel company-subscription-panel">
         <div className="company-panel-head"><div><b>Meu plano e assinatura</b><small>Planos publicados pelo Super Admin para contratação</small></div><button className="company-secondary" onClick={()=>void loadSubscriptionPlans()} disabled={plansLoading}><RefreshCw size={15}/> {plansLoading?'Carregando...':'Atualizar planos'}</button></div>
