@@ -20,7 +20,7 @@ if ('serviceWorker' in navigator) {
 const params = new URLSearchParams(window.location.search);
 const trackingToken = params.get('acompanhar');
 const customerPortalToken = params.get('area-cliente');
-const isStandaloneFinance = window.location.pathname.replace(/\\/+$/, '') === '/financeiro' || window.location.pathname.replace(/\\/+$/, '') === '/finance';
+const isStandaloneFinance = window.location.pathname === '/financeiro' || window.location.pathname === '/finance';
 
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>
