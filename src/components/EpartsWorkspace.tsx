@@ -12,7 +12,7 @@ const money=(n:number)=>Number(n||0).toLocaleString('pt-BR',{style:'currency',cu
 
 export default function EpartsWorkspace({companyId,companyName,email,role,onSignOut}:Props) {
   const [tab,setTab]=useState<Tab>(() => {
-    const validTabs:Tab[]=['dashboard','products','brands','suppliers','customers','categories','sales','payouts','pos']
+    const validTabs:Tab[]=['dashboard','products','brands','suppliers','customers','categories','sales','payouts','pos','appearance']
     try {
       const saved=window.localStorage.getItem('eparts-active-tab:'+companyId)
       return saved && validTabs.includes(saved as Tab) ? saved as Tab : 'dashboard'
