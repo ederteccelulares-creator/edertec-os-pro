@@ -1,10 +1,12 @@
 import {useCallback,useEffect,useMemo,useState} from 'react'
-import {ArrowDownCircle,ArrowUpCircle,Wallet,CalendarClock,RefreshCw,TrendingUp} from 'lucide-react'
+import {ArrowDownCircle,ArrowUpCircle,Wallet,CalendarClock,RefreshCw,TrendingUp,Building2} from 'lucide-react'
 import {supabase} from '../lib/supabase'
+import {listCompanyBranches,type CompanyBranch} from '../lib/company-data'
 
 type Movement={id:string;direction:'in'|'out';category:string;description:string;amount:number;occurred_at:string;branch_id:string|null}
 type Entry={id:string;entry_type:'payable'|'receivable';amount:number;due_date:string;status:string;branch_id:string|null;description:string;counterparty:string|null}
 type Balance={account_id:string;current_balance:number}
+type Account={id:string;branch_id:string|null}
 const money=(n:number)=>Number(n||0).toLocaleString('pt-BR',{style:'currency',currency:'BRL'})
 const dateKey=(d:Date)=>[d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')
 const monthLabel=(d:Date)=>d.toLocaleDateString('pt-BR',{month:'short'})
@@ -12,6 +14,8 @@ export default function CompanyFinanceDashboardPanel({companyId,branchId}:{compa
  const [movements,setMovements]=useState<Movement[]>([])
  const [entries,setEntries]=useState<Entry[]>([])
  const [accountBalance,setAccountBalance]=useState<number|null>(null)
+ const [branchBalances,setBranchBalances]=useState<{id:string|null;name:string;balance:number}[]>([])
+ const [showBranchBalances,setShowBranchBalances]=useState(true)
  const [loading,setLoading]=useState(true)
  const [error,setError]=useState('')
  const [updatedAt,setUpdatedAt]=useState<Date|null>(null)
@@ -25,21 +29,25 @@ export default function CompanyFinanceDashboardPanel({companyId,branchId}:{compa
    const monthEnd=dateKey(new Date(now.getFullYear(),now.getMonth()+1,1))
    let entryQuery=supabase.from('company_financial_entries').select('id,entry_type,amount,due_date,status,branch_id,description,counterparty,paid_at,category').eq('company_id',companyId).order('due_date',{ascending:true}).limit(1500)
    let accountQuery=supabase.from('company_financial_accounts').select('id,branch_id').eq('company_id',companyId).eq('is_active',true)
-   if(branchId){entryQuery=entryQuery.eq('branch_id',branchId);accountQuery=accountQuery.or('branch_id.is.null,branch_id.eq.'+branchId)}
-   const [e,a]=await Promise.all([entryQuery,accountQuery])
+   if(branchId){entryQuery=entryQuery.eq('branch_id',branchId);accountQuery=accountQuery.eq('branch_id',branchId)}
+   const [e,a,allAccountsResult,branchRows]=await Promise.all([entryQuery,accountQuery,supabase.from('company_financial_accounts').select('id,branch_id').eq('company_id',companyId).eq('is_active',true),listCompanyBranches(companyId)])
    if(e.error)throw e.error
    if(a.error)throw a.error
+   if(allAccountsResult.error)throw allAccountsResult.error
    const allEntries=(e.data||[]) as (Entry & {paid_at:string|null;category:string})[]
    setMovements(allEntries.filter(x=>x.status==='paid'&&x.paid_at).map(x=>({id:x.id,direction:x.entry_type==='receivable'?'in':'out',category:x.category,description:x.description,amount:Number(x.amount),occurred_at:x.paid_at as string,branch_id:x.branch_id})))
    setEntries(allEntries.filter(x=>x.status==='open') as Entry[])
 
-   const accountIds=(a.data||[]).map((x:{id:string})=>x.id)
-   if(accountIds.length){
-    const {data,error:balanceError}=await supabase.rpc('list_company_financial_account_balances',{p_company_id:companyId})
-    if(balanceError)throw balanceError
-    const balances=(data||[]) as Balance[]
-    setAccountBalance(balances.filter(x=>accountIds.includes(x.account_id)).reduce((sum,x)=>sum+Number(x.current_balance||0),0))
-   }else setAccountBalance(0)
+   const {data:balanceData,error:balanceError}=await supabase.rpc('list_company_financial_account_balances',{p_company_id:companyId})
+   if(balanceError)throw balanceError
+   const balances=(balanceData||[]) as Balance[]
+   const allAccounts=(allAccountsResult.data||[]) as Account[]
+   const balanceByAccount=new Map(balances.map(row=>[row.account_id,Number(row.current_balance||0)]))
+   const selectedAccountIds=new Set(((a.data||[]) as Account[]).map(row=>row.id))
+   setAccountBalance(allAccounts.filter(row=>selectedAccountIds.has(row.id)).reduce((sum,row)=>sum+(balanceByAccount.get(row.id)||0),0))
+   const units=[{id:null as string|null,name:'Matriz',balance:0},...branchRows.map((branch:CompanyBranch)=>({id:branch.id,name:branch.name,balance:0}))]
+   for(const account of allAccounts){const unit=units.find(item=>item.id===account.branch_id);if(unit)unit.balance+=balanceByAccount.get(account.id)||0;else if(account.branch_id===null)units[0].balance+=balanceByAccount.get(account.id)||0}
+   setBranchBalances(units)
    setUpdatedAt(new Date())
    void monthStart;void monthEnd
   }catch(e){setError(e instanceof Error?e.message:'Não foi possível carregar o resumo financeiro.')}
@@ -71,6 +79,10 @@ export default function CompanyFinanceDashboardPanel({companyId,branchId}:{compa
    <article className={income-expense>=0?'blue':'pink'}><span><TrendingUp/></span><div><b>Resultado do mês</b><strong>{loading?'—':money(income-expense)}</strong><small>Entradas menos saídas registradas</small></div></article>
    <article className="purple"><span><Wallet/></span><div><b>Saldo das contas</b><strong>{loading||accountBalance===null?'—':money(accountBalance)}</strong><small>Contas financeiras ativas</small></div></article>
   </div>
+  <section className="company-panel" style={{marginBottom:16}}>
+   <div className="company-panel-head"><div><b>Saldo bancário por unidade</b><small>Saldo atual das contas ativas da matriz e de cada filial</small></div><button className="company-secondary" onClick={()=>setShowBranchBalances(value=>!value)}>{showBranchBalances?'Ocultar':'Mostrar saldos'}</button></div>
+   {showBranchBalances&&<><div className="company-dashboard-stats company-finance-kpis"><article className="purple"><span><Wallet/></span><div><b>Total geral</b><strong>{loading?'—':money(branchBalances.reduce((sum,row)=>sum+row.balance,0))}</strong><small>Matriz + todas as filiais</small></div></article>{branchBalances.map(unit=><article key={unit.id||'main'} className="blue"><span><Building2/></span><div><b>{unit.name}</b><strong>{loading?'—':money(unit.balance)}</strong><small>Saldo das contas bancárias</small></div></article>)}</div></>}
+  </section>
   <div className="company-finance-dashboard-grid">
    <section className="company-panel"><div className="company-panel-head"><div><b>Movimentação dos últimos 6 meses</b><small>Comparativo de entradas e saídas</small></div></div>
     {loading?<p className="company-empty">Carregando...</p>:<div className="company-finance-bars">{monthBars.map((m,i)=><div className="company-finance-bar-month" key={i}><div className="company-finance-bar-pair"><div className="company-finance-bar income" style={{height:Math.max(3,m.income/maxBar*126)+'px'}} title={'Entradas: '+money(m.income)}/><div className="company-finance-bar expense" style={{height:Math.max(3,m.expense/maxBar*126)+'px'}} title={'Saídas: '+money(m.expense)}/></div><small>{m.label}</small></div>)}</div>}
