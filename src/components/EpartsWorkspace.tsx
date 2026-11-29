@@ -40,6 +40,23 @@ export default function EpartsWorkspace({companyId,companyName,email,role,onSign
     finally {setLoading(false)}
   },[companyId])
   useEffect(()=>{void load()},[load])
+  // Ao voltar para a aba/app, atualiza os indicadores sem perder o módulo selecionado.
+  useEffect(()=>{
+    let lastRefresh=0
+    const refreshOnReturn=()=>{
+      if(document.visibilityState!=='visible')return
+      const now=Date.now()
+      if(now-lastRefresh<1500)return
+      lastRefresh=now
+      void load()
+    }
+    document.addEventListener('visibilitychange',refreshOnReturn)
+    window.addEventListener('focus',refreshOnReturn)
+    return ()=>{
+      document.removeEventListener('visibilitychange',refreshOnReturn)
+      window.removeEventListener('focus',refreshOnReturn)
+    }
+  },[load])
   useEffect(()=>{
     try { window.sessionStorage.setItem('eparts-active-tab:'+companyId,tab) } catch { /* armazenamento indisponível */ }
   },[companyId,tab])
