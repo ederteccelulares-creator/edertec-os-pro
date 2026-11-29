@@ -5700,3 +5700,81 @@ td b { font-weight:650; }
  .company-account-mobile-actions{grid-template-columns:1.3fr 1fr}
 }
 @media(min-width:761px){.company-account-mobile-list{display:none}.company-account-desktop-table{display:block}}
+
+/* Edertec visual refresh: gradients in the brand palette, with restrained contrast */
+:root {
+  --edertec-gradient:linear-gradient(115deg,#ed2635 0%,#b51f35 48%,#d69b45 100%);
+  --edertec-gradient-soft:linear-gradient(120deg,rgba(237,38,53,.18),rgba(181,31,53,.10) 55%,rgba(214,155,69,.12));
+}
+.company-app {
+  background:
+    radial-gradient(ellipse at 92% 0%,rgba(157,28,45,.18),transparent 34%),
+    radial-gradient(ellipse at 5% 100%,rgba(183,112,48,.09),transparent 30%),
+    #0b1018 !important;
+}
+.company-sidebar {
+  background:linear-gradient(180deg,#17131a 0%,#12151e 48%,#101722 100%) !important;
+  border-right:1px solid rgba(213,86,76,.24) !important;
+}
+.company-logo>span {
+  background:var(--edertec-gradient) !important;
+  color:#fff !important;
+  box-shadow:0 7px 22px rgba(220,42,55,.24);
+}
+.company-sidebar nav button.active {
+  background:var(--edertec-gradient-soft) !important;
+  color:#fff !important;
+  box-shadow:inset 3px 0 #ed3945,0 5px 18px rgba(180,31,53,.10);
+}
+.company-primary,
+.company-app .company-main button.company-primary {
+  background:var(--edertec-gradient) !important;
+  color:#fff !important;
+  box-shadow:0 7px 18px rgba(205,37,54,.22);
+  transition:filter .18s ease,transform .18s ease,box-shadow .18s ease;
+}
+.company-primary:hover:not(:disabled) {
+  filter:brightness(1.08) saturate(1.08);
+  transform:translateY(-1px);
+  box-shadow:0 10px 24px rgba(205,37,54,.30);
+}
+.company-panel {
+  background:linear-gradient(145deg,rgba(27,27,36,.98),rgba(17,23,33,.98)) !important;
+  border-color:rgba(183,92,73,.25) !important;
+  box-shadow:0 12px 30px rgba(0,0,0,.12);
+}
+.company-form {
+  background:linear-gradient(145deg,#191922,#101722) !important;
+  border-color:rgba(190,91,75,.28) !important;
+}
+.company-top {
+  position:relative;
+}
+.company-top h1 {
+  background:linear-gradient(100deg,#fff 0%,#f4c8a2 52%,#ef6a68 100%);
+  -webkit-background-clip:text;
+  background-clip:text;
+  color:transparent;
+}
+.company-app .company-table-wrap th {
+  background:linear-gradient(90deg,rgba(111,28,42,.42),rgba(48,29,35,.32),rgba(104,70,40,.24)) !important;
+  border-bottom-color:rgba(213,91,76,.42) !important;
+}
+.company-app .company-main button:focus-visible,
+.company-app .company-sidebar button:focus-visible {
+  outline-color:#ef6570 !important;
+}
+@media(max-width:760px) {
+  .company-sidebar,
+  .company-app .company-sidebar,
+  .company-app aside.company-sidebar {
+    background:linear-gradient(145deg,#21141b 0%,#17151d 48%,#111923 100%) !important;
+  }
+  .company-sidebar nav button.active,
+  .company-app .company-sidebar nav button.active {
+    background:var(--edertec-gradient) !important;
+    color:#fff !important;
+    box-shadow:0 5px 18px rgba(205,37,54,.22) !important;
+  }
+}
+
