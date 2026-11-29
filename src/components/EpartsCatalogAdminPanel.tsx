@@ -164,37 +164,21 @@ export default function EpartsCatalogAdminPanel({companyId,initialTab='products'
   async function searchProductOnline(){
     const query=(productLookupQuery.trim()||productForm.barcode.trim()||productForm.sku.trim()||productForm.name.trim()).trim()
     if(!query){setError('Digite um código de barras, SKU ou nome para pesquisar.');return}
+    if(!supabase){setError('Conexão com o servidor indisponível.');return}
     setProductLookupBusy(true);setProductLookupResults([]);setError('');setNotice('')
-    const isBarcode=/^\d{8,14}$/.test(query)
-    const sources:Array<{name:string;url:string}>=[
-      {name:'UPCitemdb',url:isBarcode?'https://api.upcitemdb.com/prod/trial/lookup?upc='+encodeURIComponent(query):'https://api.upcitemdb.com/prod/trial/search?s='+encodeURIComponent(query)+'&match_mode=0'}
-    ]
-    if(isBarcode)sources.push({name:'ProductGuru',url:'https://myproduct.guru/lookup/'+encodeURIComponent(query)+'.json'})
-    const settled=await Promise.allSettled(sources.map(async source=>{
-      const response=await fetch(source.url,{headers:{Accept:'application/json'}})
-      if(!response.ok)throw new Error(source.name+' indisponível ('+response.status+')')
-      const data=await response.json()
-      const raw=Array.isArray(data.items)?data.items:(data.item?[data.item]:(data.product?[data.product]:[data]))
-      return raw.filter((item:any)=>item&&(item.title||item.name||item.product_name)).map((item:any)=>({
-        ...item,
-        title:item.title||item.name||item.product_name,
-        description:item.description||item.long_description||item.product_description||'',
-        brand:item.brand||item.manufacturer||item.maker||'',
-        model:item.model||item.mpn||'',
-        ean:item.ean||item.gtin||item.barcode||query,
-        images:Array.isArray(item.images)?item.images:(item.image||item.image_url?[item.image||item.image_url]:[]),
-        source:source.name
-      }))
-    }))
-    const results=settled.flatMap(result=>result.status==='fulfilled'?result.value:[])
-    const unique=new Map<string,any>()
-    results.forEach(item=>{const key=String(item.ean||item.upc||item.title).toLowerCase();if(!unique.has(key))unique.set(key,item)})
-    const items=Array.from(unique.values()).slice(0,12)
-    setProductLookupResults(items)
-    const failed=sources.filter((_,i)=>settled[i].status==='rejected').map(s=>s.name)
-    if(items.length)setNotice(items.length+' resultado(s) encontrados em '+[...new Set(items.map(i=>i.source))].join(' e ')+'. Confira os dados antes de importar.')
-    else setError('Nenhum resultado encontrado nos catálogos consultados. Tente o código EAN ou pesquise pelo modelo. '+(failed.length?'Fontes indisponíveis: '+failed.join(', '):''))
-    setProductLookupBusy(false)
+    try{
+      const {data,error}=await supabase.functions.invoke('eparts-product-search',{body:{query}})
+      if(error)throw error
+      if(data?.error)throw new Error(data.error)
+      const items=Array.isArray(data?.results)?data.results:[]
+      setProductLookupResults(items)
+      if(items.length)setNotice(items.length+' resultado(s) encontrados pela busca online. Confira modelo, descrição e foto antes de importar.')
+      else setError('Nenhum resultado encontrado. Tente pesquisar pelo código EAN, SKU ou nome completo do produto.')
+    }catch(e){
+      setError(e instanceof Error?e.message:'Não foi possível pesquisar na internet. Confira a configuração da SerpApi.')
+    }finally{
+      setProductLookupBusy(false)
+    }
   }
   function onlineProductImage(item:any){
     return Array.isArray(item.images)?item.images.find((url:any)=>typeof url==='string'&&/^https?:\/\//i.test(url))||'':''
