@@ -1,0 +1,79 @@
+name: Eparts Hostinger Deploy V2
+
+on:
+  push:
+    branches:
+      - eparts-dedicated-workspace
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: eparts-hostinger-v2-isolated
+  cancel-in-progress: false
+
+jobs:
+  build-and-deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout dedicated Eparts branch
+        uses: actions/checkout@v4
+        with:
+          ref: eparts-dedicated-workspace
+          persist-credentials: false
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install dependencies
+        run: npm install
+
+      - name: Build Eparts for /eparts/
+        env:
+          VITE_SUPABASE_URL: https://btouoeftgatyrvuobicr.supabase.co
+          VITE_SUPABASE_ANON_KEY: sb_publishable_Ve97MvIsk4cVBwcrL03JCQ_SAMzQ-CN
+        run: |
+          test -n "$VITE_SUPABASE_URL"
+          test -n "$VITE_SUPABASE_ANON_KEY"
+          npm run build -- --mode eparts
+          test -s dist/index.html
+          test -d dist/assets
+
+      - name: Install FTP client
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y lftp
+
+      - name: Validate FTP jail and credentials
+        env:
+          FTP_SERVER: ${{ secrets.FTP_SERVER }}
+          FTP_PORT: ${{ secrets.FTP_PORT }}
+          FTP_USERNAME: ${{ secrets.FTP_USERNAME }}
+          FTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
+          FTP_SERVER_DIR: ${{ secrets.FTP_SERVER_DIR }}
+        run: |
+          set -eu
+          test "$FTP_SERVER" = "45.132.157.199"
+          test "$FTP_PORT" = "21"
+          test "$FTP_SERVER_DIR" = "/"
+          test -n "$FTP_USERNAME"
+          test -n "$FTP_PASSWORD"
+
+      - name: Upload without remote deletion
+        env:
+          FTP_SERVER: ${{ secrets.FTP_SERVER }}
+          FTP_PORT: ${{ secrets.FTP_PORT }}
+          FTP_USERNAME: ${{ secrets.FTP_USERNAME }}
+          FTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
+        run: |
+          set -eu
+          lftp -u "$FTP_USERNAME","$FTP_PASSWORD" -p "$FTP_PORT" "ftp://$FTP_SERVER" -e "
+            set cmd:fail-exit yes
+            set ftp:passive-mode true
+            set ssl:check-hostname no
+            mirror --reverse --verbose ./dist/ /
+            bye
+          "

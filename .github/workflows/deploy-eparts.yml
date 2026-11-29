@@ -1,0 +1,76 @@
+name: Deploy Eparts to Hostinger
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-eparts-dedicated-ftp
+  cancel-in-progress: false
+
+jobs:
+  build-and-deploy:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout dedicated Eparts branch
+        uses: actions/checkout@v4
+        with:
+          ref: eparts-dedicated-workspace
+          persist-credentials: false
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install dependencies
+        run: npm install
+
+      - name: Build Eparts
+        env:
+          VITE_SUPABASE_URL: https://btouoeftgatyrvuobicr.supabase.co
+          VITE_SUPABASE_ANON_KEY: sb_publishable_Ve97MvIsk4cVBwcrL03JCQ_SAMzQ-CN
+        run: |
+          test -n "$VITE_SUPABASE_URL"
+          test -n "$VITE_SUPABASE_ANON_KEY"
+          npm run build -- --mode eparts
+          test -s dist/index.html
+
+      - name: Install lftp
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y lftp
+
+      - name: Validate isolated FTP destination
+        env:
+          FTP_SERVER_DIR: ${{ secrets.FTP_SERVER_DIR }}
+        run: |
+          test "$FTP_SERVER_DIR" = "/"
+          echo "FTP root validated. This account is jailed to the Eparts directory."
+
+      - name: Upload Eparts without deleting remote files
+        env:
+          FTP_SERVER: ${{ secrets.FTP_SERVER }}
+          FTP_PORT: ${{ secrets.FTP_PORT }}
+          FTP_USERNAME: ${{ secrets.FTP_USERNAME }}
+          FTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
+          FTP_SERVER_DIR: ${{ secrets.FTP_SERVER_DIR }}
+        run: |
+          set -eu
+          test "$FTP_SERVER" = "ftp.edertecospro.com.br"
+          test "$FTP_PORT" = "21"
+          test -n "$FTP_USERNAME"
+          test -n "$FTP_PASSWORD"
+          test "$FTP_SERVER_DIR" = "/"
+          lftp -u "$FTP_USERNAME","$FTP_PASSWORD" \
+            -p "$FTP_PORT" \
+            "ftp://$FTP_SERVER" \
+            -e "
+              set cmd:fail-exit yes
+              set ftp:passive-mode true
+              mirror --reverse --verbose ./dist/ /
+              bye
+            "
