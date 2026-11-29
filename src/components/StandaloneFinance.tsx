@@ -1,5 +1,5 @@
 import {useCallback,useEffect,useMemo,useState,type FormEvent} from 'react'
-import {supabase} from '../lib/supabase'
+import {supabase} from '../lib/finance-supabase'
 import {Wallet,ArrowDownCircle,ArrowUpCircle,Building2,LogOut,Plus,RefreshCw,Landmark,CreditCard,TrendingUp} from 'lucide-react'
 import './StandaloneFinance.css'
 
