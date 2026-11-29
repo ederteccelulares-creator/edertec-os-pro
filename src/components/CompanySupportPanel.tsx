@@ -1,3 +1,4 @@
+import { usePersistentDraft } from '../lib/use-persistent-draft'
 import {useEffect,useState,type FormEvent} from 'react'
 import {LifeBuoy,Plus,RefreshCw,Send,Volume2,VolumeX} from 'lucide-react'
 import {supabase} from '../lib/supabase'
@@ -6,7 +7,7 @@ import {createCompanySupportTicket,listCompanySupportTickets,listSupportMessages
 const labels:Record<string,string>={open:'Aberto',in_progress:'Em atendimento',waiting_company:'Aguardando sua resposta',resolved:'Resolvido',closed:'Fechado'}
 export default function CompanySupportPanel({companyId,companyName}:{companyId:string;companyName:string}){
  const [tickets,setTickets]=useState<SupportTicket[]>([]),[active,setActive]=useState<SupportTicket|null>(null),[messages,setMessages]=useState<SupportMessage[]>([])
- const [form,setForm]=useState(false),[subject,setSubject]=useState(''),[description,setDescription]=useState(''),[category,setCategory]=useState('technical'),[priority,setPriority]=useState('normal'),[reply,setReply]=useState(''),[busy,setBusy]=useState(false),[error,setError]=useState(''),[soundOn,setSoundOn]=useState(false)
+ const [form,setForm]=usePersistentDraft(`edertec-draft:${companyId}:support-show`,false),[subject,setSubject]=usePersistentDraft(`edertec-draft:${companyId}:support-subject`,''),[description,setDescription]=usePersistentDraft(`edertec-draft:${companyId}:support-description`,''),[category,setCategory]=usePersistentDraft(`edertec-draft:${companyId}:support-category`,'technical'),[priority,setPriority]=usePersistentDraft(`edertec-draft:${companyId}:support-priority`,'normal'),[reply,setReply]=useState(''),[busy,setBusy]=useState(false),[error,setError]=useState(''),[soundOn,setSoundOn]=useState(false)
  async function load(){try{setTickets(await listCompanySupportTickets(companyId))}catch(e){setError(e instanceof Error?e.message:'Erro ao carregar chamados.')}}
  useEffect(()=>{void load()},[companyId])
  useEffect(()=>{
