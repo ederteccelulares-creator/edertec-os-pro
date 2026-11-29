@@ -216,25 +216,6 @@ for select using (
   or (public.is_company_operational_member(company_id) and (opened_by=(select auth.uid()) or closed_by=(select auth.uid())))
 );
 
-drop policy if exists "management or own POS sales read" on public.company_pos_sales;
-create policy "management or own operational POS sales read" on public.company_pos_sales
-for select using (
-  public.has_company_role(company_id,array['owner','admin','manager']::text[])
-  or (public.is_company_operational_member(company_id) and created_by=(select auth.uid()))
-);
-
-drop policy if exists "management or own POS sale items read" on public.company_pos_sale_items;
-create policy "management or own operational POS sale items read" on public.company_pos_sale_items
-for select using (
-  public.has_company_role(company_id,array['owner','admin','manager']::text[])
-  or (public.is_company_operational_member(company_id) and exists (
-    select 1 from public.company_pos_sales s
-    where s.id=company_pos_sale_items.sale_id
-      and s.company_id=company_pos_sale_items.company_id
-      and s.created_by=(select auth.uid())
-  ))
-);
-
 drop policy if exists "company members can read subscriptions" on public.company_subscriptions;
 create policy "operational members can read subscriptions" on public.company_subscriptions
 for select using (public.is_company_operational_member(company_id));
