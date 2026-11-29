@@ -43,3 +43,13 @@ A função `send-company-welcome` só aceita sessão autenticada do proprietári
 A função é chamada depois que o proprietário confirma o e-mail e o cadastro da empresa é concluído. Se o provedor estiver indisponível, o acesso não é bloqueado e os dados permanecem visíveis na tela; o erro de envio é apresentado para diagnóstico.
 
 **Importante:** a personalização do template Auth é feita no Dashboard; a migração e a Edge Function precisam ser publicadas no Supabase real. Nenhum segredo deve ser colocado no frontend ou commitado no Git.
+
+## 3. Acesso de funcionários por e-mail
+
+Ao cadastrar um funcionário em **Funcionários e usuários**, o e-mail passa a ser obrigatório. A função `company-team` envia pelo Resend o nome da empresa, código da empresa, nome de usuário e um link seguro de recuperação para o funcionário criar a própria senha. O PIN de 6 dígitos nunca é incluído no e-mail. Configure os mesmos secrets `RESEND_API_KEY`, `RESEND_FROM_EMAIL` e `APP_SITE_URL` e publique novamente a função:
+
+```bash
+supabase functions deploy company-team
+```
+
+Se o provedor de e-mail falhar, o funcionário permanece cadastrado e a tela informa que o e-mail não foi enviado; o administrador deve conferir os secrets e reenviar as instruções por um fluxo de recuperação de senha.
