@@ -33,7 +33,7 @@ const money = (n:number) => Number(n||0).toLocaleString('pt-BR',{style:'currency
 
 export default function CompanyWorkspace({company,role,email,onSignOut}:Props) {
   const tabStorageKey = `edertec-os-pro-active-tab:${company.id}`
-  const financeOnlyTabs: WorkspaceTab[] = ['dashboard','entries','expenseReport','accounts','creditCards','cardInvoices'];
+  const financeOnlyTabs: WorkspaceTab[] = ['dashboard','entries','expenseReport','accounts','creditCards','cardInvoices','branches'];
   const [tab,setTab] = useState<WorkspaceTab>(() => {
     try {
       const saved = window.localStorage.getItem(tabStorageKey)
@@ -69,6 +69,9 @@ export default function CompanyWorkspace({company,role,email,onSignOut}:Props) {
   const [plansLoading,setPlansLoading] = useState(false)
   const [planCheckoutBusy,setPlanCheckoutBusy] = useState(false)
   const [branches,setBranches] = useState<CompanyBranch[]>([])
+  const [newBranchName,setNewBranchName] = useState('')
+  const [newBranchPhone,setNewBranchPhone] = useState('')
+  const [newBranchEmail,setNewBranchEmail] = useState('')
   const [branchId,setBranchId] = useState('')
   const [customers,setCustomers] = useState<CompanyCustomer[]>([])
   const [orders,setOrders] = useState<CompanyServiceOrder[]>([])
@@ -371,12 +374,28 @@ export default function CompanyWorkspace({company,role,email,onSignOut}:Props) {
     if (next==='backup' && !canAdmin) return
     setTab(next); setMenuOpen(false); setShowOrder(false); setShowCustomer(false)
   }
-  const navigateFinance = (next:'entries'|'accounts') => {
+  const navigateFinance = (next:'entries'|'accounts'|'branches') => {
     if(role!=='finance') return
     setTab(next)
     setMenuOpen(false)
     setShowOrder(false)
     setShowCustomer(false)
+  }
+
+  const submitFinanceBranch = async (event:FormEvent) => {
+    event.preventDefault()
+    if(!supabase||!isFinance)return
+    const name=newBranchName.trim()
+    if(name.length<2){setError('Informe um nome de filial com pelo menos 2 caracteres.');return}
+    setBusy(true);setError('');setNotice('')
+    try{
+      const {data,error}=await supabase.from('branches').insert({company_id:company.id,name,phone:newBranchPhone.trim()||null,email:newBranchEmail.trim()||null}).select('id,company_id,name,phone,email,address,is_active').single()
+      if(error)throw error
+      setBranches(current=>[...current,data as CompanyBranch].sort((a,b)=>a.name.localeCompare(b.name,'pt-BR')))
+      setNewBranchName('');setNewBranchPhone('');setNewBranchEmail('')
+      setNotice('Filial cadastrada com sucesso.')
+    }catch(e){setError(e instanceof Error?e.message:'Não foi possível cadastrar a filial.')}
+    finally{setBusy(false)}
   }
 
   return <div className={isFinance?"company-app company-finance-app":"company-app"}>
@@ -392,7 +411,7 @@ export default function CompanyWorkspace({company,role,email,onSignOut}:Props) {
         </select>
       </div>}
       <nav className="company-mobile-organized-nav">
-        {isFinance&&<div className="company-nav-section"><span className="company-nav-section-label">FINANCEIRO</span><button className={tab==='dashboard'?'active':''} onClick={()=>navigate('dashboard')}><LayoutDashboard size={18}/> Visão financeira</button><button className={tab==='entries'?'active':''} onClick={()=>navigateFinance('entries')}><Receipt size={18}/> Contas a pagar/receber</button><button className={tab==='accounts'?'active':''} onClick={()=>navigateFinance('accounts')}><Building2 size={18}/> Contas bancárias</button><button className={tab==='creditCards'?'active':''} onClick={()=>navigate('creditCards')}><CreditCard size={18}/> Cartões de crédito</button><button className={tab==='cardInvoices'?'active':''} onClick={()=>navigate('cardInvoices')}><Receipt size={18}/> Faturas e parcelas</button><button className={tab==='expenseReport'?'active':''} onClick={()=>navigate('expenseReport')}><Wallet size={18}/> Relatório de despesas</button></div>}
+        {isFinance&&<div className="company-nav-section"><span className="company-nav-section-label">FINANCEIRO</span><button className={tab==='dashboard'?'active':''} onClick={()=>navigate('dashboard')}><LayoutDashboard size={18}/> Visão financeira</button><button className={tab==='entries'?'active':''} onClick={()=>navigateFinance('entries')}><Receipt size={18}/> Contas a pagar/receber</button><button className={tab==='accounts'?'active':''} onClick={()=>navigateFinance('accounts')}><Building2 size={18}/> Contas bancárias</button><button className={tab==='creditCards'?'active':''} onClick={()=>navigate('creditCards')}><CreditCard size={18}/> Cartões de crédito</button><button className={tab==='cardInvoices'?'active':''} onClick={()=>navigate('cardInvoices')}><Receipt size={18}/> Faturas e parcelas</button><button className={tab==='expenseReport'?'active':''} onClick={()=>navigate('expenseReport')}><Wallet size={18}/> Relatório de despesas</button><button className={tab==='branches'?'active':''} onClick={()=>navigateFinance('branches')}><Building2 size={18}/> Cadastrar filial</button></div>}
         {!isFinance&&<>
         <div className="company-nav-section">
           <span className="company-nav-section-label">PRINCIPAL</span>
@@ -443,7 +462,7 @@ export default function CompanyWorkspace({company,role,email,onSignOut}:Props) {
         <button onClick={()=>setMenuOpen(true)}><Menu size={19}/><span>Mais</span></button>
       </nav>}
       {isFinance&&<nav className="company-bottom-nav" aria-label="Navegação financeira"><button className={tab==='dashboard'?'active':''} onClick={()=>navigate('dashboard')}><LayoutDashboard size={19}/><span>Início</span></button><button className={tab==='entries'?'active':''} onClick={()=>navigateFinance('entries')}><Receipt size={19}/><span>Contas</span></button><button className={tab==='accounts'?'active':''} onClick={()=>navigateFinance('accounts')}><Building2 size={19}/><span>Bancos</span></button><button className={tab==='creditCards'?'active':''} onClick={()=>navigate('creditCards')}><CreditCard size={19}/><span>Cartões</span></button><button onClick={()=>setMenuOpen(true)}><Menu size={19}/><span>Mais</span></button></nav>}
-      <header className="company-top"><div><small>PAINEL DA ASSISTÊNCIA · {companyInfo.name} · CÓDIGO: {companyInfo.login_code||'Indisponível'}</small><h1>{tab==='dashboard'?'Dashboard':tab==='orders'?'Ordens de serviço':tab==='customers'?'Clientes':tab==='inventory'?'Estoque e produtos':tab==='suppliers'?'Fornecedores':tab==='purchases'?'Compras e recebimento':tab==='receipts'?'Recibo simples':tab==='partPurchases'?'Registro de compra de peças':tab==='backup'?'Backup de dados':tab==='settings'?'Configurações':tab==='team'?'Funcionários e usuários':tab==='customerPortal'?'Compartilhar Área do Cliente':tab==='support'?'Suporte e chamados':tab==='pos'?'PDV / Vendas':tab==='posHistory'?'Histórico de vendas':tab==='posReports'?'Relatórios do PDV':tab==='plans'?'Planos e assinatura':tab==='accounts'?'Contas bancárias':tab==='creditCards'?'Cartões de crédito':tab==='cardInvoices'?'Faturas e parcelas':tab==='cash'?'Caixa':'Financeiro'}</h1></div><div className="company-top-actions"><div className="company-brasilia-clock"><b>{brasiliaTime}</b><span>{brasiliaDate}</span><small>Horário de Brasília</small></div>{!isFinance&&(<div className={'company-plan-period '+(planInfo?.subscription_status==='trial'?'is-trial':!planInfo?.subscription_status||planInfo?.subscription_status==='expired'?'is-unsubscribed':'')}>
+      <header className="company-top"><div><small>PAINEL DA ASSISTÊNCIA · {companyInfo.name} · CÓDIGO: {companyInfo.login_code||'Indisponível'}</small><h1>{tab==='dashboard'?'Dashboard':tab==='orders'?'Ordens de serviço':tab==='customers'?'Clientes':tab==='inventory'?'Estoque e produtos':tab==='suppliers'?'Fornecedores':tab==='purchases'?'Compras e recebimento':tab==='receipts'?'Recibo simples':tab==='partPurchases'?'Registro de compra de peças':tab==='backup'?'Backup de dados':tab==='settings'?'Configurações':tab==='team'?'Funcionários e usuários':tab==='customerPortal'?'Compartilhar Área do Cliente':tab==='support'?'Suporte e chamados':tab==='pos'?'PDV / Vendas':tab==='posHistory'?'Histórico de vendas':tab==='posReports'?'Relatórios do PDV':tab==='plans'?'Planos e assinatura':tab==='accounts'?'Contas bancárias':tab==='creditCards'?'Cartões de crédito':tab==='cardInvoices'?'Faturas e parcelas':tab==='branches'?'Cadastrar filial':tab==='cash'?'Caixa':'Financeiro'}</h1></div><div className="company-top-actions"><div className="company-brasilia-clock"><b>{brasiliaTime}</b><span>{brasiliaDate}</span><small>Horário de Brasília</small></div>{!isFinance&&(<div className={'company-plan-period '+(planInfo?.subscription_status==='trial'?'is-trial':!planInfo?.subscription_status||planInfo?.subscription_status==='expired'?'is-unsubscribed':'')}>
           <b>{planInfo?.plan_name||(planInfo?.subscription_status==='trial'?'Período de teste':'Nenhum plano contratado')}</b>
           {planInfo?.subscription_status==='trial'?<>
             <span>Você está no período de teste</span>
@@ -517,6 +536,19 @@ export default function CompanyWorkspace({company,role,email,onSignOut}:Props) {
           {loading?<p className="company-empty">Carregando...</p>:orders.length===0?<p className="company-empty">Nenhuma OS registrada</p>:orders.slice(0,5).map(o=><div className="company-dashboard-order" key={o.id}><span>#{o.order_number}</span><div><b>{o.customers?.name||'Cliente não informado'}</b><small>{[o.device_brand,o.device_model].filter(Boolean).join(' ')}</small></div><em>{statusLabels[o.status]||o.status}</em></div>)}
         </section>
       </section>)}
+      {tab==='branches'&&isFinance&&<section className="company-panel">
+        <div className="company-panel-head"><div><b>Cadastro de filiais</b><small>Cadastre uma unidade para organizar as contas e os relatórios financeiros.</small></div><Building2 size={22}/></div>
+        <form className="company-form" onSubmit={submitFinanceBranch}>
+          <label>Nome da filial<input required minLength={2} maxLength={100} value={newBranchName} onChange={e=>setNewBranchName(e.target.value)} placeholder="Ex.: Filial Centro"/></label>
+          <div className="company-form-grid">
+            <label>Telefone (opcional)<input value={newBranchPhone} onChange={e=>setNewBranchPhone(e.target.value)} placeholder="(00) 00000-0000"/></label>
+            <label>E-mail (opcional)<input type="email" value={newBranchEmail} onChange={e=>setNewBranchEmail(e.target.value)} placeholder="filial@empresa.com"/></label>
+          </div>
+          <div className="company-form-actions"><button className="company-primary" disabled={busy||newBranchName.trim().length<2}>{busy?'Cadastrando...':'Cadastrar filial'}</button></div>
+        </form>
+        <h3>Filiais cadastradas</h3>
+        {branches.length===0?<p className="company-empty">Nenhuma filial cadastrada.</p>:<div className="company-table-wrap"><table><thead><tr><th>FILIAL</th><th>TELEFONE</th><th>E-MAIL</th></tr></thead><tbody>{branches.map(branch=><tr key={branch.id}><td><b>{branch.name}</b></td><td>{branch.phone||'—'}</td><td>{branch.email||'—'}</td></tr>)}</tbody></table></div>}
+      </section>}
       {error&&<div className="company-error-banner">{error}</div>}{notice&&<div className="company-notice-banner">{notice}</div>}
       {tab==='orders'&&<section className="company-panel">
         <div className="company-panel-head"><div><b>Ordens cadastradas</b><small>{filteredOrders.length} de {orders.length} ordens</small></div><button className="company-primary" onClick={()=>setShowOrder(v=>!v)}><Plus size={16}/> Nova OS</button></div>
