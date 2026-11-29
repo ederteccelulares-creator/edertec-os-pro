@@ -45,8 +45,14 @@ export default function CompanyFinanceDashboardPanel({companyId,branchId}:{compa
    const balanceByAccount=new Map(balances.map(row=>[row.account_id,Number(row.current_balance||0)]))
    const selectedAccountIds=new Set(((a.data||[]) as Account[]).map(row=>row.id))
    setAccountBalance(allAccounts.filter(row=>selectedAccountIds.has(row.id)).reduce((sum,row)=>sum+(balanceByAccount.get(row.id)||0),0))
+   const matrixBranchIds=new Set(branchRows.filter((branch:CompanyBranch)=>branch.name.trim().toLocaleLowerCase('pt-BR')==='matriz').map((branch:CompanyBranch)=>branch.id))
    const units=[{id:null as string|null,name:'Matriz',balance:0},...branchRows.filter((branch:CompanyBranch)=>branch.name.trim().toLocaleLowerCase('pt-BR')!=='matriz').map((branch:CompanyBranch)=>({id:branch.id,name:branch.name,balance:0}))]
-   for(const account of allAccounts){const unit=units.find(item=>item.id===account.branch_id);if(unit)unit.balance+=balanceByAccount.get(account.id)||0;else if(account.branch_id===null)units[0].balance+=balanceByAccount.get(account.id)||0}
+   for(const account of allAccounts){
+    const amount=balanceByAccount.get(account.id)||0
+    if(account.branch_id===null||matrixBranchIds.has(account.branch_id)){units[0].balance+=amount;continue}
+    const unit=units.find(item=>item.id===account.branch_id)
+    if(unit)unit.balance+=amount
+   }
    setBranchBalances(units)
    setUpdatedAt(new Date())
    void monthStart;void monthEnd
