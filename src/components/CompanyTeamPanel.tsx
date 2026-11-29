@@ -3,10 +3,11 @@ import { UserPlus,Users,ShieldCheck,UserX,RefreshCw } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 type Member={user_id:string;email:string;role:string;is_active:boolean;created_at:string;employee?:{name:string;username:string|null;phone:string|null;job_title:string|null}|null};
 const labels:Record<string,string>={owner:'Proprietário',admin:'Administrador',manager:'Gerente',attendant:'Atendente',technician:'Técnico',finance:'Financeiro'};
-export default function CompanyTeamPanel({companyId,actorRole}:{companyId:string;actorRole:string}){
+export default function CompanyTeamPanel({companyId,actorRole,financeUserPreset=false}:{companyId:string;actorRole:string;financeUserPreset?:boolean}){
  const [members,setMembers]=useState<Member[]>([]),[loading,setLoading]=useState(true),[busy,setBusy]=useState(false),[error,setError]=useState(''),[notice,setNotice]=useState('');
  const [form,setForm]=useState({name:'',username:'',email:'',phone:'',job_title:'',password:'',pin:'',role:'technician'}),[companyCode,setCompanyCode]=useState('');
  const canCreateAdmin=actorRole==='owner';
+ useEffect(()=>{if(financeUserPreset)setForm(current=>({...current,role:'finance'}))},[financeUserPreset]);
  const call=useCallback(async(payload:Record<string,unknown>)=>{if(!supabase)throw new Error('Banco não configurado.');const {data:sessionData,error:sessionError}=await supabase.auth.getSession();if(sessionError)throw sessionError;const accessToken=sessionData.session?.access_token;if(!accessToken)throw new Error('Sua sessão expirou. Entre novamente no sistema.');const {data,error}=await supabase.functions.invoke('company-team',{body:{company_id:companyId,...payload},headers:{Authorization:'Bearer '+accessToken}});if(error)throw new Error('Falha na comunicação com o servidor: '+error.message);if(data?.error)throw new Error(data.error);return data;},[companyId]);
  const load=useCallback(async()=>{setLoading(true);setError('');try{const data=await call({action:'list'});setMembers(data.members||[]);setCompanyCode(data.company_code||'')}catch(e){setError(e instanceof Error?e.message:'Falha ao carregar funcionários.')}finally{setLoading(false)}},[call]);
  useEffect(()=>{void load()},[load]);
