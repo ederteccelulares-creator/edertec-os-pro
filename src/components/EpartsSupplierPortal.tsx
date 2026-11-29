@@ -198,7 +198,7 @@ export default function EpartsSupplierPortal(){
       .ep-supplier-empty{padding:18px 12px;line-height:1.5}
       .ep-supplier-card{min-width:0}
       @media(max-width:720px){
-        .ep-supplier-root{padding:16px 12px 32px}
+        .ep-supplier-root{padding:calc(16px + env(safe-area-inset-top, 0px)) 12px calc(32px + env(safe-area-inset-bottom, 0px))}
         .ep-supplier-brand{justify-content:flex-start;margin:4px 0 24px;gap:12px}
         .ep-supplier-brand-mark{width:50px;height:50px;flex:0 0 50px}
         .ep-supplier-brand b{font-size:34px;letter-spacing:1px}
