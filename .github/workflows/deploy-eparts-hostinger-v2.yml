@@ -45,7 +45,6 @@ jobs:
           grep -q '/eparts/assets/' dist/index.html
 
       - name: Install FTP client
-        if: ${{ github.event_name == 'workflow_dispatch' }}
         run: |
           sudo apt-get update
           sudo apt-get install -y lftp
