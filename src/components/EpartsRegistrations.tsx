@@ -40,9 +40,10 @@ export default function EpartsRegistrations({companyId,initialTab,initialCreate=
         if(linksError)throw linksError
         const supplierList=supplierData||[]
         setBrandSuppliers(supplierList)
-        const supplierNames=new Map(supplierList.map(s=>[s.id,s.name]))
-        const supplierByBrand=new Map((links||[]).map(link=>[link.brand_id,{supplier_id:link.supplier_id,supplier_name:supplierNames.get(link.supplier_id)||'Fornecedor não encontrado'}]))
-        setRows((data||[]).map(row=>({...row,...(supplierByBrand.get(row.id)||{})})))
+        const supplierNames=new Map<string,string>(supplierList.map((s:any)=>[s.id,s.name]))
+        const supplierByBrand=new Map<string,{supplier_id:string;supplier_name:string}>()
+        ;(links||[]).forEach((link:any)=>supplierByBrand.set(link.brand_id,{supplier_id:link.supplier_id,supplier_name:supplierNames.get(link.supplier_id)||'Fornecedor não encontrado'}))
+        setRows(((data||[]) as Row[]).map((row:Row)=>({...row,...(supplierByBrand.get(row.id)||{})})))
       }else{
         setRows(data||[])
       }
@@ -63,11 +64,12 @@ export default function EpartsRegistrations({companyId,initialTab,initialCreate=
       if(tab==='categories') payload={...payload,description:form.description.trim()||null,is_active:true}
       if(tab==='brands'){
         if(!brandSupplierId){throw new Error('Selecione o fornecedor responsável por esta marca.')}
-        const {data:brand,error:brandError}=await supabase.from('eparts_brands').insert(payload).select('id').single()
+        const {data:brandData,error:brandError}=await supabase.from('eparts_brands').insert(payload as any).select('id').single()
         if(brandError)throw brandError
-        const {error:linkError}=await supabase.from('eparts_supplier_brands').insert({company_id:companyId,brand_id:brand.id,supplier_id:brandSupplierId})
+        const brandId=(brandData as {id:string}).id
+        const {error:linkError}=await supabase.from('eparts_supplier_brands').insert({company_id:companyId,brand_id:brandId,supplier_id:brandSupplierId})
         if(linkError){
-          await supabase.from('eparts_brands').delete().eq('id',brand.id).eq('company_id',companyId)
+          await supabase.from('eparts_brands').delete().eq('id',brandId).eq('company_id',companyId)
           throw linkError
         }
       }else{
