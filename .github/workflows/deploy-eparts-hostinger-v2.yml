@@ -50,7 +50,6 @@ jobs:
           sudo apt-get install -y lftp
 
       - name: Validate FTP jail and credentials
-        if: ${{ github.event_name == 'workflow_dispatch' }}
         env:
           FTP_SERVER: ${{ secrets.FTP_SERVER }}
           FTP_PORT: ${{ secrets.FTP_PORT }}
@@ -67,7 +66,6 @@ jobs:
           test -n "$FTP_PASSWORD"
 
       - name: Upload Eparts only (no remote deletion)
-        if: ${{ github.event_name == 'workflow_dispatch' }}
         env:
           FTP_SERVER: ${{ secrets.FTP_SERVER }}
           FTP_PORT: ${{ secrets.FTP_PORT }}
