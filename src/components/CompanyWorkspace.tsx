@@ -69,6 +69,7 @@ export default function CompanyWorkspace({company,role,email,onSignOut}:Props) {
   const [availablePlans,setAvailablePlans] = useState<Array<{id:string;name:string;description:string|null;price:number;billing_interval:string;max_branches:number|null;max_users:number|null}>>([])
   const [plansLoading,setPlansLoading] = useState(false)
   const [planCheckoutBusy,setPlanCheckoutBusy] = useState(false)
+  const [planBillingMode,setPlanBillingMode] = useState<'one_time'|'recurring'>('one_time')
   const [branches,setBranches] = useState<CompanyBranch[]>([])
   const [newBranchName,setNewBranchName] = useState('')
   const [newBranchPhone,setNewBranchPhone] = useState('')
@@ -496,6 +497,7 @@ export default function CompanyWorkspace({company,role,email,onSignOut}:Props) {
         <div className="company-panel-head"><div><b>Meu plano e assinatura</b><small>Planos publicados pelo Super Admin para contratação</small></div><button className="company-secondary" onClick={()=>void loadSubscriptionPlans()} disabled={plansLoading}><RefreshCw size={15}/> {plansLoading?'Carregando...':'Atualizar planos'}</button></div>
         <div className="company-subscription-current"><div><small>PLANO ATUAL</small><h2>{planInfo?.plan_name||'Nenhum plano contratado'}</h2><p>{planStatusLabel} · {planEndDate?'Válido até '+new Date(planEndDate).toLocaleDateString('pt-BR'):'Vencimento não informado'}</p></div><span>{planInfo?.subscription_status==='active'||planInfo?.subscription_status==='trial'?'Em dia':'Verificar assinatura'}</span></div>
         <h3>Planos disponíveis</h3>
+        <div className="company-billing-modes"><label><input type="radio" name="workspace-billing-mode" checked={planBillingMode==='one_time'} onChange={()=>setPlanBillingMode('one_time')}/> Pagamento único — renovação manual</label><label><input type="radio" name="workspace-billing-mode" checked={planBillingMode==='recurring'} onChange={()=>setPlanBillingMode('recurring')}/> Renovação automática — cobrança recorrente</label><small>Fundador: R$ 150 por ano, inclusive nas renovações automáticas. Planos fora da periodicidade mensal/anual não aceitam recorrência.</small></div>
          {plansLoading ? (
            <p className="company-subscription-note">Carregando planos cadastrados pelo Super Admin...</p>
          ) : availablePlans.length === 0 ? (
@@ -515,7 +517,7 @@ export default function CompanyWorkspace({company,role,email,onSignOut}:Props) {
                    setPlanCheckoutBusy(true);
                    setError('');
                    try {
-                     const { data, error } = await supabase.functions.invoke('mercadopago-billing', { body: { company_id: company.id, plan_id: plan.id } });
+                     const { data, error } = await supabase.functions.invoke('mercadopago-billing', { body: { company_id: company.id, plan_id: plan.id, billing_mode: planBillingMode } });
                      if (error) throw error;
                      if (!data?.checkout_url) throw new Error(data?.error || 'Não foi possível abrir o checkout.');
                      window.location.assign(data.checkout_url);
