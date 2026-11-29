@@ -2,8 +2,8 @@ import { useEffect, useState } from 'react'
 import { ImagePlus, Save, RefreshCw, Trash2, ExternalLink } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 
-type Settings={hero_image_url:string|null;banner_image_url:string|null;category_images:Record<string,string>}
-const EMPTY:Settings={hero_image_url:null,banner_image_url:null,category_images:{}}
+type Settings={header_image_url:string|null;hero_image_url:string|null;banner_image_url:string|null;category_images:Record<string,string>}
+const EMPTY:Settings={header_image_url:null,hero_image_url:null,banner_image_url:null,category_images:{}}
 const CATEGORIES=['Capas','Películas','Carregadores','Cabos','Fones','Caixas de som','Suportes','Outros']
 
 export default function EpartsCatalogAppearancePanel({companyId}:{companyId:string}){
@@ -16,9 +16,9 @@ export default function EpartsCatalogAppearancePanel({companyId}:{companyId:stri
  async function load(){
   if(!supabase)return
   setLoading(true);setError('')
-  const {data,error}=await supabase.from('eparts_catalog_settings').select('hero_image_url,banner_image_url,category_images').eq('company_id',companyId).maybeSingle()
+  const {data,error}=await supabase.from('eparts_catalog_settings').select('header_image_url,hero_image_url,banner_image_url,category_images').eq('company_id',companyId).maybeSingle()
   if(error)setError('Não foi possível carregar as imagens do catálogo: '+error.message)
-  else if(data)setSettings({hero_image_url:data.hero_image_url||null,banner_image_url:data.banner_image_url||null,category_images:(data.category_images||{}) as Record<string,string>})
+  else if(data)setSettings({header_image_url:data.header_image_url||null,hero_image_url:data.hero_image_url||null,banner_image_url:data.banner_image_url||null,category_images:(data.category_images||{}) as Record<string,string>})
   else setSettings(EMPTY)
   setLoading(false)
  }
@@ -27,11 +27,11 @@ export default function EpartsCatalogAppearancePanel({companyId}:{companyId:stri
   const {error}=await supabase.from('eparts_catalog_settings').upsert({company_id:companyId,...next,updated_at:new Date().toISOString()},{onConflict:'company_id'})
   if(error)throw error
  }
- async function upload(key:'hero_image_url'|'banner_image_url'|string,file?:File){
+ async function upload(key:'header_image_url'|'hero_image_url'|'banner_image_url'|string,file?:File){
   if(!file||!supabase)return
   if(!file.type.startsWith('image/')){setError('Selecione um arquivo de imagem.');return}
   if(file.size>5*1024*1024){setError('A imagem deve ter no máximo 5 MB.');return}
-  const label=key==='hero_image_url'?'Imagem principal':key==='banner_image_url'?'Banner promocional':key
+  const label=key==='header_image_url'?'Imagem do cabeçalho':key==='hero_image_url'?'Imagem principal':key==='banner_image_url'?'Banner promocional':key
   setBusy(label);setError('');setNotice('')
   try{
    const ext=(file.name.split('.').pop()||'webp').toLowerCase().replace(/[^a-z0-9]/g,'')||'webp'
@@ -39,14 +39,14 @@ export default function EpartsCatalogAppearancePanel({companyId}:{companyId:stri
    const {error:uploadError}=await supabase.storage.from('product-images').upload(path,file,{contentType:file.type,upsert:false,cacheControl:'31536000'})
    if(uploadError)throw uploadError
    const url=supabase.storage.from('product-images').getPublicUrl(path).data.publicUrl
-   const next:Settings=key==='hero_image_url'?{...settings,hero_image_url:url}:key==='banner_image_url'?{...settings,banner_image_url:url}:{...settings,category_images:{...settings.category_images,[key]:url}}
+   const next:Settings=key==='header_image_url'?{...settings,header_image_url:url}:key==='hero_image_url'?{...settings,hero_image_url:url}:key==='banner_image_url'?{...settings,banner_image_url:url}:{...settings,category_images:{...settings.category_images,[key]:url}}
    await persist(next);setSettings(next);setNotice(label+' salva e publicada no catálogo.')
   }catch(e){setError(e instanceof Error?e.message:'Não foi possível salvar a imagem.')}
   finally{setBusy('')}
  }
- async function remove(key:'hero_image_url'|'banner_image_url'|string){
+ async function remove(key:'header_image_url'|'hero_image_url'|'banner_image_url'|string){
   if(!supabase)return
-  const next:Settings=key==='hero_image_url'?{...settings,hero_image_url:null}:key==='banner_image_url'?{...settings,banner_image_url:null}:{...settings,category_images:Object.fromEntries(Object.entries(settings.category_images).filter(([k])=>k!==key))}
+  const next:Settings=key==='header_image_url'?{...settings,header_image_url:null}:key==='hero_image_url'?{...settings,hero_image_url:null}:key==='banner_image_url'?{...settings,banner_image_url:null}:{...settings,category_images:Object.fromEntries(Object.entries(settings.category_images).filter(([k])=>k!==key))}
   setBusy('Removendo imagem');setError('');setNotice('')
   try{await persist(next);setSettings(next);setNotice('Imagem removida do catálogo.')}
   catch(e){setError(e instanceof Error?e.message:'Não foi possível remover a imagem.')}
@@ -81,11 +81,12 @@ export default function EpartsCatalogAppearancePanel({companyId}:{companyId:stri
    @media(max-width:680px){.eparts-image-settings-grid{grid-template-columns:1fr}.eparts-image-setting{padding:11px}.eparts-image-setting-preview{width:96px;height:78px}}
   `}</style>
   <div className="company-panel-head"><div><b>Imagens do catálogo</b><small>Personalize o visual da loja sem precisar alterar o código</small></div><button type="button" className="company-secondary" onClick={()=>void load()} disabled={loading||!!busy}><RefreshCw size={15}/> Atualizar</button></div>
-  <p className="eparts-appearance-intro">Envie imagens para o destaque principal, banner promocional e categorias. As imagens são guardadas no armazenamento da Eparts e aparecem no catálogo público após salvar.</p>
+  <p className="eparts-appearance-intro">Envie uma imagem para o cabeçalho, destaque principal, banner promocional e categorias. As imagens são guardadas no armazenamento da Eparts e aparecem no catálogo público após salvar.</p>
   {error&&<div className="eparts-appearance-message">{error}</div>}
   {notice&&<div className="eparts-appearance-message success">{notice}</div>}
   {loading?<p className="company-empty">Carregando configurações...</p>:<>
    <div className="eparts-image-settings-grid">
+    {imageCard('Imagem do cabeçalho','header_image_url',settings.header_image_url,'Imagem horizontal exibida no topo do catálogo, no lugar da marca em texto.')}
     {imageCard('Imagem principal','hero_image_url',settings.hero_image_url,'Imagem de destaque da página inicial.')}
     {imageCard('Banner promocional','banner_image_url',settings.banner_image_url,'Arte horizontal para campanhas e ofertas.')}
     {CATEGORIES.map(name=>imageCard('Categoria: '+name,name,settings.category_images[name]||null,'Imagem opcional para identificar esta categoria.'))}

@@ -5,12 +5,12 @@ import {supabase} from '../lib/supabase'
 const COMPANY_ID='336c5941-6f23-418e-968e-730442650d98'
 type Product={product_id:string;name:string;description:string|null;sku:string|null;image_url:string|null;sale_price:number;brand_name:string|null;in_stock:boolean}
 type CartItem={product:Product;quantity:number}
-type CatalogSettings={hero_image_url:string|null;banner_image_url:string|null;category_images:Record<string,string>}
+type CatalogSettings={header_image_url:string|null;hero_image_url:string|null;banner_image_url:string|null;category_images:Record<string,string>}
 const money=(v:number)=>Number(v||0).toLocaleString('pt-BR',{style:'currency',currency:'BRL'})
 
 export default function EpartsPublicCatalog(){
  const [products,setProducts]=useState<Product[]>([])
- const [catalogSettings,setCatalogSettings]=useState<CatalogSettings>({hero_image_url:null,banner_image_url:null,category_images:{}})
+ const [catalogSettings,setCatalogSettings]=useState<CatalogSettings>({header_image_url:null,hero_image_url:null,banner_image_url:null,category_images:{}})
  const [cart,setCart]=useState<CartItem[]>([])
  const [search,setSearch]=useState('')
  const [category,setCategory]=useState('Todas')
@@ -26,10 +26,10 @@ export default function EpartsPublicCatalog(){
  async function load(){
   if(!supabase){setError('Catálogo indisponível no momento.');setLoading(false);return}
   setLoading(true);setError('')
-  const [{data,error},{data:settingsData}]=await Promise.all([supabase.rpc('eparts_public_catalog',{p_company_id:COMPANY_ID}),supabase.from('eparts_catalog_settings').select('hero_image_url,banner_image_url,category_images').eq('company_id',COMPANY_ID).maybeSingle()])
+  const [{data,error},{data:settingsData}]=await Promise.all([supabase.rpc('eparts_public_catalog',{p_company_id:COMPANY_ID}),supabase.from('eparts_catalog_settings').select('header_image_url,hero_image_url,banner_image_url,category_images').eq('company_id',COMPANY_ID).maybeSingle()])
   if(error)setError('Não foi possível carregar os produtos. Tente novamente.')
   else setProducts((data||[]) as Product[])
-  if(settingsData)setCatalogSettings({hero_image_url:settingsData.hero_image_url||null,banner_image_url:settingsData.banner_image_url||null,category_images:(settingsData.category_images||{}) as Record<string,string>})
+  if(settingsData)setCatalogSettings({header_image_url:settingsData.header_image_url||null,hero_image_url:settingsData.hero_image_url||null,banner_image_url:settingsData.banner_image_url||null,category_images:(settingsData.category_images||{}) as Record<string,string>})
   setLoading(false)
  }
  useEffect(()=>{void load()},[])
@@ -68,6 +68,7 @@ export default function EpartsPublicCatalog(){
    .ep-store-category.has-image span{font-size:11px;font-weight:750}
    .ep-store-header{position:sticky;top:0;z-index:5;background:rgba(8,9,11,.9);backdrop-filter:blur(18px);border-bottom:1px solid #282126}
    .ep-store-head-inner{width:min(1240px,100%);min-height:76px;margin:auto;padding:12px 24px;display:flex;align-items:center;justify-content:space-between;gap:18px}
+   .ep-store-header-image{display:block;width:min(100%,260px);height:54px;object-fit:contain;object-position:center}
    .ep-store-brand{display:flex;align-items:center;gap:12px;min-width:0}
    .ep-store-mark{width:44px;height:44px;display:grid;place-items:center;border-radius:13px;background:linear-gradient(145deg,#ff3449,#a60019);box-shadow:0 8px 24px #ed142c35;color:white}
    .ep-store-brand strong{display:block;font-size:21px;letter-spacing:2px;font-weight:950}
@@ -353,7 +354,7 @@ export default function EpartsPublicCatalog(){
     .ep-store-header{position:relative;top:auto;padding-top:0;z-index:5}
     .ep-store-head-inner{display:flex;justify-content:space-between;gap:8px;padding:9px 12px}
     .ep-store-mobile-menu-button,.ep-store-mobile-search-button{display:grid;place-items:center;flex:0 0 38px;width:38px;height:38px;border:1px solid #343944;border-radius:12px;background:#15171d;color:#fff}
-    .ep-store-brand{flex:1;justify-content:center;gap:7px}
+    .ep-store-brand{flex:1;justify-content:center;gap:7px;min-width:0}.ep-store-header-image{width:min(100%,190px);height:42px;object-fit:contain}
     .ep-store-mark{width:36px;height:36px}
     .ep-store-brand strong{font-size:16px;letter-spacing:1.5px}
     .ep-store-brand small{font-size:7px;letter-spacing:1px}
@@ -388,7 +389,7 @@ export default function EpartsPublicCatalog(){
    </style>
   <header className="ep-store-header"><div className="ep-store-head-inner">
    <button className="ep-store-mobile-menu-button" onClick={()=>setMobileMenu(v=>!v)} aria-label={mobileMenu?'Fechar menu':'Abrir menu'}>{mobileMenu?<X size={23}/>:<Menu size={23}/>}</button>
-   <div className="ep-store-brand"><span className="ep-store-mark"><ShoppingBag size={25}/></span><div><strong>EPARTS</strong><small>ACESSÓRIOS PARA CELULARES</small></div></div>
+   <div className="ep-store-brand">{catalogSettings.header_image_url?<img className="ep-store-header-image" src={catalogSettings.header_image_url} alt="EPARTS"/>:<><span className="ep-store-mark"><ShoppingBag size={25}/></span><div><strong>EPARTS</strong><small>ACESSÓRIOS PARA CELULARES</small></div></>}</div>
    <div className="ep-store-searchbar ep-store-searchbar-header"><Search size={19} color="#aaa"/><input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Buscar produtos, marcas ou modelos..."/><button onClick={()=>void load()} title="Atualizar catálogo"><RefreshCw size={17}/></button></div>
    <button className="ep-store-mobile-search-button" onClick={()=>setMobileSearch(v=>!v)} aria-label="Buscar"><Search size={22}/></button>
    <button className="ep-store-cart" onClick={()=>setCheckout(true)}><ShoppingBag size={17}/> <span className="ep-store-cart-label">Carrinho</span> <span>({quantity})</span><b>{money(total)}</b></button>
