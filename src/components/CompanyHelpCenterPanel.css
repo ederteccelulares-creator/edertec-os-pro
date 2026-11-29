@@ -9,3 +9,128 @@
 .company-help-footer{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:17px 19px;border:1px solid #49343a;border-radius:14px;background:linear-gradient(110deg,#21171b,#171519)}.company-help-footer>div{display:flex;align-items:center;gap:11px;color:#ff737d}.company-help-footer span{display:flex;flex-direction:column;gap:3px}.company-help-footer b{font-size:13px;color:#fff}.company-help-footer small{font-size:11px;color:#b8afb2}.company-help-footer button{display:flex;align-items:center;gap:7px;padding:10px 13px;border:1px solid #a72b38;border-radius:9px;background:#a91b2a;color:#fff;font-weight:700;font-size:12px;white-space:nowrap}
 @media(max-width:850px){.company-help-layout{grid-template-columns:1fr}.company-help-categories{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));}.company-help-categories>b{grid-column:1/-1}.company-help-categories button{font-size:11px}}
 @media(max-width:520px){.company-help-hero{align-items:flex-start;padding:16px}.company-help-hero-icon{width:46px;height:46px}.company-help-hero p{font-size:12px}.company-help-categories{grid-template-columns:1fr 1fr;padding:8px}.company-help-categories button{padding:8px 6px;gap:6px;font-size:10px}.company-help-content{padding:12px}.company-help-guide-body{padding:0 13px 14px}.company-help-footer{align-items:flex-start;flex-direction:column}.company-help-footer button{width:100%;justify-content:center}}
+
+
+/* Ajustes de leitura e rolagem para telas pequenas */
+.company-help,
+.company-help * {
+  box-sizing: border-box;
+}
+.company-help-hero {
+  min-width: 0;
+  min-height: 0;
+  height: auto;
+  overflow: visible;
+}
+.company-help-hero > div:last-child {
+  min-width: 0;
+  flex: 1 1 auto;
+}
+.company-help-hero h2 {
+  line-height: 1.18;
+  overflow-wrap: anywhere;
+}
+.company-help-hero p {
+  line-height: 1.5;
+  overflow-wrap: break-word;
+}
+.company-help-search {
+  width: 100%;
+  min-width: 0;
+  min-height: 54px;
+  height: auto;
+}
+.company-help-search input {
+  min-width: 0;
+  min-height: 48px;
+}
+.company-help-layout,
+.company-help-categories,
+.company-help-content {
+  min-width: 0;
+}
+@media (max-width: 760px) {
+  .company-help {
+    padding-bottom: calc(118px + env(safe-area-inset-bottom, 0px));
+    gap: 14px;
+  }
+  .company-help-hero {
+    align-items: flex-start;
+    gap: 12px;
+    padding: 16px 14px;
+    border-radius: 16px;
+  }
+  .company-help-hero-icon {
+    width: 44px;
+    height: 44px;
+    border-radius: 12px;
+  }
+  .company-help-hero-icon svg {
+    width: 24px;
+    height: 24px;
+  }
+  .company-help-hero span {
+    display: block;
+    font-size: 9px;
+    line-height: 1.35;
+    letter-spacing: 1.2px;
+  }
+  .company-help-hero h2 {
+    margin: 5px 0 6px;
+    font-size: clamp(18px, 5vw, 22px);
+    line-height: 1.16;
+  }
+  .company-help-hero p {
+    margin: 0;
+    font-size: 12px;
+    line-height: 1.45;
+  }
+  .company-help-search {
+    padding: 5px 11px;
+    gap: 8px;
+    border-radius: 12px;
+  }
+  .company-help-search input {
+    font-size: 14px;
+    line-height: 1.35;
+  }
+  .company-help-categories {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 4px;
+  }
+  .company-help-categories button {
+    min-width: 0;
+    min-height: 44px;
+    line-height: 1.25;
+    overflow-wrap: anywhere;
+  }
+  .company-help-categories button span {
+    min-width: 0;
+  }
+  .company-help-section-heading {
+    min-width: 0;
+    flex-wrap: wrap;
+  }
+  .company-help-section-heading > div {
+    min-width: 0;
+  }
+  .company-help-section-heading h3 {
+    font-size: 18px;
+    line-height: 1.25;
+  }
+  .company-help-guide-trigger {
+    min-width: 0;
+    gap: 9px;
+    padding: 12px 10px;
+  }
+  .company-help-guide-title {
+    min-width: 0;
+  }
+  .company-help-guide-title b,
+  .company-help-guide-title small {
+    overflow-wrap: anywhere;
+  }
+  .company-help-footer {
+    margin-bottom: 4px;
+  }
+}
