@@ -111,6 +111,23 @@ export default function CompanyWorkspace({company,role,email,onSignOut}:Props) {
   },[company.id,branchId])
 
   useEffect(()=>{void load()},[load])
+  // Ao retornar ao navegador/app, atualiza os dados mantendo a aba ativa.
+  useEffect(()=>{
+    let lastRefresh=0
+    const refreshOnReturn=()=>{
+      if(document.visibilityState!=='visible')return
+      const now=Date.now()
+      if(now-lastRefresh<1500)return
+      lastRefresh=now
+      void load()
+    }
+    document.addEventListener('visibilitychange',refreshOnReturn)
+    window.addEventListener('focus',refreshOnReturn)
+    return ()=>{
+      document.removeEventListener('visibilitychange',refreshOnReturn)
+      window.removeEventListener('focus',refreshOnReturn)
+    }
+  },[load])
 
   useEffect(()=>{
     const updateClock=()=>setBrasiliaNow(new Date())
