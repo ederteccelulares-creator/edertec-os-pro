@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react'
-import type { Session } from '@supabase/supabase-js'
+import type { Session } from '@supplierSupabase/supplierSupabase-js'
 import { LogOut, RefreshCw, Store, UserRound, LockKeyhole, Eye, EyeOff, ChartNoAxesColumn, Package, Tag, Coins, LogIn } from 'lucide-react'
-import { supabase } from '../lib/supabase'
+import { supplierSupabase } from '../lib/eparts-supplier-auth'
 
 type Supplier = { id:string; company_id:string; name:string; email:string|null; user_id:string|null }
 type Brand = { id:string; name:string }
@@ -36,43 +36,43 @@ export default function EpartsSupplierPortal(){
   const [to,setTo]=useState('')
 
   async function loadSupplier(userId:string){
-    if(!supabase) return
+    if(!supplierSupabase) return
     setLoading(true);setError('')
     try{
-      const {data:profile,error:profileError}=await supabase.from('eparts_suppliers').select('id,company_id,name,email,user_id').eq('user_id',userId).maybeSingle()
+      const {data:profile,error:profileError}=await supplierSupabase.from('eparts_suppliers').select('id,company_id,name,email,user_id').eq('user_id',userId).maybeSingle()
       if(profileError) throw profileError
       if(!profile){setSupplier(null);setProducts([]);setBrands([]);setItems([]);setSales([]);setPayouts([]);setError('Este usuário ainda não está vinculado a um cadastro de fornecedor da EPARTS. Peça ao administrador para vincular seu acesso.');return}
       setSupplier(profile as Supplier)
-      const {data:brandLinks,error:brandError}=await supabase.from('eparts_supplier_brands').select('brand_id').eq('company_id',profile.company_id).eq('supplier_id',profile.id)
+      const {data:brandLinks,error:brandError}=await supplierSupabase.from('eparts_supplier_brands').select('brand_id').eq('company_id',profile.company_id).eq('supplier_id',profile.id)
       if(brandError)throw brandError
       const brandIds=(brandLinks||[]).map(row=>row.brand_id as string)
-      let productQuery=supabase.from('eparts_products').select('id,brand_id,name,sku,stock_quantity,sale_price,image_url').eq('company_id',profile.company_id)
+      let productQuery=supplierSupabase.from('eparts_products').select('id,brand_id,name,sku,stock_quantity,sale_price,image_url').eq('company_id',profile.company_id)
       productQuery=brandIds.length?productQuery.or('supplier_id.eq.'+profile.id+',brand_id.in.('+brandIds.join(',')+')'):productQuery.eq('supplier_id',profile.id)
       const [p,po,requests]=await Promise.all([
         productQuery.order('name'),
-        supabase.from('eparts_supplier_payouts').select('id,amount,payment_method,paid_at,reference,notes').eq('company_id',profile.company_id).eq('supplier_id',profile.id).order('paid_at',{ascending:false}),
-        supabase.from('eparts_supplier_payment_requests').select('id,amount,notes,status,requested_at,admin_notes').eq('company_id',profile.company_id).eq('supplier_id',profile.id).order('requested_at',{ascending:false})
+        supplierSupabase.from('eparts_supplier_payouts').select('id,amount,payment_method,paid_at,reference,notes').eq('company_id',profile.company_id).eq('supplier_id',profile.id).order('paid_at',{ascending:false}),
+        supplierSupabase.from('eparts_supplier_payment_requests').select('id,amount,notes,status,requested_at,admin_notes').eq('company_id',profile.company_id).eq('supplier_id',profile.id).order('requested_at',{ascending:false})
       ])
       if(p.error) throw p.error;if(po.error) throw po.error;if(requests.error)throw requests.error
-      const {data:brandRows,error:brandsError}=brandIds.length?await supabase.from('eparts_brands').select('id,name').eq('company_id',profile.company_id).in('id',brandIds).order('name'):{data:[],error:null}
+      const {data:brandRows,error:brandsError}=brandIds.length?await supplierSupabase.from('eparts_brands').select('id,name').eq('company_id',profile.company_id).in('id',brandIds).order('name'):{data:[],error:null}
       if(brandsError)throw brandsError
       const productIds=(p.data||[]).map(row=>row.id as string)
       let itemRows:SaleItem[]=[]
       if(productIds.length){
-        let itemQuery=supabase.from('eparts_sale_items').select('id,sale_id,product_id,product_name,sku,quantity,unit_price,line_total,eparts_commission_amount,supplier_amount,created_at').eq('company_id',profile.company_id)
+        let itemQuery=supplierSupabase.from('eparts_sale_items').select('id,sale_id,product_id,product_name,sku,quantity,unit_price,line_total,eparts_commission_amount,supplier_amount,created_at').eq('company_id',profile.company_id)
         itemQuery=brandIds.length?itemQuery.or('supplier_id.eq.'+profile.id+',product_id.in.('+productIds.join(',')+')'):itemQuery.eq('supplier_id',profile.id)
         const {data,error}=await itemQuery.order('created_at',{ascending:false})
         if(error)throw error
         itemRows=(data||[]) as SaleItem[]
       } else {
-        const {data,error}=await supabase.from('eparts_sale_items').select('id,sale_id,product_id,product_name,sku,quantity,unit_price,line_total,eparts_commission_amount,supplier_amount,created_at').eq('company_id',profile.company_id).eq('supplier_id',profile.id).order('created_at',{ascending:false})
+        const {data,error}=await supplierSupabase.from('eparts_sale_items').select('id,sale_id,product_id,product_name,sku,quantity,unit_price,line_total,eparts_commission_amount,supplier_amount,created_at').eq('company_id',profile.company_id).eq('supplier_id',profile.id).order('created_at',{ascending:false})
         if(error)throw error
         itemRows=(data||[]) as SaleItem[]
       }
       const saleIds=[...new Set(itemRows.map(row=>row.sale_id))]
       let saleRows:Sale[]=[]
       if(saleIds.length){
-        const {data,error}=await supabase.from('eparts_sales').select('id,order_number,status,payment_status,created_at').eq('company_id',profile.company_id).in('id',saleIds)
+        const {data,error}=await supplierSupabase.from('eparts_sales').select('id,order_number,status,payment_status,created_at').eq('company_id',profile.company_id).in('id',saleIds)
         if(error) throw error
         saleRows=(data||[]) as Sale[]
       }
@@ -82,22 +82,22 @@ export default function EpartsSupplierPortal(){
   }
 
   useEffect(()=>{
-    if(!supabase){setLoading(false);setError('Conexão com o banco não configurada.');return}
+    if(!supplierSupabase){setLoading(false);setError('Conexão com o banco não configurada.');return}
     let alive=true
-    supabase.auth.getSession().then(({data})=>{if(!alive)return;setSession(data.session);if(data.session)void loadSupplier(data.session.user.id);else setLoading(false)})
-    const {data:{subscription}}=supabase.auth.onAuthStateChange((_event,next)=>{if(!alive)return;setSession(next);setSupplier(null);if(next)window.setTimeout(()=>{if(alive)void loadSupplier(next.user.id)},0);else{setProducts([]);setItems([]);setSales([]);setPayouts([]);setLoading(false)}})
+    supplierSupabase.auth.getSession().then(({data})=>{if(!alive)return;setSession(data.session);if(data.session)void loadSupplier(data.session.user.id);else setLoading(false)})
+    const {data:{subscription}}=supplierSupabase.auth.onAuthStateChange((_event,next)=>{if(!alive)return;setSession(next);setSupplier(null);if(next)window.setTimeout(()=>{if(alive)void loadSupplier(next.user.id)},0);else{setProducts([]);setItems([]);setSales([]);setPayouts([]);setLoading(false)}})
     return()=>{alive=false;subscription.unsubscribe()}
   },[])
 
-  async function login(e:FormEvent){e.preventDefault();if(!supabase)return;setBusy(true);setError('');try{const {data,error}=await supabase.auth.signInWithPassword({email:username.trim().toLowerCase()+'@eparts-login.invalid',password});if(error)throw error;setSession(data.session);if(data.user)await loadSupplier(data.user.id)}catch(e){setError(e instanceof Error?e.message:'Não foi possível entrar.')}finally{setBusy(false)}}
-  async function logout(){await supabase?.auth.signOut();setSession(null);setSupplier(null)}
+  async function login(e:FormEvent){e.preventDefault();if(!supplierSupabase)return;setBusy(true);setError('');try{const {data,error}=await supplierSupabase.auth.signInWithPassword({email:username.trim().toLowerCase()+'@eparts-login.invalid',password});if(error)throw error;setSession(data.session);if(data.user)await loadSupplier(data.user.id)}catch(e){setError(e instanceof Error?e.message:'Não foi possível entrar.')}finally{setBusy(false)}}
+  async function logout(){await supplierSupabase?.auth.signOut();setSession(null);setSupplier(null)}
   async function requestPayment(event:FormEvent){
-    event.preventDefault();if(!supabase)return
+    event.preventDefault();if(!supplierSupabase)return
     const amount=Number(requestAmount)
     if(!Number.isFinite(amount)||amount<=0){setError('Informe um valor válido para solicitar.');return}
     setBusy(true);setError('');setNotice('')
     try{
-      const {error}=await supabase.rpc('eparts_request_supplier_payment',{p_amount:amount,p_notes:requestNotes.trim()||null})
+      const {error}=await supplierSupabase.rpc('eparts_request_supplier_payment',{p_amount:amount,p_notes:requestNotes.trim()||null})
       if(error)throw error
       setRequestAmount('');setRequestNotes('');setNotice('Solicitação de pagamento enviada ao administrador EPARTS.')
       if(session)await loadSupplier(session.user.id)
