@@ -57,6 +57,7 @@ export default function CompanyWorkspace({company,role,email,onSignOut}:Props) {
     if(window.innerWidth<=760) window.scrollTo({top:0,left:0,behavior:'auto'})
   },[tab])
   const [menuOpen,setMenuOpen] = useState(false)
+  const [financeAccessNotice,setFinanceAccessNotice] = useState(false)
   const [companyInfo,setCompanyInfo] = useState(company)
   const [companySaving,setCompanySaving] = useState(false)
   const [logoFile,setLogoFile] = useState<File|null>(null)
@@ -377,7 +378,9 @@ export default function CompanyWorkspace({company,role,email,onSignOut}:Props) {
   const isFinance = role==='finance'
   const canManage = role==='owner'||role==='admin'||role==='manager'
   const canAdmin = role==='owner'||role==='admin'
+  const financialTabs: WorkspaceTab[] = ['entries','expenseReport','accounts','creditCards','cardInvoices','branches'];
   const navigate = (next: typeof tab) => {
+    if(financialTabs.includes(next)&&role!=='finance'){setFinanceAccessNotice(true);setMenuOpen(false);return}
     if(isFinance&&!financeOnlyTabs.includes(next))return
     if(next==='plans'&&!canAdmin)return
     const managementTabs = ['pos','posHistory','posReports','customerPortal','inventory','suppliers','purchases','cash','entries','accounts']
@@ -386,13 +389,7 @@ export default function CompanyWorkspace({company,role,email,onSignOut}:Props) {
     if (next==='backup' && !canAdmin) return
     setTab(next); setMenuOpen(false); setShowOrder(false); setShowCustomer(false)
   }
-  const navigateFinance = (next:'entries'|'accounts'|'branches') => {
-    if(role!=='finance') return
-    setTab(next)
-    setMenuOpen(false)
-    setShowOrder(false)
-    setShowCustomer(false)
-  }
+  const navigateFinance = (next:'entries'|'accounts'|'branches') => navigate(next)
 
   const submitFinanceBranch = async (event:FormEvent) => {
     event.preventDefault()
@@ -411,6 +408,7 @@ export default function CompanyWorkspace({company,role,email,onSignOut}:Props) {
   }
 
   return <div className={isFinance?"company-app company-finance-app":"company-app"}>
+    {financeAccessNotice&&<div className="company-modal-overlay" role="presentation" onMouseDown={e=>{if(e.target===e.currentTarget)setFinanceAccessNotice(false)}}><section className="company-modal" role="dialog" aria-modal="true" aria-labelledby="finance-access-title"><div className="company-panel-head"><div><b id="finance-access-title">Acesso exclusivo ao Financeiro</b><small>Gestão financeira da empresa</small></div><ShieldCheck size={24}/></div><p>Para acessar e gerenciar todas as abas do Financeiro, é necessário criar um usuário próprio com o perfil <strong>Financeiro</strong> e entrar no sistema com esse usuário.</p><p>O responsável Financeiro poderá administrar contas bancárias, ajustar saldos, lançamentos, despesas, cartões, faturas e filiais. Cada operação ficará vinculada ao usuário que a realizou.</p><div className="company-form-actions"><button className="company-primary" onClick={()=>setFinanceAccessNotice(false)}>Entendi</button></div></section></div>}
     <button className={menuOpen?'company-drawer-scrim visible':'company-drawer-scrim'} onClick={()=>setMenuOpen(false)} aria-label="Fechar menu"/>
     <aside className={menuOpen?'company-sidebar drawer-open':'company-sidebar'}>
       <div className="company-logo"><span><Smartphone/></span><div><b>EDERTEC <i>OS PRO</i></b><small>GESTÃO DE ASSISTÊNCIAS</small></div><button className="company-drawer-close" onClick={()=>setMenuOpen(false)} aria-label="Fechar menu"><X/></button></div>
