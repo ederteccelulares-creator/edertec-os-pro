@@ -348,7 +348,9 @@ export default function EpartsPublicCatalog(){
    }
    .ep-store-mobile-menu-button,.ep-store-mobile-search-button,.ep-store-mobile-bottom,.ep-store-mobile-search-overlay{display:none}
    @media(max-width:640px){
-    .ep-store-header{padding-top:env(safe-area-inset-top,0px)}
+    /* The page shell already applies the iOS safe-area inset. Do not apply it twice.
+       Keep the header in normal flow so it cannot cover the hero title. */
+    .ep-store-header{position:relative;top:auto;padding-top:0;z-index:5}
     .ep-store-head-inner{display:flex;justify-content:space-between;gap:8px;padding:9px 12px}
     .ep-store-mobile-menu-button,.ep-store-mobile-search-button{display:grid;place-items:center;flex:0 0 38px;width:38px;height:38px;border:1px solid #343944;border-radius:12px;background:#15171d;color:#fff}
     .ep-store-brand{flex:1;justify-content:center;gap:7px}
