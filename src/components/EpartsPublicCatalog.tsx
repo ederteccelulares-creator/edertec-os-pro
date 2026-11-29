@@ -227,6 +227,60 @@ export default function EpartsPublicCatalog(){
    .ep-store-drawer-panel{background:#14171e!important;border-left:1px solid #4b515e!important}
    .ep-store-form input,.ep-store-form textarea{background:#0b0d12!important;border:1px solid #4b515e!important;color:#fff!important}
    .ep-store-form input::placeholder,.ep-store-form textarea::placeholder{color:#9299a7!important}
+
+  /* Mobile layout: prevent hero artwork overlap and keep storefront sections aligned */
+   @media(max-width:640px){
+    .ep-store-head-inner{width:100%;min-height:66px;padding:10px 14px;gap:9px}
+    .ep-store-brand{gap:8px;min-width:0}
+    .ep-store-mark{width:38px;height:38px;border-radius:11px}
+    .ep-store-brand strong{font-size:17px;letter-spacing:1.5px}
+    .ep-store-brand small{font-size:8px;letter-spacing:1.3px}
+    .ep-store-cart{padding:10px 11px;gap:6px;font-size:12px;white-space:nowrap}
+    .ep-store-nav{width:100%;padding:0 14px 10px;overflow-x:auto;overscroll-behavior-x:contain}
+    .ep-store-nav-all{flex:0 0 auto}
+    .ep-store-nav-links{flex:0 0 auto;gap:5px}
+    .ep-store-nav-links button{flex:0 0 auto}
+    .ep-store-hero{width:100%;padding:14px 14px 8px}
+    .ep-store-hero-box{width:100%;padding:24px 19px 18px;display:flex;flex-direction:column;align-items:stretch;gap:0;min-height:0;overflow:hidden}
+    .ep-store-kicker{font-size:9px;letter-spacing:2px;line-height:1.5}
+    .ep-store-hero h1{font-size:clamp(33px,9vw,39px);max-width:100%;line-height:1.02;letter-spacing:-1.5px;margin:12px 0}
+    .ep-store-hero p{font-size:14px;line-height:1.55;max-width:100%}
+    .ep-store-hero-cta{width:100%;max-width:100%;justify-content:center;margin-top:16px;padding:13px 12px;font-size:14px}
+    .ep-store-hero-visual{width:100%;min-height:142px;height:142px;margin:14px 0 8px;overflow:hidden}
+    .ep-store-hero-glow{width:136px;height:136px;max-width:100%;box-shadow:0 0 28px #ed142c45}
+    .ep-store-hero-glow svg{width:64px;height:64px}
+    .ep-store-hero-product{width:30%;height:116px;padding:6px;gap:5px}
+    .ep-store-hero-product img{height:78px}
+    .ep-store-hero-product-2{width:34%;height:132px}
+    .ep-store-hero-product-2 img{height:90px}
+    .ep-store-hero-product span{font-size:8px}
+    .ep-store-hero-trust{width:100%;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:8px 0 0}
+    .ep-store-hero-trust div{min-width:0;min-height:58px;padding:7px 4px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:5px;font-size:9px;line-height:1.2}
+    .ep-store-hero-trust svg{width:17px;height:17px}
+    .ep-store-benefits{width:100%;padding:12px 14px 16px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+    .ep-store-benefit{min-width:0;min-height:66px;padding:10px;border:1px solid #373b46;border-radius:12px;background:linear-gradient(145deg,#171a21,#101217);display:flex;align-items:center;gap:9px;font-size:11px;line-height:1.35}
+    .ep-store-benefit svg{width:23px;height:23px;flex:0 0 23px}
+    .ep-store-benefit span{min-width:0;overflow-wrap:anywhere}
+    .ep-store-benefit b{font-size:11px;line-height:1.3;margin-bottom:2px}
+    .ep-store-section{width:100%;padding:12px 14px 54px}
+    .ep-store-categories{display:flex;flex-wrap:nowrap;gap:8px;overflow-x:auto;overflow-y:hidden;padding:4px 1px 13px;scroll-snap-type:x proximity;scrollbar-width:thin}
+    .ep-store-category{flex:0 0 104px;width:104px;min-width:104px;min-height:74px;padding:9px 6px;font-size:11px;scroll-snap-align:start}
+    .ep-store-section-head{align-items:center;gap:8px;margin:8px 0 15px}
+    .ep-store-section-head h2{font-size:22px}
+    .ep-store-section-head small{font-size:9px}
+    .ep-store-count{font-size:10px;white-space:nowrap}
+    .ep-store-products{width:100%;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+    .ep-store-product{min-width:0}
+    .ep-store-product-image{height:138px;padding:9px}
+    .ep-store-product-body{padding:11px}
+    .ep-store-product h3{font-size:13px;line-height:1.3;min-height:34px;margin:7px 0}
+    .ep-store-product-desc{font-size:10px;line-height:1.4;min-height:29px;margin-bottom:9px}
+    .ep-store-product-price{font-size:18px}
+    .ep-store-add{min-height:40px;font-size:11px;padding:8px 5px}
+    .ep-store-local{width:calc(100% - 28px);margin:0 auto 20px;padding:11px 12px;border-radius:14px;font-size:11px;line-height:1.4;gap:8px}
+    .ep-store-local svg{width:19px;height:19px}
+    .ep-store-footer{padding:18px 14px}
+   }
       `}
    </style>
   <header className="ep-store-header"><div className="ep-store-head-inner">
