@@ -20,6 +20,7 @@ export default function EpartsPublicCatalog(){
  const [checkout,setCheckout]=useState(false)
  const [mobileMenu,setMobileMenu]=useState(false)
  const [mobileSearch,setMobileSearch]=useState(false)
+ const [showMobileNav,setShowMobileNav]=useState(false)
  const [busy,setBusy]=useState(false)
  const [customer,setCustomer]=useState({name:'',phone:'',email:'',address:'',notes:''})
  const [order,setOrder]=useState<string|null>(null)
@@ -33,6 +34,7 @@ export default function EpartsPublicCatalog(){
   setLoading(false)
  }
  useEffect(()=>{void load()},[])
+ useEffect(()=>{const onScroll=()=>setShowMobileNav(window.scrollY>180);onScroll();window.addEventListener('scroll',onScroll,{passive:true});return()=>window.removeEventListener('scroll',onScroll)},[])
  const categories=[{name:'Todas',icon:Smartphone,terms:[]},{name:'Capas',icon:Smartphone,terms:['capa','case','cover']},{name:'Películas',icon:Film,terms:['pelicula','película','vidro','protetor']},{name:'Carregadores',icon:Plug,terms:['carregador','fonte','adaptador']},{name:'Cabos',icon:Cable,terms:['cabo','usb','lightning','type-c','tipo c']},{name:'Fones',icon:Headphones,terms:['fone','headphone','earbud']},{name:'Caixas de som',icon:Speaker,terms:['caixa de som','speaker']},{name:'Suportes',icon:Package,terms:['suporte','apoio','holder']},{name:'Outros',icon:Package,terms:[]}] as const
  const normalized=(value:string)=>value.normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').toLocaleLowerCase('pt-BR')
  const visible=useMemo(()=>products.filter(p=>{
@@ -381,6 +383,11 @@ export default function EpartsPublicCatalog(){
     .ep-store-product-price{font-size:18px}
     .ep-store-add{margin-top:2px}
     .ep-store-local{margin-bottom:20px}
+    .ep-store-section{padding-bottom:calc(30px + env(safe-area-inset-bottom,0px))}
+    .ep-store-drawer{position:fixed;inset:0;z-index:60}
+    .ep-store-drawer-panel{width:100%;height:100dvh;min-height:100%;padding:calc(env(safe-area-inset-top,0px) + 18px) 18px calc(env(safe-area-inset-bottom,0px) + 24px);border:0;overflow-y:auto;overscroll-behavior:contain}
+    .ep-store-back{min-height:44px;color:#fff;font-size:14px}
+    .ep-store-drawer h2{margin:18px 0 22px;font-size:28px}
    }
       `}
    </style>
@@ -432,12 +439,12 @@ export default function EpartsPublicCatalog(){
   </section>
   <div className="ep-store-local"><MapPin size={24}/> Consulte as regiões atendidas e as opções de entrega <Truck size={25}/></div>
   <footer className="ep-store-footer">EPARTS · ACESSÓRIOS PARA CELULARES</footer>
-  <nav className="ep-store-mobile-bottom" aria-label="Navegação do catálogo">
+  {!checkout&&showMobileNav&&!mobileSearch&&!mobileMenu&&<nav className="ep-store-mobile-bottom" aria-label="Navegação do catálogo">
    <button className="active" onClick={()=>window.scrollTo({top:0,behavior:'smooth'})}><Home size={21}/><span>Início</span></button>
    <button onClick={()=>document.getElementById('eparts-products')?.scrollIntoView({behavior:'smooth'})}><Grid2X2 size={21}/><span>Categorias</span></button>
    <button onClick={()=>setMobileSearch(true)}><Search size={21}/><span>Buscar</span></button>
    <button onClick={()=>setCheckout(true)}><ShoppingBag size={21}/><span>Carrinho ({quantity})</span></button>
-  </nav>
+  </nav>}
 
   {checkout&&<div className="ep-store-drawer" role="dialog" aria-modal="true" aria-label="Seu pedido"><section className="ep-store-drawer-panel">
    <button className="ep-store-back" onClick={()=>setCheckout(false)}><ArrowLeft size={18}/> Voltar ao catálogo</button><h2>Seu pedido</h2>
