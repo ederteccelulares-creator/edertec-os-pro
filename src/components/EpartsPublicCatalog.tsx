@@ -56,7 +56,7 @@ export default function EpartsPublicCatalog(){
  }
  return <main className="ep-public">
   <style>{`
-   .ep-public{min-height:100vh;background:#08090b;color:#f7f4f2;font-family:Inter,system-ui,sans-serif;overflow-x:hidden}
+   .ep-public{min-height:100vh;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);background:#08090b;color:#f7f4f2;font-family:Inter,system-ui,sans-serif;overflow-x:hidden}
    .ep-public *{box-sizing:border-box}
    .ep-store-custom-hero-image{width:100%;height:100%;max-height:340px;object-fit:contain;border-radius:16px;filter:drop-shadow(0 12px 24px #0009)}
    .ep-store-custom-banner{width:min(1240px,calc(100% - 48px));margin:4px auto 22px;border:1px solid #572b36;border-radius:18px;overflow:hidden;background:#111}
