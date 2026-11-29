@@ -35,19 +35,33 @@ Deno.serve(async (req: Request) => {
       num: "10",
       api_key: apiKey,
     });
-    const response = await fetch("https://serpapi.com/search.json?" + params.toString());
-    const data = await response.json().catch(() => ({}));
-    if (!response.ok || data.error) {
+    const imageParams = new URLSearchParams({
+      engine: "google_images",
+      q: query,
+      google_domain: "google.com.br",
+      gl: "br",
+      hl: "pt-br",
+      api_key: apiKey,
+    });
+    const [searchResponse, imageResponse] = await Promise.all([
+      fetch("https://serpapi.com/search.json?" + params.toString()),
+      fetch("https://serpapi.com/search.json?" + imageParams.toString()),
+    ]);
+    const [data, imageData] = await Promise.all([
+      searchResponse.json().catch(() => ({})),
+      imageResponse.json().catch(() => ({})),
+    ]);
+    if (!searchResponse.ok || data.error) {
       return Response.json({ error: data.error || "A pesquisa externa não foi concluída." }, { status: 502, headers: corsHeaders });
     }
 
     const organic = Array.isArray(data.organic_results) ? data.organic_results : [];
-    const images = Array.isArray(data.inline_images) ? data.inline_images : [];
+    const images = Array.isArray(imageData.images_results) ? imageData.images_results : [];
     const imageByTitle = new Map<string, string>();
     for (const image of images) {
       const key = String(image.title || "").toLowerCase().trim();
       const url = image.original || image.thumbnail;
-      if (key && typeof url === "string" && /^https?:\/\//i.test(url)) imageByTitle.set(key, url);
+      if (key && typeof url === "string" && /^https?:\\/\\//i.test(url)) imageByTitle.set(key, url);
     }
 
     const results = organic.slice(0, 10).map((item: Record<string, unknown>) => {
