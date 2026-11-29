@@ -85,7 +85,8 @@ RESET ROLE;
 
 
 -- Finance users must not invoke legacy RPCs that mutate stock or touch OS workflow.
-DO $$
+SET ROLE authenticated;
+DO $
 BEGIN
   BEGIN
     PERFORM public.record_stock_movement(
@@ -119,3 +120,4 @@ BEGIN
   END;
 END;
 $$;
+RESET ROLE;
