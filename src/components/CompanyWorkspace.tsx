@@ -33,14 +33,15 @@ const money = (n:number) => Number(n||0).toLocaleString('pt-BR',{style:'currency
 
 export default function CompanyWorkspace({company,role,email,onSignOut}:Props) {
   const tabStorageKey = `edertec-os-pro-active-tab:${company.id}`
+  const financeOnlyTabs: WorkspaceTab[] = ['dashboard','entries','expenseReport','accounts','creditCards','cardInvoices'];
   const [tab,setTab] = useState<WorkspaceTab>(() => {
     try {
       const saved = window.localStorage.getItem(tabStorageKey)
-      const commonTabs: WorkspaceTab[] = ['dashboard','orders','customers','support']
+      const commonTabs: WorkspaceTab[] = role==='finance' ? financeOnlyTabs : ['dashboard','orders','customers','support']
       const managerTabs: WorkspaceTab[] = ['inventory','suppliers','purchases','receipts','partPurchases','cash','entries','expenseReport','accounts','creditCards','cardInvoices','pos','posHistory','posReports','customerPortal']
       const adminTabs: WorkspaceTab[] = ['backup','settings','team','plans']
       const allowedTabs = [...commonTabs, ...(['owner','admin','manager'].includes(role) ? managerTabs : []), ...(['owner','admin'].includes(role) ? adminTabs : [])]
-      return saved && allowedTabs.includes(saved as WorkspaceTab) ? saved as WorkspaceTab : 'dashboard'
+      return saved && (role==='finance' ? financeOnlyTabs : allowedTabs).includes(saved as WorkspaceTab) ? saved as WorkspaceTab : 'dashboard'
     } catch {
       return 'dashboard'
     }
@@ -115,7 +116,7 @@ export default function CompanyWorkspace({company,role,email,onSignOut}:Props) {
       setBranches(b); setCustomers(c); setOrders(o); setFinancialAccounts(a.data||[])
     } catch(e) { setError(e instanceof Error?e.message:'Erro ao carregar dados.') }
     finally { setLoading(false) }
-  },[company.id,branchId])
+  },[company.id,branchId,role])
 
   useEffect(()=>{void load()},[load])
 
@@ -128,7 +129,7 @@ export default function CompanyWorkspace({company,role,email,onSignOut}:Props) {
   const brasiliaTime=new Intl.DateTimeFormat('pt-BR',{timeZone:'America/Sao_Paulo',hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false}).format(brasiliaNow)
 
   const loadSubscriptionPlans = useCallback(async () => {
-    if(!supabase){setAvailablePlans([]);return}
+    if(!supabase||role==='finance'){setAvailablePlans([]);return}
     setPlansLoading(true)
     try {
       const {data,error}=await supabase.from('subscription_plans')
@@ -153,7 +154,7 @@ export default function CompanyWorkspace({company,role,email,onSignOut}:Props) {
       setPlanInfo(row?{subscription_status:row.subscription_status??null,trial_ends_at:row.trial_ends_at??null,ends_at:row.ends_at??null,plan_name:row.plan_name??null}:null)
     })
     return ()=>{alive=false}
-  },[company.id,loadSubscriptionPlans])
+  },[company.id,loadSubscriptionPlans,role])
 
   const planEndDate=planInfo?.subscription_status==='trial'?planInfo.trial_ends_at:planInfo?.ends_at
   const planEndLabel=planEndDate?new Date(planEndDate).toLocaleDateString('pt-BR'):'Não informado'
@@ -356,7 +357,7 @@ export default function CompanyWorkspace({company,role,email,onSignOut}:Props) {
   const activeOrders = orders.filter(o=>!['delivered','cancelled'].includes(o.status))
   const pendingOrders = orders.filter(o=>o.status==='waiting_approval')
   const orderRevenue = orders.reduce((sum,o)=>sum+Number(o.final_price||o.estimated_price||0),0)
-  const canManage = role==='owner'||role==='admin'||role==='manager'
+  const isFinance = role==='finance'\n  const canManage = role==='owner'||role==='admin'||role==='manager'
   const canAdmin = role==='owner'||role==='admin'
   const navigate = (next: typeof tab) => {
     if(next==='plans'&&!canAdmin)return
@@ -372,14 +373,14 @@ export default function CompanyWorkspace({company,role,email,onSignOut}:Props) {
     <aside className={menuOpen?'company-sidebar drawer-open':'company-sidebar'}>
       <div className="company-logo"><span><Smartphone/></span><div><b>EDERTEC <i>OS PRO</i></b><small>GESTÃO DE ASSISTÊNCIAS</small></div><button className="company-drawer-close" onClick={()=>setMenuOpen(false)} aria-label="Fechar menu"><X/></button></div>
       <div className="company-current">{companyInfo.name}</div>
-      <div className="company-branch-switch">
+      {!isFinance&&<div className="company-branch-switch">
         <label htmlFor="company-branch-select">FILIAL / MATRIZ</label>
         <select id="company-branch-select" value={branchId} onChange={e=>setBranchId(e.target.value)}>
           <option value="">Todas as filiais</option>
           {branches.map(b=><option key={b.id} value={b.id}>{b.name}</option>)}
         </select>
       </div>
-      <nav className="company-mobile-organized-nav">
+      <nav className="company-mobile-organized-nav">\n        {isFinance&&<div className="company-nav-section"><span className="company-nav-section-label">FINANCEIRO</span><button className={tab==='dashboard'?'active':''} onClick={()=>navigate('dashboard')}><LayoutDashboard size={18}/> Visão financeira</button><button className={tab==='entries'?'active':''} onClick={()=>navigate('entries')}><Receipt size={18}/> Contas a pagar/receber</button><button className={tab==='accounts'?'active':''} onClick={()=>navigate('accounts')}><Building2 size={18}/> Contas bancárias</button><button className={tab==='creditCards'?'active':''} onClick={()=>navigate('creditCards')}><CreditCard size={18}/> Cartões de crédito</button><button className={tab==='cardInvoices'?'active':''} onClick={()=>navigate('cardInvoices')}><Receipt size={18}/> Faturas e parcelas</button><button className={tab==='expenseReport'?'active':''} onClick={()=>navigate('expenseReport')}><Wallet size={18}/> Relatório de despesas</button></div>}\n        {!isFinance&&<>
         <div className="company-nav-section">
           <span className="company-nav-section-label">PRINCIPAL</span>
           <button className={tab==='dashboard'?'active':''} onClick={()=>navigate('dashboard')}><LayoutDashboard size={18}/> Dashboard</button>
@@ -416,11 +417,11 @@ export default function CompanyWorkspace({company,role,email,onSignOut}:Props) {
           {canAdmin&&<button className={tab==='settings'?'active':''} onClick={()=>navigate('settings')}><Settings size={18}/> Configurações</button>}
         </div>
       </nav>
-      <div className="company-user"><b>{email}</b><small>Perfil: {role}</small><button onClick={onSignOut}><LogOut size={15}/> Sair</button></div>
+      <div className="company-user"><b>{email}</b><small>Perfil: {isFinance?'Financeiro':role}</small><button onClick={onSignOut}><LogOut size={15}/> Sair</button></div>
     </aside>
     <main className="company-main">
       <div className="company-mobilebar"><button onClick={()=>setMenuOpen(true)} aria-label="Abrir menu"><Menu/></button><div><b>EDERTEC <i>OS PRO</i></b><small>{companyInfo.name}</small></div><span className="company-mobile-avatar">{(email[0]||'U').toUpperCase()}</span></div>
-      <nav className="company-bottom-nav" aria-label="Navegação rápida">
+      {!isFinance&&<nav className="company-bottom-nav" aria-label="Navegação rápida">
         <button className={tab==='dashboard'?'active':''} onClick={()=>navigate('dashboard')}><LayoutDashboard size={19}/><span>Início</span></button>
         <button className={tab==='orders'?'active':''} onClick={()=>navigate('orders')}><ClipboardList size={19}/><span>OS</span></button>
         {canManage&&<button className={tab==='pos'?'active':''} onClick={()=>navigate('pos')}><ShoppingCart size={19}/><span>PDV</span></button>}
@@ -482,7 +483,7 @@ export default function CompanyWorkspace({company,role,email,onSignOut}:Props) {
         <p className="company-subscription-note">Ao contratar ou renovar, você será direcionado ao checkout seguro do Mercado Pago. O plano será atualizado após a confirmação do pagamento.</p>
       </section>}
 
-      {tab==='dashboard'&&<section className="company-dashboard">
+      {tab==='dashboard'&&(isFinance?<section className="company-dashboard"><p className="company-dashboard-subtitle">Área financeira da empresa</p><CompanyFinanceDashboardPanel companyId={company.id} branchId={null}/></section>:<section className="company-dashboard">
         <p className="company-dashboard-subtitle">Visão geral da assistência técnica</p>
         <div className="company-dashboard-quick">
           <button onClick={()=>navigate('orders')}><span><Plus size={18}/></span><b>Nova ordem de serviço</b><small>Registrar atendimento</small></button>
@@ -502,7 +503,7 @@ export default function CompanyWorkspace({company,role,email,onSignOut}:Props) {
         </section>
       </section>}
       {error&&<div className="company-error-banner">{error}</div>}{notice&&<div className="company-notice-banner">{notice}</div>}
-      {tab==='orders'&&<section className="company-panel">
+      )}{tab==='orders'&&<section className="company-panel">
         <div className="company-panel-head"><div><b>Ordens cadastradas</b><small>{filteredOrders.length} de {orders.length} ordens</small></div><button className="company-primary" onClick={()=>setShowOrder(v=>!v)}><Plus size={16}/> Nova OS</button></div>
         <label className="company-order-search"><span>Procurar ordem de serviço</span><input type="search" placeholder="Número da OS, cliente, telefone, aparelho, IMEI ou defeito..." value={orderListSearch} onChange={e=>setOrderListSearch(e.target.value)}/></label>
         {showOrder&&<form className="company-form" onKeyDownCapture={event=>{if(event.key==='Enter'&&(event.target as HTMLElement).tagName!=='TEXTAREA')event.preventDefault()}} onSubmit={submitOrder}>
