@@ -379,7 +379,7 @@ export default function CompanyWorkspace({company,role,email,onSignOut}:Props) {
     setShowCustomer(false)
   }
 
-  return <div className="company-app">
+  return <div className={isFinance?"company-app company-finance-app":"company-app"}>
     <button className={menuOpen?'company-drawer-scrim visible':'company-drawer-scrim'} onClick={()=>setMenuOpen(false)} aria-label="Fechar menu"/>
     <aside className={menuOpen?'company-sidebar drawer-open':'company-sidebar'}>
       <div className="company-logo"><span><Smartphone/></span><div><b>EDERTEC <i>OS PRO</i></b><small>GESTÃO DE ASSISTÊNCIAS</small></div><button className="company-drawer-close" onClick={()=>setMenuOpen(false)} aria-label="Fechar menu"><X/></button></div>
