@@ -45,6 +45,18 @@ BEGIN
     RAISE EXCEPTION 'Finance user cannot see exactly its own company financial account';
   END IF;
 
+  IF EXISTS (
+    SELECT 1 FROM pg_policies
+    WHERE schemaname='public' AND tablename='company_pos_sales'
+      AND policyname='company_pos_sales_read'
+  ) OR EXISTS (
+    SELECT 1 FROM pg_policies
+    WHERE schemaname='public' AND tablename='company_pos_sale_items'
+      AND policyname='company_pos_sale_items_read'
+  ) THEN
+    RAISE EXCEPTION 'Legacy broad POS read policies remain active';
+  END IF;
+
   IF (SELECT count(*) FROM public.customers) <> 0
      OR (SELECT count(*) FROM public.products) <> 0
      OR (SELECT count(*) FROM public.service_orders) <> 0
