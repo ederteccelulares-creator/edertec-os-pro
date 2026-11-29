@@ -1,0 +1,87 @@
+name: Central daily backup
+
+on:
+  workflow_dispatch:
+  schedule:
+    # 02:00 America/Sao_Paulo (UTC-03:00)
+    - cron: "0 5 * * *"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: central-daily-backup
+  cancel-in-progress: false
+
+jobs:
+  backup:
+    name: Database and Storage backup
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    environment: backup
+    steps:
+      - name: Validate required secrets
+        shell: bash
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          B2_KEY_ID: ${{ secrets.B2_KEY_ID }}
+          B2_APPLICATION_KEY: ${{ secrets.B2_APPLICATION_KEY }}
+          B2_BUCKET: ${{ secrets.B2_BUCKET }}
+          B2_ENDPOINT: ${{ secrets.B2_ENDPOINT }}
+          B2_REGION: ${{ secrets.B2_REGION }}
+          BACKUP_ENCRYPTION_PASSPHRASE: ${{ secrets.BACKUP_ENCRYPTION_PASSPHRASE }}
+        run: |
+          set -euo pipefail
+          for name in SUPABASE_DB_URL SUPABASE_URL SUPABASE_SERVICE_ROLE_KEY B2_KEY_ID B2_APPLICATION_KEY B2_BUCKET B2_ENDPOINT B2_REGION BACKUP_ENCRYPTION_PASSPHRASE; do
+            if [ -z "${!name:-}" ]; then echo "::error::Missing GitHub secret: $name"; exit 1; fi
+          done
+
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Create encrypted database and Storage backup
+        shell: bash
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          BACKUP_ENCRYPTION_PASSPHRASE: ${{ secrets.BACKUP_ENCRYPTION_PASSPHRASE }}
+        run: |
+          set -euo pipefail
+          mkdir -p backup-output
+          docker run --rm -e DATABASE_URL="$SUPABASE_DB_URL" -v "$PWD/backup-output:/backup" postgres:17 \
+            sh -lc 'pg_dump "$DATABASE_URL" --format=custom --no-owner --no-acl --file=/backup/database.dump'
+          node scripts/backup/download-storage.mjs
+          printf '{"created_at":"%s","database":"database.dump","storage_directory":"storage","workflow_run_id":"%s"}\n' \
+            "$(date -u +%FT%TZ)" "$GITHUB_RUN_ID" > backup-output/manifest.json
+          tar -czf backup.tar.gz -C backup-output .
+          gpg --batch --yes --pinentry-mode loopback --symmetric --cipher-algo AES256 \
+            --passphrase "$BACKUP_ENCRYPTION_PASSPHRASE" --output backup.tar.gz.gpg backup.tar.gz
+          sha256sum backup.tar.gz.gpg > backup.tar.gz.gpg.sha256
+          rm -rf backup-output backup.tar.gz
+
+      - name: Upload encrypted backup to Backblaze B2
+        shell: bash
+        env:
+          B2_KEY_ID: ${{ secrets.B2_KEY_ID }}
+          B2_APPLICATION_KEY: ${{ secrets.B2_APPLICATION_KEY }}
+          B2_BUCKET: ${{ secrets.B2_BUCKET }}
+          B2_ENDPOINT: ${{ secrets.B2_ENDPOINT }}
+          B2_REGION: ${{ secrets.B2_REGION }}
+        run: |
+          set -euo pipefail
+          python3 -m pip install --user awscli
+          export AWS_ACCESS_KEY_ID="$B2_KEY_ID"
+          export AWS_SECRET_ACCESS_KEY="$B2_APPLICATION_KEY"
+          export AWS_DEFAULT_REGION="$B2_REGION"
+          PREFIX="edertec-os-pro/$(date -u +%Y/%m/%d)/run-$GITHUB_RUN_ID"
+          aws s3 cp backup.tar.gz.gpg "s3://$B2_BUCKET/$PREFIX/backup.tar.gz.gpg" --endpoint-url "$B2_ENDPOINT"
+          aws s3 cp backup.tar.gz.gpg.sha256 "s3://$B2_BUCKET/$PREFIX/backup.tar.gz.gpg.sha256" --endpoint-url "$B2_ENDPOINT"
+          echo "Encrypted backup uploaded: $PREFIX"
+
+      - name: Remove temporary backup files
+        if: always()
+        run: rm -f backup.tar.gz backup.tar.gz.gpg backup.tar.gz.gpg.sha256
