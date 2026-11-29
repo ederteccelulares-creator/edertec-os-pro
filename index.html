@@ -28,7 +28,7 @@
           ? 'Acesso exclusivo ao portal do fornecedor EPARTS'
           : 'Catálogo público de acessórios EPARTS';
         document.title = appName;
-        document.querySelector('link[rel="apple-touch-icon"]').href = '/eparts/icons/eparts-catalog.svg';
+        document.write('<link rel="apple-touch-icon" href="/eparts/icons/eparts-catalog.svg"/>');
       }
       document.write('<link rel="manifest" href="' + manifestHref + '"/>');
     </script>
