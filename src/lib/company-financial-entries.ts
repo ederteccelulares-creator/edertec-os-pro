@@ -23,6 +23,12 @@ export async function invoiceServiceOrderNet30(companyId:string,serviceOrderId:s
  return data as string
 }
 
+export async function invoiceServiceOrderDueDate(companyId:string,serviceOrderId:string,dueDate:string){
+ const {data,error}=await db().rpc('invoice_service_order_due_date',{p_company_id:companyId,p_service_order_id:serviceOrderId,p_due_date:dueDate})
+ if(error)throw error
+ return data as string
+}
+
 export type OverdueReceivable={id:string;description:string;amount:number;due_date:string;source_order_number:number|null;created_at:string}
 export async function listCustomerOverdueReceivables(companyId:string,customerId:string):Promise<OverdueReceivable[]>{
  const today=new Date().toISOString().slice(0,10)
