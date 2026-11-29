@@ -384,7 +384,7 @@ export default function CompanyWorkspace({company,role,email,onSignOut}:Props) {
 
   const submitFinanceBranch = async (event:FormEvent) => {
     event.preventDefault()
-    if(!supabase||!(isFinance||canManage))
+    if(!supabase||!(isFinance||canManage))return
     const name=newBranchName.trim()
     if(name.length<2){setError('Informe um nome de filial com pelo menos 2 caracteres.');return}
     setBusy(true);setError('');setNotice('')
