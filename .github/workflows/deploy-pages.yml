@@ -30,7 +30,7 @@ jobs:
         run: npm run build -- --base=/
         env:
           VITE_SUPABASE_URL: https://btouoeftgatyrvuobicr.supabase.co
-          VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
+          VITE_SUPABASE_ANON_KEY: sb_publishable_Ve97MvIsk4cVBwcrL03JCQ_SAMzQ-CN
       - name: Prepare direct routes for GitHub Pages
         run: |
           mkdir -p dist/financeiro
