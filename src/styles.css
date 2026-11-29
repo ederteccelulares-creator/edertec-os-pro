@@ -5514,3 +5514,76 @@ td b { font-weight:650; }
   .company-pos-receipt-total.is-grand{font-size:13px;font-weight:800;border-top:1px dashed #555;padding-top:7px;margin-top:8px}
   .company-pos-receipt-print footer{text-align:center;border-top:1px dashed #555;margin-top:10px;padding-top:8px;font-size:10px;font-weight:700}
 }
+
+
+/* Ajustes de alinhamento mobile — área financeira */
+@media screen and (max-width:760px) {
+  .company-finance-app .company-top {
+    padding: 14px 14px 12px !important;
+    gap: 9px !important;
+  }
+  .company-finance-app .company-top-actions {
+    display: grid !important;
+    grid-template-columns: minmax(0,1fr) 46px !important;
+    grid-template-areas: "clock refresh" !important;
+    align-items: center !important;
+    gap: 8px !important;
+    min-height: 48px !important;
+  }
+  .company-finance-app .company-plan-period { display: none !important; }
+  .company-finance-app .company-brasilia-clock {
+    grid-area: clock !important;
+    display: flex !important;
+    align-items: baseline !important;
+    flex-wrap: wrap !important;
+    gap: 3px 8px !important;
+    padding: 0 !important;
+    min-height: 42px !important;
+  }
+  .company-finance-app .company-top-actions > .company-icon-button {
+    grid-area: refresh !important;
+    width: 46px !important;
+    min-width: 46px !important;
+    height: 46px !important;
+    min-height: 46px !important;
+    max-height: 46px !important;
+    padding: 0 !important;
+    border-radius: 12px !important;
+  }
+  .company-finance-app .company-bottom-nav {
+    height: 78px !important;
+    min-height: 78px !important;
+    max-height: 78px !important;
+    box-sizing: border-box !important;
+    padding: 5px 6px !important;
+    bottom: max(8px, env(safe-area-inset-bottom)) !important;
+    overflow: visible !important;
+  }
+  .company-finance-app .company-bottom-nav button {
+    height: 62px !important;
+    min-height: 62px !important;
+    max-height: 62px !important;
+    padding: 5px 2px !important;
+    justify-content: center !important;
+  }
+  .company-finance-app .company-main {
+    padding-bottom: calc(100px + env(safe-area-inset-bottom)) !important;
+  }
+  .company-finance-app .company-dashboard {
+    padding-left: 14px !important;
+    padding-right: 14px !important;
+  }
+  .company-finance-app .company-dashboard-stats {
+    grid-template-columns: minmax(0,1fr) !important;
+    gap: 10px !important;
+  }
+  .company-finance-app .company-dashboard-stats article {
+    min-height: 112px !important;
+    padding: 14px !important;
+  }
+  .company-finance-app .company-dashboard-stats article > span {
+    width: 52px !important;
+    height: 52px !important;
+    flex-basis: 52px !important;
+  }
+}
