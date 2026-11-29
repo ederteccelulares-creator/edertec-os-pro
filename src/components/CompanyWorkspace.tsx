@@ -384,7 +384,7 @@ export default function CompanyWorkspace({company,role,email,onSignOut}:Props) {
 
   const submitFinanceBranch = async (event:FormEvent) => {
     event.preventDefault()
-    if(!supabase||!isFinance)return
+    if(!supabase||!(isFinance||canManage))
     const name=newBranchName.trim()
     if(name.length<2){setError('Informe um nome de filial com pelo menos 2 caracteres.');return}
     setBusy(true);setError('');setNotice('')
@@ -429,6 +429,7 @@ export default function CompanyWorkspace({company,role,email,onSignOut}:Props) {
           {canManage&&<button className={tab==='purchases'?'active':''} onClick={()=>navigate('purchases')}><ShoppingCart size={18}/> Compras</button>}
           {canManage&&<button className={tab==='receipts'?'active':''} onClick={()=>navigate('receipts')}><Receipt size={18}/> Recibo simples</button>}
           {canManage&&<button className={tab==='partPurchases'?'active':''} onClick={()=>navigate('partPurchases')}><ShieldCheck size={18}/> Compra de peças</button>}
+          {canManage&&<button className={tab==='branches'?'active':''} onClick={()=>navigate('branches')}><Building2 size={18}/> Cadastrar filial</button>}
           {canManage&&<button className={tab==='customerPortal'?'active':''} onClick={()=>navigate('customerPortal')}><Smartphone size={18}/> Área do Cliente</button>}
           {canAdmin&&<button className={tab==='team'?'active':''} onClick={()=>navigate('team')}><Users size={18}/> Funcionários e usuários</button>}
         </div>
@@ -536,7 +537,7 @@ export default function CompanyWorkspace({company,role,email,onSignOut}:Props) {
           {loading?<p className="company-empty">Carregando...</p>:orders.length===0?<p className="company-empty">Nenhuma OS registrada</p>:orders.slice(0,5).map(o=><div className="company-dashboard-order" key={o.id}><span>#{o.order_number}</span><div><b>{o.customers?.name||'Cliente não informado'}</b><small>{[o.device_brand,o.device_model].filter(Boolean).join(' ')}</small></div><em>{statusLabels[o.status]||o.status}</em></div>)}
         </section>
       </section>)}
-      {tab==='branches'&&isFinance&&<section className="company-panel">
+      {tab==='branches'&&(isFinance||canManage)&&<section className="company-panel">
         <div className="company-panel-head"><div><b>Cadastro de filiais</b><small>Cadastre uma unidade para organizar as contas e os relatórios financeiros.</small></div><Building2 size={22}/></div>
         <form className="company-form" onSubmit={submitFinanceBranch}>
           <label>Nome da filial<input required minLength={2} maxLength={100} value={newBranchName} onChange={e=>setNewBranchName(e.target.value)} placeholder="Ex.: Filial Centro"/></label>
