@@ -11,7 +11,7 @@ function db() {
   return supabase
 }
 
-export type CompanyRole = 'owner' | 'admin' | 'manager' | 'attendant' | 'technician'
+export type CompanyRole = 'owner' | 'admin' | 'manager' | 'attendant' | 'technician' | 'finance'
 
 export type Company = {
   id: string
