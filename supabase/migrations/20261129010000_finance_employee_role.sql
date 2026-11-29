@@ -221,3 +221,53 @@ for select using (
 drop policy if exists "company members can read subscriptions" on public.company_subscriptions;
 create policy "operational members can read subscriptions" on public.company_subscriptions
 for select using (public.is_company_operational_member(company_id));
+
+
+-- RPCs legadas com SECURITY INVOKER também precisam validar o papel:
+-- RLS de leitura não impede que um Financeiro chame funções que alteram estoque.
+do $$
+declare
+  v_definition text;
+  v_updated text;
+begin
+  v_definition := pg_get_functiondef('public.record_stock_movement(uuid,uuid,text,numeric,uuid,numeric,text)'::regprocedure);
+  v_updated := replace(
+    v_definition,
+    'not public.is_company_member(p_company_id)',
+    'not public.has_company_role(p_company_id,array[''owner'',''admin'',''manager'']::text[])'
+  );
+  if v_updated = v_definition then
+    raise exception 'Could not harden record_stock_movement membership guard';
+  end if;
+  execute v_updated;
+
+  v_definition := pg_get_functiondef('public.receive_company_purchase(uuid,uuid)'::regprocedure);
+  v_updated := replace(
+    v_definition,
+    'not public.is_company_member(p_company_id)',
+    'not public.has_company_role(p_company_id,array[''owner'',''admin'',''manager'']::text[])'
+  );
+  if v_updated = v_definition then
+    raise exception 'Could not harden receive_company_purchase membership guard';
+  end if;
+  execute v_updated;
+end $$;
+
+-- Financeiro não deve gerar links de rastreamento para OS, pois isso expõe
+-- uma ação operacional fora dos módulos financeiros.
+do $$
+declare
+  v_definition text;
+  v_updated text;
+begin
+  v_definition := pg_get_functiondef('public.create_company_service_order_tracking_link(uuid,uuid)'::regprocedure);
+  v_updated := replace(
+    v_definition,
+    'not public.is_company_member(p_company_id)',
+    'not public.is_company_operational_member(p_company_id)'
+  );
+  if v_updated = v_definition then
+    raise exception 'Could not harden service-order tracking link membership guard';
+  end if;
+  execute v_updated;
+end $$;
