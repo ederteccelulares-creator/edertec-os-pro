@@ -389,7 +389,7 @@ export default function EpartsPublicCatalog(){
    </style>
   <header className="ep-store-header"><div className="ep-store-head-inner">
    <button className="ep-store-mobile-menu-button" onClick={()=>setMobileMenu(v=>!v)} aria-label={mobileMenu?'Fechar menu':'Abrir menu'}>{mobileMenu?<X size={23}/>:<Menu size={23}/>}</button>
-   <div className="ep-store-brand">{catalogSettings.header_image_url?<img className="ep-store-header-image" src={catalogSettings.header_image_url} alt="EPARTS"/>:<><span className="ep-store-mark"><ShoppingBag size={25}/></span><div><strong>EPARTS</strong><small>ACESSÓRIOS PARA CELULARES</small></div></>}</div>
+   <div className="ep-store-brand"><span className="ep-store-mark"><ShoppingBag size={25}/></span><div><strong>EPARTS</strong><small>ACESSÓRIOS PARA CELULARES</small></div></div>
    <div className="ep-store-searchbar ep-store-searchbar-header"><Search size={19} color="#aaa"/><input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Buscar produtos, marcas ou modelos..."/><button onClick={()=>void load()} title="Atualizar catálogo"><RefreshCw size={17}/></button></div>
    <button className="ep-store-mobile-search-button" onClick={()=>setMobileSearch(v=>!v)} aria-label="Buscar"><Search size={22}/></button>
    <button className="ep-store-cart" onClick={()=>setCheckout(true)}><ShoppingBag size={17}/> <span className="ep-store-cart-label">Carrinho</span> <span>({quantity})</span><b>{money(total)}</b></button>
@@ -409,7 +409,7 @@ export default function EpartsPublicCatalog(){
     <button className="ep-store-hero-cta" onClick={()=>{setCategory('Todas');document.getElementById('eparts-products')?.scrollIntoView({behavior:'smooth',block:'start'})}}><ShoppingBag size={18}/> Confira os produtos <span>→</span></button>
    </div>
    <div className="ep-store-hero-visual" aria-label="Produtos em destaque">
-    {catalogSettings.hero_image_url?<img className="ep-store-custom-hero-image" src={catalogSettings.hero_image_url} alt="Destaque EPARTS"/>:<>{products.slice(0,3).map((p,i)=><div className={`ep-store-hero-product ep-store-hero-product-${i+1}`} key={p.product_id}>{p.image_url?<img src={p.image_url} alt={p.name}/>:<ShoppingBag size={42}/>}<span>{p.name}</span></div>)}{products.length===0&&<div className="ep-store-hero-glow"><Smartphone size={112}/></div>}</>}
+    {(catalogSettings.hero_image_url||catalogSettings.header_image_url)?<img className="ep-store-custom-hero-image" src={catalogSettings.hero_image_url||catalogSettings.header_image_url||undefined} alt="Destaque EPARTS"/>:<>{products.slice(0,3).map((p,i)=><div className={`ep-store-hero-product ep-store-hero-product-${i+1}`} key={p.product_id}>{p.image_url?<img src={p.image_url} alt={p.name}/>:<ShoppingBag size={42}/>}<span>{p.name}</span></div>)}{products.length===0&&<div className="ep-store-hero-glow"><Smartphone size={112}/></div>}</>}
    </div>
    <div className="ep-store-hero-trust"><div><Truck size={20}/><span>Entrega rápida</span></div><div><ShieldCheck size={20}/><span>Qualidade garantida</span></div><div><CreditCard size={20}/><span>Compra segura</span></div></div>
   </div></section>
