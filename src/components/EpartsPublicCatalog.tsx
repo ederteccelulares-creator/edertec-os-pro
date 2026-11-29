@@ -316,6 +316,7 @@ export default function EpartsPublicCatalog(){
     .ep-store-hero p{font-size:13px;line-height:1.5;color:#d0c9ce}
     .ep-store-hero-cta{min-height:46px;margin-top:14px;border-radius:12px;font-size:13px}
     .ep-store-hero-visual{height:230px;min-height:230px;width:100%;margin:14px auto 10px;display:flex;align-items:center;justify-content:center;overflow:visible}\n    .ep-store-hero-visual .ep-store-custom-hero-image{display:block;width:100%;max-width:460px;height:100%;max-height:none;object-fit:contain;object-position:center;margin:0 auto;border-radius:14px}
+    .ep-store-hero-visual:before{width:min(68vw,260px);left:50%;top:50%;transform:translate(-50%,-50%)}
     .ep-store-hero-glow{width:116px;height:116px}
     .ep-store-hero-glow svg{width:54px;height:54px}
     .ep-store-hero-trust{gap:5px;margin-top:6px}
