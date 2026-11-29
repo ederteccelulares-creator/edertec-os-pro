@@ -134,8 +134,8 @@ begin
       and p.proname in ('create_company_card_purchase','pay_company_credit_card_invoice','transfer_company_financial_accounts')
   loop
     definition := pg_get_functiondef(fn.oid);
-    definition := replace(definition, 'array['owner','admin','manager']", 'array['owner','admin','manager','finance']");
-    definition := replace(definition, 'array['owner', 'admin', 'manager']", 'array['owner', 'admin', 'manager', 'finance']");
+    definition := replace(definition, $old$array['owner','admin','manager']$old$, $new$array['owner','admin','manager','finance']$new$);
+    definition := replace(definition, $old$array['owner', 'admin', 'manager']$old$, $new$array['owner', 'admin', 'manager', 'finance']$new$);
     execute definition;
   end loop;
 end $$;
