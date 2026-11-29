@@ -143,7 +143,7 @@ export default function CompanyWorkspace({company,role,email,onSignOut}:Props) {
       setAvailablePlans([])
       setError(e instanceof Error?'Não foi possível carregar os planos do painel administrativo: '+e.message:'Não foi possível carregar os planos do painel administrativo.')
     } finally { setPlansLoading(false) }
-  },[])
+  },[role])
 
   useEffect(()=>{
     let alive=true
