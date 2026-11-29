@@ -151,7 +151,7 @@ export default function EpartsPublicCatalog(){
    .ep-store-hero-cta{margin-top:18px;display:inline-flex;align-items:center;gap:10px;border:1px solid #ff344d;border-radius:12px;padding:12px 18px;background:linear-gradient(110deg,#ed142c,#a5001b);color:white;font:inherit;font-weight:850;cursor:pointer;box-shadow:0 8px 24px #ed142c35}
    .ep-store-hero-cta span{font-size:20px;line-height:1}
    .ep-store-hero-visual{position:relative;min-height:265px;display:flex;align-items:center;justify-content:center;isolation:isolate}
-   .ep-store-hero-visual:before{content:"";position:absolute;width:min(85%,360px);aspect-ratio:1;border:2px solid #ff344d88;border-radius:50%;box-shadow:0 0 30px #ed142c55,inset 0 0 40px #ed142c20;z-index:-1}
+   .ep-store-hero-visual:before{content:"";position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(85%,360px);aspect-ratio:1;border:2px solid #ff344d88;border-radius:50%;box-shadow:0 0 30px #ed142c55,inset 0 0 40px #ed142c20;z-index:-1;pointer-events:none}
    .ep-store-hero-product{position:relative;width:34%;height:210px;padding:12px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;border:1px solid #572b36;border-radius:16px;background:linear-gradient(145deg,#21181d,#0b0b0e);box-shadow:0 18px 34px #0009}
    .ep-store-hero-product img{width:100%;height:145px;object-fit:contain;filter:drop-shadow(0 8px 12px #0009)}
    .ep-store-hero-product span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:10px;color:#e8dfe2}
