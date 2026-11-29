@@ -444,7 +444,7 @@ export default function EpartsPublicCatalog(){
    <button onClick={()=>document.getElementById('eparts-products')?.scrollIntoView({behavior:'smooth'})}><Grid2X2 size={21}/><span>Categorias</span></button>
    <button onClick={()=>setMobileSearch(true)}><Search size={21}/><span>Buscar</span></button>
    <button onClick={()=>setCheckout(true)}><ShoppingBag size={21}/><span>Carrinho ({quantity})</span></button>
-  </nav>
+  </nav>}
 
   {checkout&&<div className="ep-store-drawer" role="dialog" aria-modal="true" aria-label="Seu pedido"><section className="ep-store-drawer-panel">
    <button className="ep-store-back" onClick={()=>setCheckout(false)}><ArrowLeft size={18}/> Voltar ao catálogo</button><h2>Seu pedido</h2>
