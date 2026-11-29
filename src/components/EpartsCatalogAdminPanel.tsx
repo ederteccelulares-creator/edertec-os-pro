@@ -47,7 +47,6 @@ export default function EpartsCatalogAdminPanel({companyId,initialTab='products'
   const [productLookupResults,setProductLookupResults]=useState<any[]>([])
   const [productLookupBusy,setProductLookupBusy]=useState(false)
   const [imageProcessing,setImageProcessing]=useState(false)
-  const [imageAnalysisBusy,setImageAnalysisBusy]=useState(false)
   const [editingProductId,setEditingProductId]=useState<string|null>(null)
   const [supplierForm,setSupplierForm]=useState({name:'',contactName:'',document:'',email:'',phone:'',notes:'',userId:''})
   const [supplierBrandIds,setSupplierBrandIds]=useState<string[]>([])
@@ -195,30 +194,6 @@ export default function EpartsCatalogAdminPanel({companyId,initialTab='products'
     if(!image){setNotice('Esse resultado não possui foto disponível.');return}
     setProductForm(v=>({...v,imageUrl:image}))
     setNotice('Foto importada. Confira a prévia antes de salvar.')
-  }
-  async function analyzeProductPhoto(){
-    if(!supabase)return
-    const image=productForm.imageUrl.trim()
-    if(!image){setError('Envie uma foto do produto antes de analisar.');return}
-    if(!image.startsWith('data:image/')){setError('Para analisar, envie a foto pelo aparelho. Imagens apenas vinculadas por URL precisam ser baixadas primeiro.');return}
-    setImageAnalysisBusy(true);setError('');setNotice('')
-    try{
-      const {data,error}=await supabase.functions.invoke('eparts-product-image-ai',{body:{image}})
-      if(error)throw error
-      if(data?.error)throw new Error(data.error)
-      const p=data?.product
-      if(!p)throw new Error('A IA não retornou dados do produto.')
-      setProductForm(v=>({...v,
-        name:p.name?.trim()||v.name,
-        description:p.description?.trim()||v.description,
-      }))
-      const matchedBrand=brands.find(b=>p.brand&&b.name.toLowerCase()===String(p.brand).toLowerCase())
-      if(matchedBrand)setProductForm(v=>({...v,brandId:matchedBrand.id}))
-      const details=[p.brand&&'Marca: '+p.brand,p.model&&'Modelo: '+p.model,p.color&&'Cor: '+p.color,p.category&&'Categoria: '+p.category,...(Array.isArray(p.specifications)?p.specifications:[])].filter(Boolean)
-      if(details.length)setNotice('Foto analisada. '+details.join(' · ')+'. Confira os campos antes de salvar.'+(p.needs_confirmation?.length?' Confirme: '+p.needs_confirmation.join(', '):''))
-      else setNotice('Foto analisada. Confira o nome e a descrição antes de salvar.')
-    }catch(e){setError(e instanceof Error?e.message:'Não foi possível analisar a foto.')}
-    finally{setImageAnalysisBusy(false)}
   }
   async function improveProductPhoto(file?:File){
     const sourceFile=file
@@ -533,7 +508,7 @@ export default function EpartsCatalogAdminPanel({companyId,initialTab='products'
         </div>)}</div>}
       </section>
       <div className="company-form-grid"><label>Nome do produto<input required value={productForm.name} onChange={e=>setProductForm(v=>({...v,name:e.target.value}))}/></label><label>SKU / Código interno<input value={productForm.sku} onChange={e=>setProductForm(v=>({...v,sku:e.target.value}))}/></label><label>Código de barras<input value={productForm.barcode} onChange={e=>setProductForm(v=>({...v,barcode:e.target.value.replace(/\s/g,'')}))} placeholder='EAN / GTIN'/></label><label>Marca<select value={productForm.brandId} onChange={e=>setProductForm(v=>({...v,brandId:e.target.value}))}><option value="">Sem marca</option>{brands.map(b=><option key={b.id} value={b.id}>{b.name}</option>)}</select></label><label>Fornecedor<select required value={productForm.supplierId} onChange={e=>setProductForm(v=>({...v,supplierId:e.target.value}))}><option value="">Sem fornecedor</option>{suppliers.map(s=><option key={s.id} value={s.id}>{s.name}</option>)}</select></label><label>Preço de custo (R$)<input type="number" min="0" step="0.01" required value={productForm.costPrice} onChange={e=>setProductForm(v=>({...v,costPrice:e.target.value}))}/></label><label>Preço de venda (R$)<input type="number" min="0" step="0.01" required value={productForm.salePrice} onChange={e=>setProductForm(v=>({...v,salePrice:e.target.value}))}/></label><label>Estoque inicial<input type="number" min="0" step="1" required value={productForm.stock} onChange={e=>setProductForm(v=>({...v,stock:e.target.value}))}/></label></div>
-      <label>Descrição<textarea rows={2} value={productForm.description} onChange={e=>setProductForm(v=>({...v,description:e.target.value}))}/></label><label>URL da foto do produto<input type="url" value={productForm.imageUrl.startsWith("data:")?"":productForm.imageUrl} onChange={e=>setProductForm(v=>({...v,imageUrl:e.target.value}))} placeholder="https://..."/></label><label>Ou enviar foto do aparelho<input type="file" accept="image/*" onChange={e=>{const file=e.target.files?.[0];if(file)void improveProductPhoto(file);e.currentTarget.value=""}}/></label>{productForm.imageUrl&&<div style={{display:"flex",gap:10,alignItems:"center",flexWrap:"wrap"}}><img src={productForm.imageUrl} alt="Prévia da foto do produto" style={{width:170,height:170,objectFit:"contain",background:"#fff",borderRadius:10,padding:6}}/><button type="button" className="company-secondary" disabled={imageProcessing} onClick={()=>void improveProductPhoto()}>{imageProcessing?"Melhorando foto...":"Melhorar qualidade da foto"}</button><button type="button" className="company-primary" disabled={imageAnalysisBusy} onClick={()=>void analyzeProductPhoto()}>{imageAnalysisBusy?"Analisando foto...":"Identificar produto com IA"}</button></div>}<label className="eparts-checkbox"><input type="checkbox" checked={productForm.showInCatalog} onChange={e=>setProductForm(v=>({...v,showInCatalog:e.target.checked}))}/> Publicar no catálogo online</label>
+      <label>Descrição<textarea rows={2} value={productForm.description} onChange={e=>setProductForm(v=>({...v,description:e.target.value}))}/></label><label>URL da foto do produto<input type="url" value={productForm.imageUrl.startsWith("data:")?"":productForm.imageUrl} onChange={e=>setProductForm(v=>({...v,imageUrl:e.target.value}))} placeholder="https://..."/></label><label>Ou enviar foto do aparelho<input type="file" accept="image/*" onChange={e=>{const file=e.target.files?.[0];if(file)void improveProductPhoto(file);e.currentTarget.value=""}}/></label>{productForm.imageUrl&&<div style={{display:"flex",gap:10,alignItems:"center",flexWrap:"wrap"}}><img src={productForm.imageUrl} alt="Prévia da foto do produto" style={{width:170,height:170,objectFit:"contain",background:"#fff",borderRadius:10,padding:6}}/><button type="button" className="company-secondary" disabled={imageProcessing} onClick={()=>void improveProductPhoto()}>{imageProcessing?"Melhorando foto...":"Melhorar qualidade da foto"}</button></div>}<label className="eparts-checkbox"><input type="checkbox" checked={productForm.showInCatalog} onChange={e=>setProductForm(v=>({...v,showInCatalog:e.target.checked}))}/> Publicar no catálogo online</label>
       <div className="company-form-actions"><button type="button" className="company-secondary" onClick={()=>{setShowForm(false);setEditingProductId(null)}}>Cancelar</button><button className="company-primary" disabled={busy}>{busy?'Salvando...':editingProductId?'Atualizar produto':'Salvar produto'}</button></div>
     </form>}
     {showForm&&tab==='suppliers'&&<form className="company-form" onSubmit={saveSupplier}><div className="company-form-grid"><label>Nome da empresa / fornecedor<input required value={supplierForm.name} onChange={e=>setSupplierForm(v=>({...v,name:e.target.value}))}/></label><label>Responsável<input value={supplierForm.contactName} onChange={e=>setSupplierForm(v=>({...v,contactName:e.target.value}))}/></label><label>CPF / CNPJ<input value={supplierForm.document} onChange={e=>setSupplierForm(v=>({...v,document:e.target.value}))}/></label><label>E-mail<input type="email" value={supplierForm.email} onChange={e=>setSupplierForm(v=>({...v,email:e.target.value}))}/></label><label>Telefone / WhatsApp<input value={supplierForm.phone} onChange={e=>setSupplierForm(v=>({...v,phone:e.target.value}))}/></label><label>Vínculo da conta (opcional)<input value={supplierForm.userId} onChange={e=>setSupplierForm(v=>({...v,userId:e.target.value}))} placeholder="UUID da conta existente"/><small>Preencha apenas se o fornecedor já tiver acesso ao sistema.</small></label></div><fieldset style={{border:'1px solid rgba(214,166,92,.3)',borderRadius:12,padding:14,margin:'14px 0'}}><legend>Marcas que este fornecedor pode visualizar</legend>{brands.length===0?<small>Cadastre as marcas antes de vinculá-las.</small>:<div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(180px,1fr))',gap:10}}>{brands.map(brand=><label key={brand.id} style={{display:'flex',alignItems:'center',gap:8}}><input type="checkbox" checked={supplierBrandIds.includes(brand.id)} onChange={e=>setSupplierBrandIds(ids=>e.target.checked?[...ids,brand.id]:ids.filter(id=>id!==brand.id))}/>{brand.name}</label>)}</div>}<small>O fornecedor verá movimentações dos produtos pertencentes às marcas selecionadas.</small></fieldset><label>Observações<textarea rows={2} value={supplierForm.notes} onChange={e=>setSupplierForm(v=>({...v,notes:e.target.value}))}/></label><div className="company-form-actions"><button type="button" className="company-secondary" onClick={()=>{setShowForm(false);setEditingSupplierId(null)}}>Cancelar</button><button className="company-primary" disabled={busy}>{busy?'Salvando...':editingSupplierId?'Atualizar fornecedor':'Salvar fornecedor'}</button></div></form>}
