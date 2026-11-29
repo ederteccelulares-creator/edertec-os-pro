@@ -138,7 +138,7 @@ begin
     definition := replace(definition, $old$array['owner', 'admin', 'manager']$old$, $new$array['owner', 'admin', 'manager', 'finance']$new$);
     execute definition;
   end loop;
-end $;
+end $$;
 
 -- Operações de baixa e saldo usam funções controladas, pois gravam/consultam
 -- movimentos do caixa que permanecem inacessíveis diretamente ao perfil Financeiro.
@@ -148,7 +148,7 @@ language plpgsql
 stable
 security definer
 set search_path = ''
-as $
+as $$
 begin
   if auth.uid() is null or not public.has_company_role(p_company_id,array['owner','admin','manager','finance']::text[]) then
     raise exception 'Acesso não autorizado às contas financeiras.';
@@ -171,7 +171,7 @@ create or replace function public.settle_financial_entry(
 language plpgsql
 security definer
 set search_path = ''
-as $
+as $$
 declare
  v_entry public.company_financial_entries%rowtype;
  v_tx uuid;
