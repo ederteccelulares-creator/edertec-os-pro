@@ -5778,3 +5778,21 @@ td b { font-weight:650; }
   }
 }
 
+
+/* Cartão visual para criação do usuário exclusivo do Financeiro */
+.company-finance-create-modal{width:min(100%,440px);padding:26px 24px 22px;border:1px solid #3a4658;border-radius:20px;background:radial-gradient(ellipse at 50% 0%,rgba(185,46,54,.16),transparent 52%),linear-gradient(160deg,#151c27,#0d121b 78%);box-shadow:0 28px 90px #0009;text-align:center}
+.company-finance-create-visual{height:142px;display:grid;place-items:center;position:relative;margin:0 auto 12px;overflow:hidden}
+.company-finance-create-icon{width:88px;height:88px;display:grid;place-items:center;position:relative;border:1px solid #a83a43;border-radius:26px;background:linear-gradient(145deg,#29202a,#151923);color:#f4f5f7;box-shadow:0 0 34px #c32e3d30,inset 0 1px #ffffff16}
+.company-finance-create-icon>span{position:absolute;right:-11px;bottom:-8px;width:36px;height:36px;display:grid;place-items:center;border:2px solid #111923;border-radius:12px;background:#b92e36;color:#fff}
+.company-finance-create-orbit{position:absolute;width:190px;height:78px;border:1px solid #b92e363d;border-radius:50%;transform:rotate(-18deg)}
+.company-finance-create-orbit-two{width:150px;height:108px;transform:rotate(34deg);border-color:#d7a0a02a}
+.company-finance-create-copy{display:grid;gap:10px}
+.company-finance-create-eyebrow{color:#d16a72;font-size:9px;font-weight:800;letter-spacing:1.7px}
+.company-finance-create-copy h2{margin:0;color:#f4f6fa;font-size:23px;letter-spacing:-.5px}
+.company-finance-create-copy p{margin:0;color:#e0e5ed;font-size:14px;line-height:1.55}
+.company-finance-create-copy small{max-width:350px;margin:0 auto;color:#8996a8;font-size:11px;line-height:1.6}
+.company-finance-create-actions{display:grid;gap:10px;margin-top:23px}
+.company-finance-create-actions .company-primary{width:100%;min-height:48px;justify-content:center;background:linear-gradient(135deg,#d4444c,#a91f2b)!important;border:1px solid #e05b63!important;border-radius:11px;color:white!important;box-shadow:0 8px 24px #b92e3635!important}
+.company-finance-create-cancel{min-height:38px;border:0;background:transparent;color:#8d9aad;font-size:12px;cursor:pointer}
+.company-finance-create-cancel:hover{color:#e7ebf2}
+@media(max-width:760px){.company-finance-create-modal{width:min(100%,420px);padding:23px 18px 18px}.company-finance-create-visual{height:126px}}
