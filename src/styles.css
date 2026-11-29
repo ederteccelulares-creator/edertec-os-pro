@@ -5651,3 +5651,16 @@ td b { font-weight:650; }
 .company-unit-balance-row>span svg{color:#d9b46f;flex:0 0 auto}
 .company-unit-balance-row strong{color:#f2cc7e;font-size:17px;font-variant-numeric:tabular-nums;text-align:right}
 @media(max-width:600px){.company-unit-balance-row{min-height:52px;padding:12px}.company-unit-balance-row strong{font-size:15px}}
+
+
+/* Modal de ajuste de saldo — foco na tarefa e adaptação mobile */
+.company-balance-adjust-overlay{position:fixed;inset:0;z-index:10050;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(0,0,0,.78);backdrop-filter:blur(7px);-webkit-backdrop-filter:blur(7px)}
+.company-balance-adjust-overlay .company-balance-adjust{width:min(100%,560px);max-height:min(90dvh,900px);overflow-y:auto;margin:0;padding:22px;border:1px solid rgba(190,143,83,.5);border-radius:20px;background:linear-gradient(150deg,#201d20 0%,#111115 100%);box-shadow:0 28px 90px rgba(0,0,0,.65);overscroll-behavior:contain}
+.company-balance-description-wrap textarea{display:block;width:100%;min-height:82px;resize:vertical;padding:13px 14px;border:1px solid rgba(215,168,101,.4);border-radius:11px;background:#111015;color:#f5eee7;font:inherit;font-size:14px;line-height:1.45}
+.company-balance-description-wrap textarea:focus{outline:2px solid rgba(222,55,65,.65);outline-offset:1px}
+@media(max-width:600px){
+ .company-balance-adjust-overlay{align-items:flex-end;padding:0;background:rgba(0,0,0,.82)}
+ .company-balance-adjust-overlay .company-balance-adjust{width:100%;max-height:92dvh;padding:19px 16px max(18px,env(safe-area-inset-bottom));border-radius:20px 20px 0 0;border-bottom:0}
+ .company-balance-adjust-overlay .company-balance-adjust-actions{grid-template-columns:1fr 1.4fr}
+ .company-balance-adjust-overlay .company-balance-adjust-actions button{min-width:0;padding-inline:10px;font-size:13px}
+}
