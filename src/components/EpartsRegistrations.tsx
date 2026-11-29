@@ -118,8 +118,10 @@ export default function EpartsRegistrations({companyId,initialTab,initialCreate=
       const {data,error}=await supabase.functions.invoke('eparts-supplier-access',{body:{supplier_id:accessSupplier.id,company_id:companyId,username:accessUsername.trim().toLowerCase(),password:accessPassword}})
       if(error){let detail='';try{detail=await error.context?.json?.().then((body: any)=>body?.error||body?.message||'').catch(()=> '')}catch{};throw new Error(detail||error.message||'Falha ao chamar a função de acesso.')}
       if(data?.error)throw new Error(data.error)
-      setNotice('Acesso criado/atualizado para '+accessSupplier.name+'. Entregue o usuário e a senha ao fornecedor.')
+      setNotice('Acesso criado/atualizado para '+accessSupplier.name+'. Abrindo a tela de login do fornecedor...')
       setAccessSupplier(null);setAccessUsername('');setAccessPassword('');await load()
+      // Open the supplier portal after the server confirms that the account was saved.
+      window.location.assign(`${import.meta.env.BASE_URL}fornecedor?acesso=pronto`)
     }catch(e){setError(e instanceof Error?e.message:'Não foi possível criar o acesso do fornecedor.')}
     finally{setBusy(false)}
   }
