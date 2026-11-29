@@ -26,12 +26,17 @@ export default function CompanyFinanceDashboardPanel({companyId,branchId}:{compa
    let movementQuery=supabase.from('cash_transactions').select('id,direction,category,description,amount,occurred_at,branch_id').eq('company_id',companyId).gte('occurred_at',start.toISOString()).order('occurred_at',{ascending:false}).limit(1500)
    let entryQuery=supabase.from('company_financial_entries').select('id,entry_type,amount,due_date,status,branch_id,description,counterparty').eq('company_id',companyId).eq('status','open').order('due_date',{ascending:true}).limit(1500)
    let accountQuery=supabase.from('company_financial_accounts').select('id,branch_id').eq('company_id',companyId).eq('is_active',true)
-   if(branchId){movementQuery=movementQuery.eq('branch_id',branchId);entryQuery=entryQuery.eq('branch_id',branchId);accountQuery=accountQuery.or('branch_id.is.null,branch_id.eq.'+branchId)}
-   const [m,e,a]=await Promise.all([movementQuery,entryQuery,accountQuery])
+   let cancelledSalesQuery=supabase.from('company_pos_sales').select('cash_transaction_id,reversal_transaction_id,branch_id').eq('company_id',companyId).eq('status','cancelled')
+   if(branchId){movementQuery=movementQuery.eq('branch_id',branchId);entryQuery=entryQuery.eq('branch_id',branchId);accountQuery=accountQuery.or('branch_id.is.null,branch_id.eq.'+branchId);cancelledSalesQuery=cancelledSalesQuery.eq('branch_id',branchId)}
+   const [m,e,a,cancelledSales]=await Promise.all([movementQuery,entryQuery,accountQuery,cancelledSalesQuery])
    if(m.error)throw m.error
    if(e.error)throw e.error
    if(a.error)throw a.error
-   setMovements((m.data||[]) as Movement[])
+   if(cancelledSales.error)throw cancelledSales.error
+   // Vendas canceladas e seus estornos continuam no caixa para auditoria,
+   // mas não compõem faturamento, despesas operacionais ou gráficos gerenciais.
+   const cancelledMovementIds=new Set((cancelledSales.data||[]).flatMap((sale:{cash_transaction_id:string|null;reversal_transaction_id:string|null})=>[sale.cash_transaction_id,sale.reversal_transaction_id].filter((id):id is string=>Boolean(id))))
+   setMovements(((m.data||[]) as Movement[]).filter(row=>!cancelledMovementIds.has(row.id)))
    setEntries((e.data||[]) as Entry[])
    const accountIds=(a.data||[]).map((x:{id:string})=>x.id)
    if(accountIds.length){
