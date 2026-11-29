@@ -86,7 +86,7 @@ RESET ROLE;
 
 -- Finance users must not invoke legacy RPCs that mutate stock or touch OS workflow.
 SET ROLE authenticated;
-DO $
+DO $finance$
 BEGIN
   BEGIN
     PERFORM public.record_stock_movement(
@@ -119,5 +119,5 @@ BEGIN
     IF SQLERRM = 'Finance user unexpectedly created a service-order tracking link' THEN RAISE; END IF;
   END;
 END;
-$$;
+$finance$;
 RESET ROLE;
