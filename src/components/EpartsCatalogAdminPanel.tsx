@@ -164,22 +164,36 @@ export default function EpartsCatalogAdminPanel({companyId,initialTab='products'
     const query=(productLookupQuery.trim()||productForm.barcode.trim()||productForm.sku.trim()||productForm.name.trim()).trim()
     if(!query){setError('Digite um código de barras, SKU ou nome para pesquisar.');return}
     setProductLookupBusy(true);setProductLookupResults([]);setError('');setNotice('')
-    try{
-      const isBarcode=/^\d{8,14}$/.test(query)
-      const endpoint=isBarcode
-        ?'https://api.upcitemdb.com/prod/trial/lookup?upc='+encodeURIComponent(query)
-        :'https://api.upcitemdb.com/prod/trial/search?s='+encodeURIComponent(query)+'&match_mode=0'
-      const response=await fetch(endpoint,{headers:{Accept:'application/json'}})
-      if(response.status===404)throw new Error('Nenhum produto encontrado com esse código ou descrição.')
-      if(response.status===429)throw new Error('Limite diário de pesquisas atingido. Tente novamente amanhã.')
-      if(!response.ok)throw new Error('O catálogo externo está temporariamente indisponível.')
+    const isBarcode=/^\d{8,14}$/.test(query)
+    const sources:Array<{name:string;url:string}>=[
+      {name:'UPCitemdb',url:isBarcode?'https://api.upcitemdb.com/prod/trial/lookup?upc='+encodeURIComponent(query):'https://api.upcitemdb.com/prod/trial/search?s='+encodeURIComponent(query)+'&match_mode=0'}
+    ]
+    if(isBarcode)sources.push({name:'ProductGuru',url:'https://myproduct.guru/lookup/'+encodeURIComponent(query)+'.json'})
+    const settled=await Promise.allSettled(sources.map(async source=>{
+      const response=await fetch(source.url,{headers:{Accept:'application/json'}})
+      if(!response.ok)throw new Error(source.name+' indisponível ('+response.status+')')
       const data=await response.json()
-      const items=Array.isArray(data.items)?data.items.filter((item:any)=>item&&item.title):[]
-      if(!items.length)throw new Error('Nenhum produto encontrado. Tente pesquisar pelo código de barras ou modelo.')
-      setProductLookupResults(items.slice(0,10))
-      setNotice('Encontramos '+items.length+' opção(ões). Confira o modelo antes de selecionar.')
-    }catch(e){setError(e instanceof Error?e.message:'Falha ao pesquisar produto na internet.')}
-    finally{setProductLookupBusy(false)}
+      const raw=Array.isArray(data.items)?data.items:(data.item?[data.item]:(data.product?[data.product]:[data]))
+      return raw.filter((item:any)=>item&&(item.title||item.name||item.product_name)).map((item:any)=>({
+        ...item,
+        title:item.title||item.name||item.product_name,
+        description:item.description||item.long_description||item.product_description||'',
+        brand:item.brand||item.manufacturer||item.maker||'',
+        model:item.model||item.mpn||'',
+        ean:item.ean||item.gtin||item.barcode||query,
+        images:Array.isArray(item.images)?item.images:(item.image||item.image_url?[item.image||item.image_url]:[]),
+        source:source.name
+      }))
+    }))
+    const results=settled.flatMap(result=>result.status==='fulfilled'?result.value:[])
+    const unique=new Map<string,any>()
+    results.forEach(item=>{const key=String(item.ean||item.upc||item.title).toLowerCase();if(!unique.has(key))unique.set(key,item)})
+    const items=Array.from(unique.values()).slice(0,12)
+    setProductLookupResults(items)
+    const failed=sources.filter((_,i)=>settled[i].status==='rejected').map(s=>s.name)
+    if(items.length)setNotice(items.length+' resultado(s) encontrados em '+[...new Set(items.map(i=>i.source))].join(' e ')+'. Confira os dados antes de importar.')
+    else setError('Nenhum resultado encontrado nos catálogos consultados. Tente o código EAN ou pesquise pelo modelo. '+(failed.length?'Fontes indisponíveis: '+failed.join(', '):''))
+    setProductLookupBusy(false)
   }
   function onlineProductImage(item:any){
     return Array.isArray(item.images)?item.images.find((url:any)=>typeof url==='string'&&/^https?:\/\//i.test(url))||'':''
@@ -451,7 +465,7 @@ export default function EpartsCatalogAdminPanel({companyId,initialTab='products'
         </div>
         {productLookupResults.length>0&&<div style={{display:'grid',gap:10,marginTop:12}}>{productLookupResults.map((item,i)=><div key={(item.ean||item.upc||item.title)+i} style={{display:'grid',gridTemplateColumns:'64px minmax(0,1fr)',gap:10,padding:10,border:'1px solid rgba(255,255,255,.12)',borderRadius:9}}>
           {onlineProductImage(item)?<img src={onlineProductImage(item)} alt="" style={{width:64,height:64,objectFit:'contain',background:'#fff',borderRadius:6}}/>:<div style={{width:64,height:64,display:'grid',placeItems:'center',background:'rgba(255,255,255,.06)',borderRadius:6,fontSize:11}}>Sem foto</div>}
-          <div style={{minWidth:0}}><b>{item.title}</b><small style={{display:'block',opacity:.7}}>{[item.brand,item.model,item.ean||item.upc].filter(Boolean).join(' · ')}</small>{item.description&&<small style={{display:'block',opacity:.8,marginTop:4}}>{item.description}</small>}
+          <div style={{minWidth:0}}><b>{item.title}</b><small style={{display:'block',opacity:.7}}>{[item.brand,item.model,item.ean||item.upc,item.source?'Fonte: '+item.source:''].filter(Boolean).join(' · ')}</small>{item.description&&<small style={{display:'block',opacity:.8,marginTop:4}}>{item.description}</small>}
           <div style={{display:'flex',gap:6,flexWrap:'wrap',marginTop:8}}><button type="button" className="company-secondary" disabled={!item.description} onClick={()=>applyOnlineDescription(item)}>Puxar descrição</button><button type="button" className="company-secondary" disabled={!onlineProductImage(item)} onClick={()=>applyOnlineImage(item)}>Puxar foto</button><button type="button" className="company-primary" onClick={()=>selectOnlineProduct(item)}>Aplicar dados encontrados</button></div></div>
         </div>)}</div>}
       </section>
