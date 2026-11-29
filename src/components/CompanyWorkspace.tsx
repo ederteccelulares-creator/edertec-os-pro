@@ -55,7 +55,6 @@ export default function CompanyWorkspace({company,role,email,onSignOut}:Props) {
     if(window.innerWidth<=760) window.scrollTo({top:0,left:0,behavior:'auto'})
   },[tab])
   const [menuOpen,setMenuOpen] = useState(false)
-  const [financeMenuOpen,setFinanceMenuOpen] = useState(false)
   const [companyInfo,setCompanyInfo] = useState(company)
   const [companySaving,setCompanySaving] = useState(false)
   const [logoFile,setLogoFile] = useState<File|null>(null)
@@ -425,7 +424,7 @@ export default function CompanyWorkspace({company,role,email,onSignOut}:Props) {
         <button className={tab==='dashboard'?'active':''} onClick={()=>navigate('dashboard')}><LayoutDashboard size={19}/><span>Início</span></button>
         <button className={tab==='orders'?'active':''} onClick={()=>navigate('orders')}><ClipboardList size={19}/><span>OS</span></button>
         {canManage&&<button className={tab==='pos'?'active':''} onClick={()=>navigate('pos')}><ShoppingCart size={19}/><span>PDV</span></button>}
-        {canManage&&<button className={['cash','entries','expenseReport','accounts','creditCards','cardInvoices'].includes(tab)?'active':''} onClick={()=>{setFinanceMenuOpen(true);setMenuOpen(true)}}><Wallet size={19}/><span>Financeiro</span></button>}
+        {canManage&&<button className={['cash','entries','expenseReport','accounts','creditCards','cardInvoices'].includes(tab)?'active':''} onClick={()=>navigate('cash')}><Wallet size={19}/><span>Financeiro</span></button>}
         <button onClick={()=>setMenuOpen(true)}><Menu size={19}/><span>Mais</span></button>
       </nav>
       <header className="company-top"><div><small>PAINEL DA ASSISTÊNCIA</small><h1>{tab==='dashboard'?'Dashboard':tab==='orders'?'Ordens de serviço':tab==='customers'?'Clientes':tab==='inventory'?'Estoque e produtos':tab==='suppliers'?'Fornecedores':tab==='purchases'?'Compras e recebimento':tab==='receipts'?'Recibo simples':tab==='partPurchases'?'Registro de compra de peças':tab==='backup'?'Backup de dados':tab==='settings'?'Configurações':tab==='team'?'Funcionários e usuários':tab==='customerPortal'?'Compartilhar Área do Cliente':tab==='support'?'Suporte e chamados':tab==='pos'?'PDV / Vendas':tab==='posHistory'?'Histórico de vendas':tab==='posReports'?'Relatórios do PDV':tab==='plans'?'Planos e assinatura':tab==='accounts'?'Contas bancárias':tab==='creditCards'?'Cartões de crédito':tab==='cardInvoices'?'Faturas e parcelas':tab==='cash'?'Caixa':'Financeiro'}</h1></div><div className="company-top-actions"><div className="company-brasilia-clock"><b>{brasiliaTime}</b><span>{brasiliaDate}</span><small>Horário de Brasília</small></div><div className={'company-plan-period '+(planInfo?.subscription_status==='trial'?'is-trial':!planInfo?.subscription_status||planInfo?.subscription_status==='expired'?'is-unsubscribed':'')}>
