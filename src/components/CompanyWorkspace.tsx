@@ -27,10 +27,26 @@ import { supabase } from '../lib/supabase'
 type Props = { company: Company; role: CompanyRole; email: string; onSignOut: () => void }
 const statusLabels: Record<string,string> = {received:'Recebido',diagnosis:'Em diagnóstico',waiting_approval:'Aguardando aprovação',approved:'Aprovado',in_repair:'Em conserto',waiting_parts:'Aguardando peça',ready:'Pronto',delivered:'Entregue',cancelled:'Cancelado',rejected:'Serviço recusado'}
 const statusFlow = ['received','diagnosis','waiting_approval','approved','waiting_parts','in_repair','ready','delivered','cancelled','rejected']
+type WorkspaceTab = 'dashboard'|'orders'|'customers'|'inventory'|'suppliers'|'purchases'|'receipts'|'partPurchases'|'cash'|'entries'|'expenseReport'|'accounts'|'creditCards'|'cardInvoices'|'pos'|'posHistory'|'posReports'|'backup'|'settings'|'customerPortal'|'support'|'team'|'plans'
 const money = (n:number) => Number(n||0).toLocaleString('pt-BR',{style:'currency',currency:'BRL'})
 
 export default function CompanyWorkspace({company,role,email,onSignOut}:Props) {
-  const [tab,setTab] = useState<'dashboard'|'orders'|'customers'|'inventory'|'suppliers'|'purchases'|'receipts'|'partPurchases'|'cash'|'entries'|'expenseReport'|'accounts'|'creditCards'|'cardInvoices'|'pos'|'posHistory'|'posReports'|'backup'|'settings'|'customerPortal'|'support'|'team'|'plans'>('dashboard')
+  const tabStorageKey = `edertec-os-pro-active-tab:${company.id}`
+  const [tab,setTab] = useState<WorkspaceTab>(() => {
+    try {
+      const saved = window.localStorage.getItem(tabStorageKey)
+      const commonTabs: WorkspaceTab[] = ['dashboard','orders','customers','support']
+      const managerTabs: WorkspaceTab[] = ['inventory','suppliers','purchases','receipts','partPurchases','cash','entries','expenseReport','accounts','creditCards','cardInvoices','pos','posHistory','posReports','customerPortal']
+      const adminTabs: WorkspaceTab[] = ['backup','settings','team','plans']
+      const allowedTabs = [...commonTabs, ...(['owner','admin','manager'].includes(role) ? managerTabs : []), ...(['owner','admin'].includes(role) ? adminTabs : [])]
+      return saved && allowedTabs.includes(saved as WorkspaceTab) ? saved as WorkspaceTab : 'dashboard'
+    } catch {
+      return 'dashboard'
+    }
+  })
+  useEffect(() => {
+    try { window.localStorage.setItem(tabStorageKey, tab) } catch { /* armazenamento local indisponível */ }
+  }, [tabStorageKey, tab])
   // Rola somente o conteúdo; preserva a posição do menu lateral.
   useEffect(()=>{
     const main=document.querySelector('.company-main')
