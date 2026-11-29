@@ -152,19 +152,17 @@ export async function updateCompanyProfile(input: {
 }) {
   const name = input.name.trim()
   if (name.length < 2) throw new Error('Informe o nome da assistência.')
-  const { data, error } = await db()
-    .from('companies')
-    .update({
-      name,
-      legal_name: input.legalName?.trim() || null,
-      tax_id: input.taxId?.trim() || null,
-      email: input.email?.trim() || null,
-      phone: input.phone?.trim() || null,
-      logo_url: input.logoUrl || null,
-    })
-    .eq('id', input.companyId)
-    .select('id,login_code,name,legal_name,tax_id,email,phone,status,logo_url')
-    .single()
+
+  const { data, error } = await db().rpc('update_company_profile', {
+    p_company_id: input.companyId,
+    p_name: name,
+    p_legal_name: input.legalName?.trim() || null,
+    p_tax_id: input.taxId?.trim() || null,
+    p_email: input.email?.trim() || null,
+    p_phone: input.phone?.trim() || null,
+    p_logo_url: input.logoUrl || null,
+  })
   if (error) throw error
+  if (!data) throw new Error('O banco não retornou os dados atualizados da empresa.')
   return data as Company
 }
