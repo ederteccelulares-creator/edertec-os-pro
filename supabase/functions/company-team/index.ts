@@ -2,7 +2,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
 const cors={ "Access-Control-Allow-Origin":"https://ederteccelulares-creator.github.io", "Vary":"Origin", "Access-Control-Allow-Headers":"authorization, x-client-info, apikey, content-type", "Access-Control-Allow-Methods":"POST, OPTIONS" };
 const reply=(body:Record<string,unknown>,status=200)=>new Response(JSON.stringify(body),{status,headers:{...cors,"Content-Type":"application/json"}});
-const roles=["owner","admin","manager","attendant","technician"];
+const roles=["owner","admin","manager","attendant","technician","finance"];
 const pinDigest=async(pin:string)=>{const salt=crypto.getRandomValues(new Uint8Array(16));const key=await crypto.subtle.importKey("raw",new TextEncoder().encode(pin),"PBKDF2",false,["deriveBits"]);const bits=await crypto.subtle.deriveBits({name:"PBKDF2",salt,iterations:210000,hash:"SHA-256"},key,256);const hex=(b:Uint8Array)=>Array.from(b).map(x=>x.toString(16).padStart(2,"0")).join("");return hex(salt)+":"+hex(new Uint8Array(bits));};
 Deno.serve(async(req)=>{
  if(req.method==="OPTIONS")return new Response("ok",{headers:cors});
@@ -45,6 +45,7 @@ Deno.serve(async(req)=>{
   if(!/^\d{6}$/.test(pin))return reply({error:"Defina um PIN inicial de exatamente 6 números."},400);
   if(!roles.includes(role)||role==="owner")return reply({error:"Perfil inválido."},400);
   if(role==="admin"&&membership.role!=="owner")return reply({error:"Somente o proprietário pode cadastrar outro administrador."},403);
+  if(role==="finance"&&!["owner","admin"].includes(membership.role))return reply({error:"Somente proprietário ou administrador pode cadastrar usuário Financeiro."},403);
   const {data:existing}=await admin.auth.admin.listUsers({page:1,perPage:1000});
   const already=existing.users.find(u=>u.email?.toLowerCase()===email);
   if(already)return reply({error:"Este e-mail já possui conta. Para evitar vincular uma conta errada, use um e-mail novo ou solicite a transferência pelo suporte."},409);
@@ -75,6 +76,7 @@ Deno.serve(async(req)=>{
   const nextRole=String(body.role||"");
   if(!roles.includes(nextRole)||nextRole==="owner")return reply({error:"Perfil inválido."},400);
   if(nextRole==="admin"&&membership.role!=="owner")return reply({error:"Somente o proprietário pode conceder perfil de administrador."},403);
+  if(nextRole==="finance"&&!["owner","admin"].includes(membership.role))return reply({error:"Somente proprietário ou administrador pode conceder perfil Financeiro."},403);
   const {error}=await admin.from("company_members").update({role:nextRole}).eq("company_id",companyId).eq("user_id",target);
   if(error)return reply({error:error.message},500);
   return reply({success:true,message:"Permissões atualizadas."});
