@@ -5664,3 +5664,15 @@ td b { font-weight:650; }
  .company-balance-adjust-overlay .company-balance-adjust-actions{grid-template-columns:1fr 1.4fr}
  .company-balance-adjust-overlay .company-balance-adjust-actions button{min-width:0;padding-inline:10px;font-size:13px}
 }
+
+
+/* Identificação automática da marca do banco */
+.company-bank-logo{display:inline-flex;flex:0 0 auto;align-items:center;justify-content:center;overflow:hidden;border:1px solid rgba(255,255,255,.16);border-radius:11px;color:#fff;box-shadow:0 3px 10px rgba(0,0,0,.18)}
+.company-bank-logo img{display:block;width:68%;height:68%;object-fit:contain}
+.company-bank-logo b{font-size:inherit;font-weight:850;letter-spacing:-.5px}
+.company-bank-field small{display:block;margin-top:5px;color:#c9ad77;font-size:11px}
+.company-bank-input-row{display:flex;align-items:center;gap:10px}
+.company-bank-input-row input{flex:1;min-width:0}
+.company-bank-cell{display:flex;align-items:center;gap:10px;min-width:145px}
+.company-bank-cell>span{display:block}
+.company-bank-cell small{display:block}
