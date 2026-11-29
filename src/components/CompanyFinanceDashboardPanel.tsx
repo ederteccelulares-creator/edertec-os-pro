@@ -86,8 +86,8 @@ export default function CompanyFinanceDashboardPanel({companyId,branchId}:{compa
    <article className="purple"><span><Wallet/></span><div><b>Saldo das contas</b><strong>{loading||accountBalance===null?'—':money(accountBalance)}</strong><small>Contas financeiras ativas</small></div></article>
   </div>
   <section className="company-panel" style={{marginBottom:16}}>
-   <div className="company-panel-head"><div><b>Saldo bancário por unidade</b><small>Saldo atual das contas ativas da matriz e de cada filial</small></div><button className="company-secondary" onClick={()=>setShowBranchBalances(value=>!value)}>{showBranchBalances?'Ocultar':'Mostrar saldos'}</button></div>
-   {showBranchBalances&&<div className="company-unit-balance-list">{branchBalances.map(unit=><div className="company-unit-balance-row" key={unit.id||'main'}><span><Building2 size={17}/>{unit.name}</span><strong>{loading?'—':money(unit.balance)}</strong></div>)}</div>}
+   <div className="company-panel-head"><div><b>Saldo bancário por unidade</b><small>Total consolidado de todas as contas ativas por unidade</small></div><button className="company-secondary" onClick={()=>setShowBranchBalances(value=>!value)}>{showBranchBalances?'Ocultar':'Mostrar saldos'}</button></div>
+   {showBranchBalances&&<div className="company-unit-balance-list">{branchBalances.map(unit=><div className="company-unit-balance-row" key={unit.id||'main'}><span><Building2 size={17}/>{unit.name.trim().toLocaleLowerCase('pt-BR')==='matriz'?'Total Matriz':`Total filial · ${unit.name}`}</span><strong>{loading?'—':money(unit.balance)}</strong></div>)}</div>}
   </section>
   <div className="company-finance-dashboard-grid">
    <section className="company-panel"><div className="company-panel-head"><div><b>Movimentação dos últimos 6 meses</b><small>Comparativo de entradas e saídas</small></div></div>
