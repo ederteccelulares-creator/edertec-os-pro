@@ -1,3 +1,4 @@
+import { usePersistentDraft } from '../lib/use-persistent-draft'
 import {useCallback,useEffect,useState,type FormEvent} from 'react'
 import {Plus,RefreshCw,ShoppingCart,PackageCheck} from 'lucide-react'
 import {createCompanyPurchase,listCompanyPurchases,receiveCompanyPurchase,type CompanyPurchase,type PurchaseItemInput} from '../lib/company-purchases'
@@ -12,10 +13,10 @@ export default function CompanyPurchasesPanel({company}:{company:Company}){
  const [suppliers,setSuppliers]=useState<CompanySupplier[]>([])
  const [products,setProducts]=useState<CompanyProduct[]>([])
  const [branches,setBranches]=useState<CompanyBranch[]>([])
- const [loading,setLoading]=useState(true),[busy,setBusy]=useState(false),[show,setShow]=useState(false)
+ const [loading,setLoading]=useState(true),[busy,setBusy]=useState(false),[show,setShow]=usePersistentDraft(`edertec-draft:${company.id}:purchase-show`,false)
  const [error,setError]=useState(''),[notice,setNotice]=useState('')
- const [supplierId,setSupplierId]=useState(''),[branchId,setBranchId]=useState('')
- const [discount,setDiscount]=useState('0'),[freight,setFreight]=useState('0'),[notes,setNotes]=useState('')
+ const [supplierId,setSupplierId]=usePersistentDraft(`edertec-draft:${company.id}:purchase-supplier`,''),[branchId,setBranchId]=useState('')
+ const [discount,setDiscount]=usePersistentDraft(`edertec-draft:${company.id}:purchase-discount`,'0'),[freight,setFreight]=usePersistentDraft(`edertec-draft:${company.id}:purchase-freight`,'0'),[notes,setNotes]=usePersistentDraft(`edertec-draft:${company.id}:purchase-notes`,'')
  const [items,setItems]=useState<PurchaseItemInput[]>([{productId:null,description:'',quantity:1,unitCost:0}])
  const load=useCallback(async()=>{
   setLoading(true);setError('')
