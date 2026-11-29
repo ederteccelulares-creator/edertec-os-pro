@@ -37,7 +37,7 @@ Deno.serve(async(req)=>{
  if(action==="create"){
   const name=String(body.name||"").trim(),username=String(body.username||"").trim().toLowerCase(),providedEmail=String(body.email||"").trim().toLowerCase(),email=providedEmail||("staff+"+username+"."+companyId.replace(/-/g,"")+"@login.edertecospro.com.br"),password=String(body.password||""),pin=String(body.pin||""),role=String(body.role||"technician"),phone=String(body.phone||"").trim(),jobTitle=String(body.job_title||"").trim();
   if(!/^[a-z0-9._-]{3,30}$/.test(username))return reply({error:"O usuário deve ter de 3 a 30 caracteres: letras, números, ponto, hífen ou underline."},400);
-  if(providedEmail&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(providedEmail))return reply({error:"Informe um e-mail válido ou deixe em branco."},400);
+  if(!providedEmail||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(providedEmail))return reply({error:"Informe um e-mail válido para enviar os dados de acesso."},400);
   const {data:duplicate}=await admin.from("employees").select("id").eq("company_id",companyId).ilike("username",username).maybeSingle();
   if(duplicate)return reply({error:"Este nome de usuário já está cadastrado nesta empresa."},409);
   if(name.length<2)return reply({error:"Informe o nome completo."},400);
@@ -58,7 +58,22 @@ Deno.serve(async(req)=>{
   if(employeeErr){await admin.from("company_members").delete().eq("company_id",companyId).eq("user_id",created.user.id);await admin.auth.admin.deleteUser(created.user.id);return reply({error:employeeErr.message},500)}
   const {error:pinErr}=await admin.rpc("set_employee_pin_secure",{p_company_id:companyId,p_user_id:created.user.id,p_pin:pin,p_pin_hash:pinHash});
   if(pinErr){await admin.from("employees").delete().eq("company_id",companyId).eq("user_id",created.user.id);await admin.from("company_members").delete().eq("company_id",companyId).eq("user_id",created.user.id);await admin.auth.admin.deleteUser(created.user.id);const duplicatePin=pinErr.message?.includes("USERNAME_PIN_ALREADY_USED_BY_ANOTHER_COMPANY");return reply({error:duplicatePin?"Este usuário já utiliza esse PIN em outra empresa. Escolha um PIN diferente.":"Não foi possível configurar o PIN com segurança."},duplicatePin?409:500)}
-  return reply({success:true,message:"Funcionário e usuário cadastrados com sucesso."});
+  const {data:companyInfo}=await admin.from("companies").select("name,login_code").eq("id",companyId).maybeSingle();
+  let emailSent=false;
+  let emailMessage="Funcionário cadastrado. Não foi possível enviar o e-mail agora; confira a configuração de e-mail do Supabase.";
+  const resend=Deno.env.get("RESEND_API_KEY"),from=Deno.env.get("RESEND_FROM_EMAIL");
+  if(resend&&from){
+   const {data:recovery,error:recoveryErr}=await admin.auth.admin.generateLink({type:"recovery",email:providedEmail,options:{redirectTo:(Deno.env.get("APP_SITE_URL")||"https://edertecospro.com.br")+"/"}});
+   if(!recoveryErr&&recovery.properties?.action_link){
+    const appUrl=(Deno.env.get("APP_SITE_URL")||"https://edertecospro.com.br").replace(/\/$/,"");
+    const safe=(v:string)=>v.replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]||c));
+    const html='<!doctype html><html lang="pt-BR"><body style="margin:0;background:#0b0f16;color:#e8edf5;font-family:Arial,sans-serif;padding:32px 16px"><div style="max-width:600px;margin:auto;background:#121923;border:1px solid #293444;border-radius:18px;padding:32px"><h2>EDERTEC <span style="color:#ef4444">OS PRO</span></h2><h1>Seu acesso foi criado!</h1><p>Olá, '+safe(name)+'! Seu usuário foi cadastrado na empresa <b>'+safe(companyInfo?.name||"")+'</b>.</p><div style="background:#0b111a;border:1px solid #293444;border-radius:12px;padding:20px"><p>Empresa: <b>'+safe(companyInfo?.name||"")+'</b></p><p>Código da empresa: <b>'+safe(companyInfo?.login_code||"")+'</b></p><p>Usuário: <b>'+safe(username)+'</b></p><p>E-mail de acesso: <b>'+safe(providedEmail)+'</b></p></div><p>Para criar sua senha pessoal, clique no botão abaixo. No acesso rápido, use o código da empresa, seu usuário e o PIN que foi definido pelo administrador.</p><p style="text-align:center;margin:30px"><a href="'+recovery.properties.action_link+'" style="background:#ef4444;color:white;text-decoration:none;font-weight:bold;padding:14px 24px;border-radius:10px">CRIAR MINHA SENHA</a></p><p style="font-size:13px;color:#9aa7b8">Por segurança, seu PIN não é enviado por e-mail. Se não reconhece este cadastro, ignore esta mensagem.</p><p><a href="'+appUrl+'">Acessar o Edertec OS Pro</a></p></div></body></html>';
+    const mail=await fetch("https://api.resend.com/emails",{method:"POST",headers:{Authorization:"Bearer "+resend,"Content-Type":"application/json"},body:JSON.stringify({from,to:[providedEmail],subject:"Seu acesso ao Edertec OS Pro",html})});
+    if(mail.ok){emailSent=true;emailMessage="Funcionário cadastrado e e-mail de acesso enviado.";}
+    else {const detail=await mail.text().catch(()=>"");console.error("Falha ao enviar acesso do funcionário:",detail);}
+   }else{console.error("Falha ao gerar link para senha:",recoveryErr?.message||"Link indisponível");}
+  }else{console.error("Secrets RESEND_API_KEY e RESEND_FROM_EMAIL não configurados.");}
+  return reply({success:true,email_sent:emailSent,message:emailMessage});
  }
  const target=String(body.user_id||"");
  if(!target)return reply({error:"Usuário não informado."},400);
