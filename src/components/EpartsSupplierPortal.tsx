@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react'
-import type { Session } from '@supplierSupabase/supplierSupabase-js'
+import type { Session } from '@supabase/supabase-js'
 import { LogOut, RefreshCw, Store, UserRound, LockKeyhole, Eye, EyeOff, ChartNoAxesColumn, Package, Tag, Coins, LogIn } from 'lucide-react'
 import { supplierSupabase } from '../lib/eparts-supplier-auth'
 
