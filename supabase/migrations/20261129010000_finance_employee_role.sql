@@ -52,6 +52,7 @@ create policy "Active operational members update service orders" on public.servi
 for update using (public.is_company_operational_member(company_id))
 with check (public.is_company_operational_member(company_id));
 
+drop policy if exists company_pos_sales_read on public.company_pos_sales;
 drop policy if exists "management or own POS sales read" on public.company_pos_sales;
 create policy "management or own operational POS sales read" on public.company_pos_sales
 for select using (
@@ -59,6 +60,7 @@ for select using (
   or (public.is_company_operational_member(company_id) and created_by = (select auth.uid()))
 );
 
+drop policy if exists company_pos_sale_items_read on public.company_pos_sale_items;
 drop policy if exists "management or own POS sale items read" on public.company_pos_sale_items;
 create policy "management or own operational POS sale items read" on public.company_pos_sale_items
 for select using (
