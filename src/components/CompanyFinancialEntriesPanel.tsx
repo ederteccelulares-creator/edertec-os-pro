@@ -39,7 +39,7 @@ export default function CompanyFinancialEntriesPanel({company,financeOnly=false}
  return <section className="company-panel">
   <div className="company-panel-head"><div><b>Contas a pagar e receber</b><small>{entries.length} lançamentos</small></div><button className="company-primary" onClick={()=>setShow(v=>!v)}><Plus size={16}/> Novo lançamento</button></div>
   {error&&<div className="company-error-banner">{error}</div>}{notice&&<div className="company-notice-banner">{notice}</div>}
-  {!financeOnly&&<div className="company-panel-head" style={{marginTop:16}}><div><b>Relatórios</b><small>Consulte e compartilhe o extrato de contas a receber de cada cliente</small></div><button type="button" className="company-primary" onClick={()=>setShowReceivableReport(v=>!v)}>{showReceivableReport?"Fechar relatório":"Relatório de Contas a Receber"}</button></div>
+  {!financeOnly&&<div className="company-panel-head" style={{marginTop:16}}><div><b>Relatórios</b><small>Consulte e compartilhe o extrato de contas a receber de cada cliente</small></div><button type="button" className="company-primary" onClick={()=>setShowReceivableReport(v=>!v)}>{showReceivableReport?"Fechar relatório":"Relatório de Contas a Receber"}</button></div>}
   {showReceivableReport&&!financeOnly&&<section className="company-form" style={{marginTop:12}}>
    <h3>Relatório de contas a receber por cliente</h3>
    <label>Buscar cliente pelo nome, telefone ou documento<input value={reportSearch} onChange={e=>{setReportSearch(e.target.value);setReportCustomerId('')}} placeholder="Digite para localizar o cliente..."/></label>
