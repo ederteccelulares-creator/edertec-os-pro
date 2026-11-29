@@ -11,12 +11,18 @@ const money=(v:number)=>Number(v||0).toLocaleString('pt-BR',{style:'currency',cu
 export default function EpartsPOS({companyId}:Props){
  const [products,setProducts]=useState<Product[]>([])
  const [customers,setCustomers]=useState<Customer[]>([])
- const [selectedCustomer,setSelectedCustomer]=useState('')
- const [cart,setCart]=useState<CartLine[]>([])
- const [search,setSearch]=useState('')
- const [payment,setPayment]=useState('pix')
- const [customer,setCustomer]=useState('')
- const [discount,setDiscount]=useState('0')
+ const [posDraft,setPosDraft]=useState(()=>{
+  try {
+   const raw=window.localStorage.getItem('eparts-pos-draft:'+companyId)
+   return raw?JSON.parse(raw):null
+  } catch { return null }
+ })
+ const [selectedCustomer,setSelectedCustomer]=useState<string>(()=>posDraft?.selectedCustomer||'')
+ const [cart,setCart]=useState<CartLine[]>(()=>Array.isArray(posDraft?.cart)?posDraft.cart:[])
+ const [search,setSearch]=useState<string>(()=>posDraft?.search||'')
+ const [payment,setPayment]=useState<string>(()=>posDraft?.payment||'pix')
+ const [customer,setCustomer]=useState<string>(()=>posDraft?.customer||'')
+ const [discount,setDiscount]=useState<string>(()=>posDraft?.discount||'0')
  const [loading,setLoading]=useState(true)
  const [busy,setBusy]=useState(false)
  const [error,setError]=useState('')
@@ -34,6 +40,13 @@ export default function EpartsPOS({companyId}:Props){
   setLoading(false)
  },[companyId])
  useEffect(()=>{void load()},[load])
+ // Guarda o rascunho do PDV para que a troca de aba do navegador ou recarga
+ // não apague o carrinho nem devolva o usuário à tela inicial.
+ useEffect(()=>{
+  try {
+   window.localStorage.setItem('eparts-pos-draft:'+companyId,JSON.stringify({cart,selectedCustomer,search,payment,customer,discount}))
+  } catch { /* armazenamento indisponível */ }
+ },[companyId,cart,selectedCustomer,search,payment,customer,discount])
  const filtered=useMemo(()=>{const q=search.trim().toLocaleLowerCase('pt-BR');return q?products.filter(p=>p.name.toLocaleLowerCase('pt-BR').includes(q)||(p.sku||'').toLocaleLowerCase('pt-BR').includes(q)||(p.barcode||'').toLocaleLowerCase('pt-BR').includes(q)):[]},[products,search])
  const subtotal=cart.reduce((s,l)=>s+l.product.sale_price*l.quantity,0)
  const discountValue=Math.max(0,Number(discount)||0)
@@ -52,7 +65,7 @@ export default function EpartsPOS({companyId}:Props){
    const {data:sale}=await supabase.from('eparts_sales').select('id,order_number,total_amount').eq('company_id',companyId).eq('id',saleId).single()
    setLastSale({id:saleId,number:Number(sale?.order_number||0),total:Number(sale?.total_amount||total),items:cart,customer:(customers.find(c=>c.id===selectedCustomer)?.name||customer.trim()||'Consumidor final'),payment})
    setNotice('Venda finalizada! O estoque foi baixado automaticamente.')
-   setCart([]);setCustomer('');setSelectedCustomer('');setDiscount('0');await load()
+   setCart([]);setCustomer('');setSelectedCustomer('');setDiscount('0');try{window.localStorage.removeItem('eparts-pos-draft:'+companyId)}catch{};await load()
   }catch(e){setError(e instanceof Error?e.message:'Não foi possível finalizar a venda.')}
   finally{setBusy(false)}
  }
