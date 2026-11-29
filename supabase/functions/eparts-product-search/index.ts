@@ -52,7 +52,8 @@ Deno.serve(async (req: Request) => {
 
     const results = organic.slice(0, 10).map((item: Record<string, unknown>) => {
       const title = String(item.title || "").trim();
-      const snippet = String(item.snippet || item.snippet_highlighted_words?.[0] || "").trim();
+      const highlighted = Array.isArray(item.snippet_highlighted_words) ? item.snippet_highlighted_words[0] : "";
+      const snippet = String(item.snippet || highlighted || "").trim();
       const directImage = typeof item.thumbnail === "string" ? item.thumbnail : "";
       const image = directImage || imageByTitle.get(title.toLowerCase()) || "";
       return {
