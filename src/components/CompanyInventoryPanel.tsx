@@ -1,3 +1,4 @@
+import { usePersistentDraft } from '../lib/use-persistent-draft'
 import { useCallback, useEffect, useState, type FormEvent, type ChangeEvent } from 'react'
 import { Plus, RefreshCw, Search, Package, AlertTriangle } from 'lucide-react'
 import { createCompanyProduct, listCompanyProducts, listCompanyStockMovements, recordCompanyStockMovement, type CompanyProduct, type CompanyStockMovement } from '../lib/company-inventory'
@@ -13,10 +14,10 @@ export default function CompanyInventoryPanel({company}:{company:Company}) {
   const [error,setError] = useState('')
   const [notice,setNotice] = useState('')
   const [search,setSearch] = useState('')
-  const [showForm,setShowForm] = useState(false)
+  const [showForm,setShowForm] = usePersistentDraft(`edertec-draft:${company.id}:inventory-show-form`,false)
   const [movementProduct,setMovementProduct] = useState<CompanyProduct|null>(null)
-  const [movement,setMovement] = useState({type:'in' as 'in'|'out'|'adjustment',quantity:'1',unitCost:'0',reason:''})
-  const [form,setForm] = useState({sku:'',name:'',description:'',costPrice:'0',salePrice:'0',initialStock:'0',minimumStock:'0'})
+  const [movement,setMovement] = usePersistentDraft(`edertec-draft:${company.id}:inventory-movement`,{type:'in' as 'in'|'out'|'adjustment',quantity:'1',unitCost:'0',reason:''})
+  const [form,setForm] = usePersistentDraft(`edertec-draft:${company.id}:inventory-product`,{sku:'',name:'',description:'',costPrice:'0',salePrice:'0',initialStock:'0',minimumStock:'0'})
   const [imageFile,setImageFile] = useState<File|null>(null)
 
   const load = useCallback(async()=>{

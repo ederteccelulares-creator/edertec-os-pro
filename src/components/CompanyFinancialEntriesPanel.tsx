@@ -1,3 +1,4 @@
+import { usePersistentDraft } from '../lib/use-persistent-draft'
 import {useCallback,useEffect,useState,type FormEvent} from 'react'
 import {Plus,RefreshCw,ArrowDownCircle,ArrowUpCircle,CheckCircle2} from 'lucide-react'
 import {createFinancialEntry,listFinancialEntries,settleFinancialEntry,type FinancialEntry} from '../lib/company-financial-entries'
@@ -8,9 +9,9 @@ const money=(n:number)=>Number(n||0).toLocaleString('pt-BR',{style:'currency',cu
 const today=()=>{const d=new Date();return new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,10)}
 export default function CompanyFinancialEntriesPanel({company}:{company:Company}){
  const [entries,setEntries]=useState<FinancialEntry[]>([]),[branches,setBranches]=useState<CompanyBranch[]>([]),[customers,setCustomers]=useState<CompanyCustomer[]>([]),[accounts,setAccounts]=useState<{id:string;account_name:string;bank_name:string;branch_id:string|null}[]>([])
- const [loading,setLoading]=useState(true),[busy,setBusy]=useState(false),[show,setShow]=useState(false),[error,setError]=useState(''),[notice,setNotice]=useState('')
- const [entryType,setEntryType]=useState<'payable'|'receivable'>('payable'),[branchId,setBranchId]=useState('')
- const [category,setCategory]=useState('Despesas gerais'),[financialAccountId,setFinancialAccountId]=useState(''),[description,setDescription]=useState(''),[counterparty,setCounterparty]=useState(''),[amount,setAmount]=useState(''),[dueDate,setDueDate]=useState(today()),[notes,setNotes]=useState('')
+ const [loading,setLoading]=useState(true),[busy,setBusy]=useState(false),[show,setShow]=usePersistentDraft(`edertec-draft:${company.id}:financial-entry-show`,false),[error,setError]=useState(''),[notice,setNotice]=useState('')
+ const [entryType,setEntryType]=usePersistentDraft(`edertec-draft:${company.id}:financial-entry-type`,'payable' as 'payable'|'receivable'),[branchId,setBranchId]=useState('')
+ const [category,setCategory]=usePersistentDraft(`edertec-draft:${company.id}:financial-category`,'Despesas gerais'),[financialAccountId,setFinancialAccountId]=usePersistentDraft(`edertec-draft:${company.id}:financial-account`,''),[description,setDescription]=usePersistentDraft(`edertec-draft:${company.id}:financial-description`,''),[counterparty,setCounterparty]=usePersistentDraft(`edertec-draft:${company.id}:financial-counterparty`,''),[amount,setAmount]=usePersistentDraft(`edertec-draft:${company.id}:financial-amount`,''),[dueDate,setDueDate]=usePersistentDraft(`edertec-draft:${company.id}:financial-due-date`,today()),[notes,setNotes]=usePersistentDraft(`edertec-draft:${company.id}:financial-notes`,'')
  const [filter,setFilter]=useState<'all'|'open'|'paid'>('all')
  const [search,setSearch]=useState('')
  const [reportSearch,setReportSearch]=useState('')

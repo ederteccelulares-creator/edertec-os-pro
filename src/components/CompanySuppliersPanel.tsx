@@ -1,3 +1,4 @@
+import { usePersistentDraft } from '../lib/use-persistent-draft'
 import { useCallback,useEffect,useState,type FormEvent } from 'react'
 import { Plus,RefreshCw,Search,Truck } from 'lucide-react'
 import { createCompanySupplier,listCompanySuppliers,type CompanySupplier } from '../lib/company-suppliers'
@@ -8,10 +9,10 @@ export default function CompanySuppliersPanel({company}:{company:Company}) {
   const [search,setSearch]=useState('')
   const [loading,setLoading]=useState(true)
   const [busy,setBusy]=useState(false)
-  const [show,setShow]=useState(false)
+  const [show,setShow]=usePersistentDraft(`edertec-draft:${company.id}:supplier-show`,false)
   const [error,setError]=useState('')
   const [notice,setNotice]=useState('')
-  const [form,setForm]=useState({name:'',taxId:'',contactName:'',phone:'',email:'',notes:''})
+  const [form,setForm]=usePersistentDraft(`edertec-draft:${company.id}:supplier-form`,{name:'',taxId:'',contactName:'',phone:'',email:'',notes:''})
   const load=useCallback(async()=>{
     setLoading(true);setError('')
     try{setItems(await listCompanySuppliers(company.id,search))}

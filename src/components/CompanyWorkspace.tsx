@@ -23,6 +23,7 @@ import { listCompanyBranches, listCompanyCustomers, saveCompanyCustomer, type Co
 import { createCompanyServiceOrder, createCompanyServiceOrderTrackingLink, listCompanyServiceOrders, updateCompanyServiceOrder, updateCompanyServiceOrderStatus, type CompanyServiceOrder } from '../lib/company-service-orders'
 import { downloadCompanyBackup, restoreCompanyBackup } from '../lib/company-backups'
 import { supabase } from '../lib/supabase'
+import { usePersistentDraft } from '../lib/use-persistent-draft'
 
 type Props = { company: Company; role: CompanyRole; email: string; onSignOut: () => void }
 const statusLabels: Record<string,string> = {received:'Recebido',diagnosis:'Em diagnóstico',waiting_approval:'Aguardando aprovação',approved:'Aprovado',in_repair:'Em conserto',waiting_parts:'Aguardando peça',ready:'Pronto',delivered:'Entregue',cancelled:'Cancelado',rejected:'Serviço recusado'}
@@ -60,7 +61,7 @@ export default function CompanyWorkspace({company,role,email,onSignOut}:Props) {
   const [logoFile,setLogoFile] = useState<File|null>(null)
   const [logoRemoved,setLogoRemoved] = useState(false)
   const [logoPreview,setLogoPreview] = useState(company.logo_url||'')
-  const [companyForm,setCompanyForm] = useState({name:companyInfo.name,legalName:company.legal_name||'',taxId:company.tax_id||'',email:company.email||'',phone:company.phone||''})
+  const [companyForm,setCompanyForm] = usePersistentDraft(`edertec-draft:${company.id}:company-profile`,{name:companyInfo.name,legalName:company.legal_name||'',taxId:company.tax_id||'',email:company.email||'',phone:company.phone||''})
   const [printFormat,setPrintFormat] = useState<'a4'|'thermal80'>(() => { try { return localStorage.getItem('edertec-os-print-format')==='thermal80'?'thermal80':'a4' } catch { return 'a4' } })
   const [brasiliaNow,setBrasiliaNow] = useState(()=>new Date())
   const [planInfo,setPlanInfo] = useState<{subscription_status:string|null;trial_ends_at:string|null;ends_at:string|null;plan_name:string|null}|null>(null)
@@ -78,12 +79,12 @@ export default function CompanyWorkspace({company,role,email,onSignOut}:Props) {
   const [notice,setNotice] = useState('')
   useEffect(()=>{if(!notice)return;const timer=window.setTimeout(()=>setNotice(''),5000);return()=>window.clearTimeout(timer)},[notice])
   useEffect(()=>{if(!error)return;const timer=window.setTimeout(()=>setError(''),8000);return()=>window.clearTimeout(timer)},[error])
-  const [showOrder,setShowOrder] = useState(false)
+  const [showOrder,setShowOrder] = usePersistentDraft(`edertec-draft:${company.id}:show-order`,false)
   const [editingOrder,setEditingOrder] = useState<CompanyServiceOrder|null>(null)
   const [customerSearch,setCustomerSearch] = useState('')
   const [orderListSearch,setOrderListSearch] = useState('')
-  const [showCustomer,setShowCustomer] = useState(false)
-  const [showOrderCustomerForm,setShowOrderCustomerForm] = useState(false)
+  const [showCustomer,setShowCustomer] = usePersistentDraft(`edertec-draft:${company.id}:show-customer`,false)
+  const [showOrderCustomerForm,setShowOrderCustomerForm] = usePersistentDraft(`edertec-draft:${company.id}:show-order-customer`,false)
   const [paymentOrder,setPaymentOrder] = useState<CompanyServiceOrder|null>(null)
   const [invoiceOrder,setInvoiceOrder] = useState<CompanyServiceOrder|null>(null)
   const [invoiceDueMode,setInvoiceDueMode] = useState<'15'|'30'|'custom'>('30')
@@ -98,9 +99,9 @@ export default function CompanyWorkspace({company,role,email,onSignOut}:Props) {
   const [overdueDetailsOpen,setOverdueDetailsOpen]=useState(false)
   const [checkingCustomerDebt,setCheckingCustomerDebt]=useState(false)
   const [customerDebtError,setCustomerDebtError]=useState('')
-  const [customerForm,setCustomerForm] = useState({name:'',phone:'',email:'',document:'',notes:''})
+  const [customerForm,setCustomerForm] = usePersistentDraft(`edertec-draft:${company.id}:customer-form`,{name:'',phone:'',email:'',document:'',notes:''})
   const [orderPhotos,setOrderPhotos] = useState<File[]>([])
-  const [orderForm,setOrderForm] = useState({customerId:'',deviceType:'Celular',brand:'',model:'',color:'',serial:'',issue:'',condition:'',accessories:'',priority:'normal' as 'low'|'normal'|'high'|'urgent',price:'0',finalPrice:'0',diagnosis:'',promisedAt:''})
+  const [orderForm,setOrderForm] = usePersistentDraft(`edertec-draft:${company.id}:order-form`,{customerId:'',deviceType:'Celular',brand:'',model:'',color:'',serial:'',issue:'',condition:'',accessories:'',priority:'normal' as 'low'|'normal'|'high'|'urgent',price:'0',finalPrice:'0',diagnosis:'',promisedAt:''})
 
   const load = useCallback(async () => {
     setLoading(true); setError('')
