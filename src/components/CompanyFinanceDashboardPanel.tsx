@@ -45,7 +45,7 @@ export default function CompanyFinanceDashboardPanel({companyId,branchId}:{compa
    const balanceByAccount=new Map(balances.map(row=>[row.account_id,Number(row.current_balance||0)]))
    const selectedAccountIds=new Set(((a.data||[]) as Account[]).map(row=>row.id))
    setAccountBalance(allAccounts.filter(row=>selectedAccountIds.has(row.id)).reduce((sum,row)=>sum+(balanceByAccount.get(row.id)||0),0))
-   const units=[{id:null as string|null,name:'Matriz',balance:0},...branchRows.map((branch:CompanyBranch)=>({id:branch.id,name:branch.name,balance:0}))]
+   const units=[{id:null as string|null,name:'Matriz',balance:0},...branchRows.filter((branch:CompanyBranch)=>branch.name.trim().toLocaleLowerCase('pt-BR')!=='matriz').map((branch:CompanyBranch)=>({id:branch.id,name:branch.name,balance:0}))]
    for(const account of allAccounts){const unit=units.find(item=>item.id===account.branch_id);if(unit)unit.balance+=balanceByAccount.get(account.id)||0;else if(account.branch_id===null)units[0].balance+=balanceByAccount.get(account.id)||0}
    setBranchBalances(units)
    setUpdatedAt(new Date())
@@ -81,7 +81,7 @@ export default function CompanyFinanceDashboardPanel({companyId,branchId}:{compa
   </div>
   <section className="company-panel" style={{marginBottom:16}}>
    <div className="company-panel-head"><div><b>Saldo bancário por unidade</b><small>Saldo atual das contas ativas da matriz e de cada filial</small></div><button className="company-secondary" onClick={()=>setShowBranchBalances(value=>!value)}>{showBranchBalances?'Ocultar':'Mostrar saldos'}</button></div>
-   {showBranchBalances&&<><div className="company-dashboard-stats company-finance-kpis"><article className="purple"><span><Wallet/></span><div><b>Total geral</b><strong>{loading?'—':money(branchBalances.reduce((sum,row)=>sum+row.balance,0))}</strong><small>Matriz + todas as filiais</small></div></article>{branchBalances.map(unit=><article key={unit.id||'main'} className="blue"><span><Building2/></span><div><b>{unit.name}</b><strong>{loading?'—':money(unit.balance)}</strong><small>Saldo das contas bancárias</small></div></article>)}</div></>}
+   {showBranchBalances&&<div className="company-unit-balance-list">{branchBalances.map(unit=><div className="company-unit-balance-row" key={unit.id||'main'}><span><Building2 size={17}/>{unit.name}</span><strong>{loading?'—':money(unit.balance)}</strong></div>)}</div>}
   </section>
   <div className="company-finance-dashboard-grid">
    <section className="company-panel"><div className="company-panel-head"><div><b>Movimentação dos últimos 6 meses</b><small>Comparativo de entradas e saídas</small></div></div>
