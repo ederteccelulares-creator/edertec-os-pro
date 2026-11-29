@@ -15,17 +15,20 @@ concurrency:
 
 jobs:
   backup:
-    name: Database and Storage backup
+    name: Backup Edertec OS Pro and Edertec Finance
     runs-on: ubuntu-latest
-    timeout-minutes: 180
+    timeout-minutes: 240
     environment: backup
     steps:
       - name: Validate required secrets
         shell: bash
         env:
-          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
-          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
-          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          MAIN_DB_URL: ${{ secrets.MAIN_SUPABASE_DB_URL }}
+          MAIN_URL: ${{ secrets.MAIN_SUPABASE_URL }}
+          MAIN_SERVICE_KEY: ${{ secrets.MAIN_SUPABASE_SERVICE_ROLE_KEY }}
+          FINANCE_DB_URL: ${{ secrets.FINANCE_SUPABASE_DB_URL }}
+          FINANCE_URL: ${{ secrets.FINANCE_SUPABASE_URL }}
+          FINANCE_SERVICE_KEY: ${{ secrets.FINANCE_SUPABASE_SERVICE_ROLE_KEY }}
           B2_KEY_ID: ${{ secrets.B2_KEY_ID }}
           B2_APPLICATION_KEY: ${{ secrets.B2_APPLICATION_KEY }}
           B2_BUCKET: ${{ secrets.B2_BUCKET }}
@@ -34,36 +37,51 @@ jobs:
           BACKUP_ENCRYPTION_PASSPHRASE: ${{ secrets.BACKUP_ENCRYPTION_PASSPHRASE }}
         run: |
           set -euo pipefail
-          for name in SUPABASE_DB_URL SUPABASE_URL SUPABASE_SERVICE_ROLE_KEY B2_KEY_ID B2_APPLICATION_KEY B2_BUCKET B2_ENDPOINT B2_REGION BACKUP_ENCRYPTION_PASSPHRASE; do
-            if [ -z "${!name:-}" ]; then echo "::error::Missing GitHub secret: $name"; exit 1; fi
+          for name in MAIN_DB_URL MAIN_URL MAIN_SERVICE_KEY FINANCE_DB_URL FINANCE_URL FINANCE_SERVICE_KEY B2_KEY_ID B2_APPLICATION_KEY B2_BUCKET B2_ENDPOINT B2_REGION BACKUP_ENCRYPTION_PASSPHRASE; do
+            if [ -z "${!name:-}" ]; then echo "::error::Missing GitHub secret required for both-project backup: $name"; exit 1; fi
           done
 
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
 
-      - name: Create encrypted database and Storage backup
+      - name: Create encrypted backups for both Supabase projects
         shell: bash
         env:
-          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
-          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
-          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          MAIN_DB_URL: ${{ secrets.MAIN_SUPABASE_DB_URL }}
+          MAIN_URL: ${{ secrets.MAIN_SUPABASE_URL }}
+          MAIN_SERVICE_KEY: ${{ secrets.MAIN_SUPABASE_SERVICE_ROLE_KEY }}
+          FINANCE_DB_URL: ${{ secrets.FINANCE_SUPABASE_DB_URL }}
+          FINANCE_URL: ${{ secrets.FINANCE_SUPABASE_URL }}
+          FINANCE_SERVICE_KEY: ${{ secrets.FINANCE_SUPABASE_SERVICE_ROLE_KEY }}
           BACKUP_ENCRYPTION_PASSPHRASE: ${{ secrets.BACKUP_ENCRYPTION_PASSPHRASE }}
         run: |
           set -euo pipefail
-          mkdir -p backup-output
-          docker run --rm -e DATABASE_URL="$SUPABASE_DB_URL" -v "$PWD/backup-output:/backup" postgres:17 \
-            sh -lc 'pg_dump "$DATABASE_URL" --format=custom --no-owner --no-acl --file=/backup/database.dump'
-          node scripts/backup/download-storage.mjs
-          printf '{"created_at":"%s","database":"database.dump","storage_directory":"storage","workflow_run_id":"%s"}\n' \
-            "$(date -u +%FT%TZ)" "$GITHUB_RUN_ID" > backup-output/manifest.json
-          tar -czf backup.tar.gz -C backup-output .
-          gpg --batch --yes --pinentry-mode loopback --symmetric --cipher-algo AES256 \
-            --passphrase "$BACKUP_ENCRYPTION_PASSPHRASE" --output backup.tar.gz.gpg backup.tar.gz
-          sha256sum backup.tar.gz.gpg > backup.tar.gz.gpg.sha256
-          rm -rf backup-output backup.tar.gz
+          backup_project() {
+            local project_name="$1"
+            local db_url="$2"
+            local project_url="$3"
+            local service_key="$4"
+            local output="backup-output/$project_name"
+            mkdir -p "$output"
+            echo "Creating database dump for $project_name"
+            docker run --rm -e DATABASE_URL="$db_url" -v "$PWD/$output:/backup" postgres:17 \
+              sh -lc 'pg_dump "$DATABASE_URL" --format=custom --no-owner --no-acl --file=/backup/database.dump'
+            echo "Downloading every Storage bucket for $project_name"
+            SUPABASE_URL="$project_url" SUPABASE_SERVICE_ROLE_KEY="$service_key" BACKUP_STORAGE_DIR="$output/storage" \
+              node scripts/backup/download-storage.mjs
+            printf '{"project":"%s","created_at":"%s","database":"database.dump","storage_directory":"storage","workflow_run_id":"%s"}\n' \
+              "$project_name" "$(date -u +%FT%TZ)" "$GITHUB_RUN_ID" > "$output/manifest.json"
+            tar -czf "$project_name.tar.gz" -C "$output" .
+            gpg --batch --yes --pinentry-mode loopback --symmetric --cipher-algo AES256 \
+              --passphrase "$BACKUP_ENCRYPTION_PASSPHRASE" --output "$project_name.tar.gz.gpg" "$project_name.tar.gz"
+            sha256sum "$project_name.tar.gz.gpg" > "$project_name.tar.gz.gpg.sha256"
+            rm -rf "$output" "$project_name.tar.gz"
+          }
+          backup_project "edertec-os-pro" "$MAIN_DB_URL" "$MAIN_URL" "$MAIN_SERVICE_KEY"
+          backup_project "edertec-finance" "$FINANCE_DB_URL" "$FINANCE_URL" "$FINANCE_SERVICE_KEY"
 
-      - name: Upload encrypted backup to Backblaze B2
+      - name: Upload both encrypted backups to private Backblaze B2
         shell: bash
         env:
           B2_KEY_ID: ${{ secrets.B2_KEY_ID }}
@@ -73,15 +91,16 @@ jobs:
           B2_REGION: ${{ secrets.B2_REGION }}
         run: |
           set -euo pipefail
-          aws --version
           export AWS_ACCESS_KEY_ID="$B2_KEY_ID"
           export AWS_SECRET_ACCESS_KEY="$B2_APPLICATION_KEY"
           export AWS_DEFAULT_REGION="$B2_REGION"
-          PREFIX="edertec-os-pro/$(date -u +%Y/%m/%d)/run-$GITHUB_RUN_ID"
-          aws s3 cp backup.tar.gz.gpg "s3://$B2_BUCKET/$PREFIX/backup.tar.gz.gpg" --endpoint-url "$B2_ENDPOINT"
-          aws s3 cp backup.tar.gz.gpg.sha256 "s3://$B2_BUCKET/$PREFIX/backup.tar.gz.gpg.sha256" --endpoint-url "$B2_ENDPOINT"
-          echo "Encrypted backup uploaded: $PREFIX"
+          PREFIX="edertec-platform/$(date -u +%Y/%m/%d)/run-$GITHUB_RUN_ID"
+          for project in edertec-os-pro edertec-finance; do
+            aws s3 cp "$project.tar.gz.gpg" "s3://$B2_BUCKET/$PREFIX/$project/backup.tar.gz.gpg" --endpoint-url "$B2_ENDPOINT"
+            aws s3 cp "$project.tar.gz.gpg.sha256" "s3://$B2_BUCKET/$PREFIX/$project/backup.tar.gz.gpg.sha256" --endpoint-url "$B2_ENDPOINT"
+          done
+          echo "Both encrypted project backups uploaded: $PREFIX"
 
       - name: Remove temporary backup files
         if: always()
-        run: rm -f backup.tar.gz backup.tar.gz.gpg backup.tar.gz.gpg.sha256
+        run: rm -rf backup-output edertec-os-pro.tar.gz edertec-os-pro.tar.gz.gpg edertec-os-pro.tar.gz.gpg.sha256 edertec-finance.tar.gz edertec-finance.tar.gz.gpg edertec-finance.tar.gz.gpg.sha256
