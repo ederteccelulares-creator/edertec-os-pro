@@ -5676,3 +5676,27 @@ td b { font-weight:650; }
 .company-bank-cell{display:flex;align-items:center;gap:10px;min-width:145px}
 .company-bank-cell>span{display:block}
 .company-bank-cell small{display:block}
+
+
+/* Cartões de contas bancárias para mobile: ações sempre visíveis */
+.company-account-mobile-list{display:none}
+.company-account-mobile-card{padding:15px;margin:12px 0;border:1px solid rgba(190,143,83,.38);border-radius:15px;background:linear-gradient(145deg,rgba(35,30,32,.96),rgba(20,19,23,.98));box-shadow:0 8px 24px rgba(0,0,0,.16)}
+.company-account-mobile-top{display:flex;align-items:center;gap:11px;min-width:0}
+.company-account-mobile-identity{display:flex;flex:1;flex-direction:column;gap:3px;min-width:0}
+.company-account-mobile-identity b{color:#f4eee7;font-size:15px;overflow-wrap:anywhere}
+.company-account-mobile-identity span{color:#d2c4b7;font-size:12px;overflow-wrap:anywhere}
+.company-account-mobile-identity small{color:#a99c91;font-size:11px}
+.company-account-active,.company-account-inactive{flex:0 0 auto;padding:4px 7px;border-radius:20px;font-size:10px;font-weight:750}
+.company-account-active{color:#74d9a1;background:rgba(48,170,108,.12)}
+.company-account-inactive{color:#ff9a9a;background:rgba(220,70,70,.12)}
+.company-account-mobile-balance{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:14px 0;padding:12px 0;border-top:1px solid rgba(190,143,83,.2);border-bottom:1px solid rgba(190,143,83,.2)}
+.company-account-mobile-balance small{color:#c3a66f;font-size:10px;font-weight:800;letter-spacing:1.2px}
+.company-account-mobile-balance strong{color:#f4cc7d;font-size:20px;font-variant-numeric:tabular-nums;text-align:right}
+.company-account-mobile-actions{display:grid;grid-template-columns:1.3fr 1fr;gap:9px}
+.company-account-mobile-actions button{display:flex;align-items:center;justify-content:center;gap:7px;min-height:44px;min-width:0;padding:9px;font-size:12px}
+@media(max-width:760px){
+ .company-account-mobile-list{display:block}
+ .company-account-desktop-table{display:none}
+ .company-account-mobile-actions{grid-template-columns:1.3fr 1fr}
+}
+@media(min-width:761px){.company-account-mobile-list{display:none}.company-account-desktop-table{display:block}}
