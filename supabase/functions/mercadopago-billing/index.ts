@@ -119,6 +119,36 @@ Deno.serve(async (req) => {
     if (!dataId) return response({ received: true });
     if (!await validSignature(req, dataId, webhookSecret)) return response({ error: "Invalid webhook signature." }, 401);
 
+    const eventType = String(url.searchParams.get("type") || url.searchParams.get("topic") || body.type || "");
+    if (eventType.includes("subscription_preapproval")) {
+      const subscriptionResponse = await fetch(`https://api.mercadopago.com/preapproval/${encodeURIComponent(dataId)}`, {
+        headers: { Authorization: `Bearer ${accessToken}` },
+      });
+      if (!subscriptionResponse.ok) return response({ error: "Could not verify subscription with Mercado Pago." }, 502);
+      const mpSubscription = await subscriptionResponse.json();
+      const externalReference = String(mpSubscription.external_reference || "");
+      if (!externalReference) return response({ received: true });
+      const mpStatus = String(mpSubscription.status || "pending");
+      const localStatus = mpStatus === "authorized" ? "active" : mpStatus === "cancelled" ? "cancelled" : mpStatus === "paused" ? "paused" : "pending";
+      const { data: localSubscription, error: subscriptionLookupError } = await admin.from("company_subscriptions")
+        .select("id,plan_id,status").eq("external_reference", externalReference).eq("billing_mode", "recurring").maybeSingle();
+      if (subscriptionLookupError) return response({ error: "Subscription lookup failed." }, 500);
+      if (!localSubscription) return response({ received: true });
+      const update: Record<string, unknown> = { status: localStatus, provider_subscription_id: String(mpSubscription.id), payer_email: String(mpSubscription.payer_email || "") };
+      if (localStatus === "active" && localSubscription.status !== "active") {
+        const { data: planRow } = await admin.from("subscription_plans").select("billing_interval").eq("id", localSubscription.plan_id).maybeSingle();
+        const interval = planRow?.billing_interval;
+        const end = new Date();
+        if (interval === "monthly") end.setMonth(end.getMonth() + 1);
+        else if (interval === "yearly") end.setFullYear(end.getFullYear() + 1);
+        update.starts_at = new Date().toISOString();
+        update.ends_at = interval === "monthly" || interval === "yearly" ? end.toISOString() : null;
+      }
+      const { error: subscriptionUpdateError } = await admin.from("company_subscriptions").update(update).eq("id", localSubscription.id);
+      if (subscriptionUpdateError) return response({ error: "Could not update subscription status." }, 500);
+      return response({ received: true });
+    }
+
     const paymentResponse = await fetch(`https://api.mercadopago.com/v1/payments/${encodeURIComponent(dataId)}`, {
       headers: { Authorization: `Bearer ${accessToken}` },
     });
@@ -162,9 +192,10 @@ Deno.serve(async (req) => {
   const { data: userData, error: userError } = await userClient.auth.getUser(jwt);
   if (userError || !userData.user) return response({ error: "Invalid session." }, 401);
 
-  let input: { company_id?: string; plan_id?: string };
+  let input: { company_id?: string; plan_id?: string; billing_mode?: "one_time" | "recurring" };
   try { input = await req.json(); } catch { return response({ error: "Invalid JSON." }, 400); }
   if (!input.company_id || !input.plan_id) return response({ error: "Choose a company and plan." }, 400);
+  const billingMode = input.billing_mode === "recurring" ? "recurring" : "one_time";
 
   // Read the signed-in user's own active membership through their authenticated session.
   // The company_members RLS policy intentionally allows this read only for auth.uid().
@@ -183,6 +214,54 @@ Deno.serve(async (req) => {
   const { data: plan } = await admin.from("subscription_plans")
     .select("id,name,price,billing_interval,is_active").eq("id", input.plan_id).eq("is_active", true).maybeSingle();
   if (!plan || Number(plan.price) <= 0) return response({ error: "Selected plan is unavailable." }, 400);
+
+  if (billingMode === "recurring") {
+    const payerEmail = String(userData.user.email || "").trim();
+    if (!payerEmail) return response({ error: "A conta precisa ter um e-mail válido para ativar a cobrança recorrente." }, 400);
+    const frequency = plan.billing_interval === "monthly" ? 1 : plan.billing_interval === "yearly" ? 12 : 0;
+    if (!frequency) return response({ error: "Este plano não permite renovação automática. Escolha pagamento único." }, 400);
+    const externalReference = crypto.randomUUID();
+    const { data: pendingSubscription, error: pendingError } = await admin.from("company_subscriptions").insert({
+      company_id: company.id,
+      plan_id: plan.id,
+      status: "pending",
+      billing_mode: "recurring",
+      provider: "mercadopago",
+      payer_email: payerEmail,
+      external_reference: externalReference,
+      starts_at: new Date().toISOString(),
+    }).select("id").single();
+    if (pendingError || !pendingSubscription) {
+      console.error("recurring_subscription_reservation_failed", pendingError?.message);
+      return response({ error: "Não foi possível reservar a assinatura recorrente." }, 500);
+    }
+    const subscriptionResponse = await fetch("https://api.mercadopago.com/preapproval", {
+      method: "POST",
+      headers: { Authorization: `Bearer ${accessToken}`, "Content-Type": "application/json" },
+      body: JSON.stringify({
+        reason: `Edertec OS Pro - ${plan.name}`,
+        external_reference: externalReference,
+        payer_email: payerEmail,
+        auto_recurring: {
+          frequency,
+          frequency_type: "months",
+          transaction_amount: Number(plan.price),
+          currency_id: "BRL",
+        },
+        back_url: `${siteUrl}/?billing=recurring`,
+      }),
+    });
+    const subscription = await subscriptionResponse.json();
+    if (!subscriptionResponse.ok || !subscription.init_point || !subscription.id) {
+      await admin.from("company_subscriptions").update({ status: "cancelled" }).eq("id", pendingSubscription.id);
+      console.error("mercadopago_preapproval_creation_failed", subscription);
+      return response({ error: "O Mercado Pago não conseguiu criar a assinatura automática." }, 502);
+    }
+    await admin.from("company_subscriptions").update({
+      provider_subscription_id: String(subscription.id),
+    }).eq("id", pendingSubscription.id);
+    return response({ checkout_url: subscription.init_point, subscription_id: pendingSubscription.id, billing_mode: "recurring" });
+  }
 
   const { data: paymentRows, error: insertError } = await admin.rpc("create_platform_checkout_payment", {
     p_company_id: company.id,
