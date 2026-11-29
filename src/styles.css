@@ -5641,3 +5641,13 @@ td b { font-weight:650; }
 .company-balance-adjust-actions{display:grid;grid-template-columns:minmax(100px,.7fr) minmax(0,1.5fr);gap:10px}
 .company-balance-adjust-actions button{min-height:48px}
 @media(max-width:600px){.company-balance-adjust{gap:14px;padding:15px;margin:14px 0;border-radius:15px}.company-balance-adjust-head h3{font-size:19px}.company-balance-adjust-actions{grid-template-columns:1fr}.company-balance-adjust-actions button{width:100%}.company-balance-input-wrap input{height:54px;font-size:23px!important}}
+
+
+/* Resumo compacto dos saldos por unidade */
+.company-unit-balance-list{display:grid;gap:0;border:1px solid rgba(190,143,83,.32);border-radius:13px;overflow:hidden;background:rgba(10,10,13,.2)}
+.company-unit-balance-row{display:flex;align-items:center;justify-content:space-between;gap:14px;min-height:58px;padding:13px 16px;border-bottom:1px solid rgba(190,143,83,.18)}
+.company-unit-balance-row:last-child{border-bottom:0}
+.company-unit-balance-row>span{display:flex;align-items:center;gap:10px;color:#e8ded4;font-weight:650}
+.company-unit-balance-row>span svg{color:#d9b46f;flex:0 0 auto}
+.company-unit-balance-row strong{color:#f2cc7e;font-size:17px;font-variant-numeric:tabular-nums;text-align:right}
+@media(max-width:600px){.company-unit-balance-row{min-height:52px;padding:12px}.company-unit-balance-row strong{font-size:15px}}
