@@ -45,7 +45,6 @@ export default function CompanyAuthGate() {
   const [registrationInfo, setRegistrationInfo] = useState<{companyCode:string;username:string;email:string}|null>(null)
 
   const refreshMemberships = useCallback(async () => {
-    setSelected(null)
     const rows = await listMyCompanies()
     const hasEpartsMembership = rows.some(row => row.company_id === EPARTS_COMPANY_ID)
     if (hasEpartsMembership) setEpartsMember(true)
@@ -123,10 +122,21 @@ export default function CompanyAuthGate() {
       }
       if (alive) setLoading(false)
     })
-    const {data:{subscription}} = supabase.auth.onAuthStateChange((_event,next) => {
+    const {data:{subscription}} = supabase.auth.onAuthStateChange((event,next) => {
       setSession(next)
-      if (!next) { setMemberships([]); setSelected(null); setPlatformAdmin(false); setEpartsMember(false) }
-      else { setMemberships([]); setSelected(null); setPlatformAdmin(false); window.setTimeout(() => { finishPendingCompany(next.user).catch(e => setError(e instanceof Error ? e.message : 'Não foi possível concluir o cadastro da empresa.')) .finally(() => refreshMemberships().catch(e => setError(e instanceof Error ? e.message : 'Erro ao carregar assistências.'))) },0) }
+      if (event === 'SIGNED_OUT' || !next) {
+        setMemberships([]); setSelected(null); setPlatformAdmin(false); setEpartsMember(false)
+        return
+      }
+      // Renovação automática do token não é um novo login: mantenha a empresa
+      // selecionada e o workspace montado para preservar a tela em uso.
+      if (event !== 'SIGNED_IN' && event !== 'INITIAL_SESSION') return
+      setPlatformAdmin(false)
+      window.setTimeout(() => {
+        finishPendingCompany(next.user)
+          .catch(e => setError(e instanceof Error ? e.message : 'Não foi possível concluir o cadastro da empresa.'))
+          .finally(() => refreshMemberships().catch(e => setError(e instanceof Error ? e.message : 'Erro ao carregar assistências.')))
+      }, 0)
     })
     return () => { alive = false; subscription.unsubscribe() }
   }, [refreshMemberships])
