@@ -98,6 +98,7 @@ export default function CompanyWorkspace({company,role,email,onSignOut}:Props) {
   const [paymentNotes,setPaymentNotes] = useState('')
   const [paymentAccountId,setPaymentAccountId] = useState('')
   const [financialAccounts,setFinancialAccounts] = useState<Array<{id:string;account_name:string;bank_name:string;branch_id:string|null}>>([])
+  const [branchFinancialBalances,setBranchFinancialBalances] = useState<Record<string,number>>({})
   const [overdueReceivables,setOverdueReceivables]=useState<OverdueReceivable[]>([])
   const [overdueDetailsOpen,setOverdueDetailsOpen]=useState(false)
   const [checkingCustomerDebt,setCheckingCustomerDebt]=useState(false)
@@ -109,11 +110,20 @@ export default function CompanyWorkspace({company,role,email,onSignOut}:Props) {
   const load = useCallback(async () => {
     setLoading(true); setError('')
     try {
-      const [b,a] = await Promise.all([
+      const [b,a,balanceResult] = await Promise.all([
         listCompanyBranches(company.id),
         supabase!.from('company_financial_accounts').select('id,account_name,bank_name,branch_id').eq('company_id',company.id).eq('is_active',true).order('account_name'),
+        supabase!.rpc('list_company_financial_account_balances',{p_company_id:company.id}),
       ])
       if(a.error)throw a.error
+      if(balanceResult.error)throw balanceResult.error
+      const balanceByAccount=new Map<string,number>(((balanceResult.data||[]) as Array<{account_id:string;current_balance:number}>).map(row=>[row.account_id,Number(row.current_balance||0)]))
+      const balancesByUnit:Record<string,number>={}
+      for(const account of (a.data||[]) as Array<{id:string;branch_id:string|null}>){
+        const key=account.branch_id||'__matrix__'
+        balancesByUnit[key]=(balancesByUnit[key]||0)+(balanceByAccount.get(account.id)||0)
+      }
+      setBranchFinancialBalances(balancesByUnit)
       setBranches(b); setFinancialAccounts(a.data||[])
       if(role!=='finance'){
         const [c,o]=await Promise.all([listCompanyCustomers(company.id),listCompanyServiceOrders({companyId:company.id,branchId:branchId||null,limit:250})])
@@ -548,7 +558,8 @@ export default function CompanyWorkspace({company,role,email,onSignOut}:Props) {
           <div className="company-form-actions"><button className="company-primary" disabled={busy||newBranchName.trim().length<2}>{busy?'Cadastrando...':'Cadastrar filial'}</button></div>
         </form>
         <h3>Filiais cadastradas</h3>
-        {branches.length===0?<p className="company-empty">Nenhuma filial cadastrada.</p>:<div className="company-table-wrap"><table><thead><tr><th>FILIAL</th><th>TELEFONE</th><th>E-MAIL</th></tr></thead><tbody>{branches.map(branch=><tr key={branch.id}><td><b>{branch.name}</b></td><td>{branch.phone||'—'}</td><td>{branch.email||'—'}</td></tr>)}</tbody></table></div>}
+        {branches.length===0?<p className="company-empty">Nenhuma filial cadastrada.</p>:<div className="company-table-wrap"><table><thead><tr><th>FILIAL</th><th>TELEFONE</th><th>E-MAIL</th><th>SALDO ATUAL</th></tr></thead><tbody>{branches.map(branch=><tr key={branch.id}><td><b>{branch.name}</b></td><td>{branch.phone||'—'}</td><td>{branch.email||'—'}</td><td><b>{money(branch.name.trim().toLowerCase()==='matriz'?(branchFinancialBalances['__matrix__']||0):(branchFinancialBalances[branch.id]||0))}</b></td></tr>)}</tbody></table></div>}
+        <small className="company-branch-balance-note">Saldo calculado pelas contas bancárias ativas vinculadas a cada unidade.</small>
       </section>}
       {error&&<div className="company-error-banner">{error}</div>}{notice&&<div className="company-notice-banner">{notice}</div>}
       {tab==='orders'&&<section className="company-panel">
