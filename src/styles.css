@@ -5127,6 +5127,9 @@ td b { font-weight:650; }
     width: 100%;
     min-width: 0;
   }
+  /* These two pages previously added the same top inset locally. The body now owns it. */
+  .ep-public { padding-top: 0 !important; }
+  .ep-supplier-root { padding-top: 16px !important; }
   input, select, textarea, button {
     scroll-margin-top: calc(env(safe-area-inset-top, 0px) + 12px);
     scroll-margin-bottom: calc(env(safe-area-inset-bottom, 0px) + 16px);
