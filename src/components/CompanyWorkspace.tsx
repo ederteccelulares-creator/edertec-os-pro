@@ -445,8 +445,13 @@ export default function CompanyWorkspace({company,role,email,onSignOut}:Props) {
           {canAdmin&&<button className={tab==='team'?'active':''} onClick={()=>navigate('team')}><Users size={18}/> Funcionários e usuários</button>}
         </div>
         <div className="company-nav-section">
-          <span className="company-nav-section-label">CAIXA</span>
+          <span className="company-nav-section-label">FINANCEIRO</span>
           <button className={tab==='cash'?'active':''} onClick={()=>navigate('cash')}><Wallet size={18}/> Caixa</button>
+          <button className={tab==='entries'?'active':''} onClick={()=>navigate('entries')}><Receipt size={18}/> Contas a pagar/receber</button>
+          <button className={tab==='accounts'?'active':''} onClick={()=>navigate('accounts')}><Building2 size={18}/> Contas bancárias</button>
+          <button className={tab==='creditCards'?'active':''} onClick={()=>navigate('creditCards')}><CreditCard size={18}/> Cartões de crédito</button>
+          <button className={tab==='cardInvoices'?'active':''} onClick={()=>navigate('cardInvoices')}><Receipt size={18}/> Faturas e parcelas</button>
+          <button className={tab==='expenseReport'?'active':''} onClick={()=>navigate('expenseReport')}><Wallet size={18}/> Relatório de despesas</button>
         </div>
         <div className="company-nav-section">
           <span className="company-nav-section-label">OUTROS MÓDULOS</span>
