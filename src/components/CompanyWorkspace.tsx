@@ -38,7 +38,7 @@ export default function CompanyWorkspace({company,role,email,onSignOut}:Props) {
   const [tab,setTab] = useState<WorkspaceTab>(() => {
     try {
       const saved = window.localStorage.getItem(tabStorageKey)
-      const commonTabs: WorkspaceTab[] = role==='finance' ? financeOnlyTabs : ['dashboard','orders','customers','support','help']
+      const commonTabs: WorkspaceTab[] = role==='finance' ? financeOnlyTabs : ['dashboard','orders','customers','cash','support','help']
       const managerTabs: WorkspaceTab[] = ['inventory','suppliers','purchases','receipts','partPurchases','cash','entries','expenseReport','accounts','creditCards','cardInvoices','pos','posHistory','posReports','customerPortal']
       const adminTabs: WorkspaceTab[] = ['backup','settings','team','plans']
       const allowedTabs = [...commonTabs, ...(['owner','admin','manager'].includes(role) ? managerTabs : []), ...(['owner','admin'].includes(role) ? adminTabs : [])]
@@ -383,7 +383,7 @@ export default function CompanyWorkspace({company,role,email,onSignOut}:Props) {
     if(financialTabs.includes(next)&&role!=='finance'){setFinanceAccessNotice(true);setMenuOpen(false);return}
     if(isFinance&&!financeOnlyTabs.includes(next))return
     if(next==='plans'&&!canAdmin)return
-    const managementTabs = ['pos','posHistory','posReports','customerPortal','inventory','suppliers','purchases','cash','entries','accounts']
+    const managementTabs = ['pos','posHistory','posReports','customerPortal','inventory','suppliers','purchases','entries','accounts']
     if (managementTabs.includes(next) && !canManage && !isFinance) return
     if ((next==='settings'||next==='backup'||next==='team') && !canAdmin) return
     if (next==='backup' && !canAdmin) return
@@ -443,7 +443,7 @@ export default function CompanyWorkspace({company,role,email,onSignOut}:Props) {
           {canManage&&<button className={tab==='customerPortal'?'active':''} onClick={()=>navigate('customerPortal')}><Smartphone size={18}/> Área do Cliente</button>}
           {canAdmin&&<button className={tab==='team'?'active':''} onClick={()=>navigate('team')}><Users size={18}/> Funcionários e usuários</button>}
         </div>
-        {canManage&&<div className="company-nav-section">
+        <div className="company-nav-section">
           <span className="company-nav-section-label">FINANCEIRO</span>
           <button className={tab==='cash'?'active':''} onClick={()=>navigate('cash')}><Wallet size={18}/> Caixa</button>
           <button className={tab==='entries'?'active':''} onClick={()=>navigate('entries')}><Receipt size={18}/> Contas a pagar/receber</button>
