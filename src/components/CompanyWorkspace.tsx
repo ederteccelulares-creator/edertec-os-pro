@@ -359,7 +359,8 @@ export default function CompanyWorkspace({company,role,email,onSignOut}:Props) {
   const activeOrders = orders.filter(o=>!['delivered','cancelled'].includes(o.status))
   const pendingOrders = orders.filter(o=>o.status==='waiting_approval')
   const orderRevenue = orders.reduce((sum,o)=>sum+Number(o.final_price||o.estimated_price||0),0)
-  const isFinance = role==='finance'\n  const canManage = role==='owner'||role==='admin'||role==='manager'
+  const isFinance = role==='finance'
+  const canManage = role==='owner'||role==='admin'||role==='manager'
   const canAdmin = role==='owner'||role==='admin'
   const navigate = (next: typeof tab) => {
     if(isFinance&&!financeOnlyTabs.includes(next))return
@@ -382,8 +383,9 @@ export default function CompanyWorkspace({company,role,email,onSignOut}:Props) {
           <option value="">Todas as filiais</option>
           {branches.map(b=><option key={b.id} value={b.id}>{b.name}</option>)}
         </select>
-      </div>
-      <nav className="company-mobile-organized-nav">\n        {isFinance&&<div className="company-nav-section"><span className="company-nav-section-label">FINANCEIRO</span><button className={tab==='dashboard'?'active':''} onClick={()=>navigate('dashboard')}><LayoutDashboard size={18}/> Visão financeira</button><button className={tab==='entries'?'active':''} onClick={()=>navigate('entries')}><Receipt size={18}/> Contas a pagar/receber</button><button className={tab==='accounts'?'active':''} onClick={()=>navigate('accounts')}><Building2 size={18}/> Contas bancárias</button><button className={tab==='creditCards'?'active':''} onClick={()=>navigate('creditCards')}><CreditCard size={18}/> Cartões de crédito</button><button className={tab==='cardInvoices'?'active':''} onClick={()=>navigate('cardInvoices')}><Receipt size={18}/> Faturas e parcelas</button><button className={tab==='expenseReport'?'active':''} onClick={()=>navigate('expenseReport')}><Wallet size={18}/> Relatório de despesas</button></div>}\n        {!isFinance&&<>
+      </div>}
+      <nav className="company-mobile-organized-nav">
+        {isFinance&&<div className="company-nav-section"><span className="company-nav-section-label">FINANCEIRO</span><button className={tab==='dashboard'?'active':''} onClick={()=>navigate('dashboard')}><LayoutDashboard size={18}/> Visão financeira</button><button className={tab==='entries'?'active':''} onClick={()=>navigate('entries')}><Receipt size={18}/> Contas a pagar/receber</button><button className={tab==='accounts'?'active':''} onClick={()=>navigate('accounts')}><Building2 size={18}/> Contas bancárias</button><button className={tab==='creditCards'?'active':''} onClick={()=>navigate('creditCards')}><CreditCard size={18}/> Cartões de crédito</button><button className={tab==='cardInvoices'?'active':''} onClick={()=>navigate('cardInvoices')}><Receipt size={18}/> Faturas e parcelas</button><button className={tab==='expenseReport'?'active':''} onClick={()=>navigate('expenseReport')}><Wallet size={18}/> Relatório de despesas</button></div>}\n        {!isFinance&&<>
         <div className="company-nav-section">
           <span className="company-nav-section-label">PRINCIPAL</span>
           <button className={tab==='dashboard'?'active':''} onClick={()=>navigate('dashboard')}><LayoutDashboard size={18}/> Dashboard</button>
