@@ -107,7 +107,7 @@ export default function CompanyWorkspace({company,role,email,onSignOut}:Props) {
     setLoading(true); setError('')
     try {
       const [b,a] = await Promise.all([
-        listCompanyBranches(company.id),
+        role==='finance' ? Promise.resolve([] as CompanyBranch[]) : listCompanyBranches(company.id),
         supabase!.from('company_financial_accounts').select('id,account_name,bank_name,branch_id').eq('company_id',company.id).eq('is_active',true).order('account_name'),
       ])
       if(a.error)throw a.error
@@ -147,7 +147,7 @@ export default function CompanyWorkspace({company,role,email,onSignOut}:Props) {
 
   useEffect(()=>{
     let alive=true
-    if(!supabase){setPlanInfo(null);return}
+    if(!supabase || role==='finance'){setPlanInfo(null);setAvailablePlans([]);return ()=>{alive=false}}
     void loadSubscriptionPlans()
     supabase.rpc('get_company_access_status',{target_company_id:company.id}).then(({data,error})=>{
       if(!alive)return
