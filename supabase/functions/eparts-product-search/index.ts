@@ -61,7 +61,7 @@ Deno.serve(async (req: Request) => {
     for (const image of images) {
       const key = String(image.title || "").toLowerCase().trim();
       const url = image.original || image.thumbnail;
-      if (key && typeof url === "string" && /^https?:\\/\\//i.test(url)) imageByTitle.set(key, url);
+      if (key && typeof url === "string" && /^https?:\/\//i.test(url)) imageByTitle.set(key, url);
     }
 
     const results = organic.slice(0, 10).map((item: Record<string, unknown>) => {
