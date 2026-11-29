@@ -120,6 +120,35 @@ Deno.serve(async (req) => {
     if (!await validSignature(req, dataId, webhookSecret)) return response({ error: "Invalid webhook signature." }, 401);
 
     const eventType = String(url.searchParams.get("type") || url.searchParams.get("topic") || body.type || "");
+    if (eventType.includes("subscription_authorized_payment")) {
+      const invoiceResponse = await fetch(`https://api.mercadopago.com/authorized_payments/${encodeURIComponent(dataId)}`, {
+        headers: { Authorization: `Bearer ${accessToken}` },
+      });
+      if (!invoiceResponse.ok) return response({ error: "Could not verify recurring invoice with Mercado Pago." }, 502);
+      const invoice = await invoiceResponse.json();
+      const preapprovalId = String(invoice.preapproval_id || "");
+      if (!preapprovalId) return response({ received: true });
+      const { data: recurring, error: recurringLookupError } = await admin.from("company_subscriptions")
+        .select("id,plan_id").eq("provider", "mercadopago").eq("provider_subscription_id", preapprovalId).eq("billing_mode", "recurring").maybeSingle();
+      if (recurringLookupError) return response({ error: "Recurring invoice lookup failed." }, 500);
+      if (!recurring) return response({ received: true });
+      const invoiceStatus = String(invoice.status || "");
+      if (invoiceStatus === "approved") {
+        const { data: planRow } = await admin.from("subscription_plans").select("billing_interval").eq("id", recurring.plan_id).maybeSingle();
+        const nextEnd = new Date();
+        if (planRow?.billing_interval === "monthly") nextEnd.setMonth(nextEnd.getMonth() + 1);
+        else if (planRow?.billing_interval === "yearly") nextEnd.setFullYear(nextEnd.getFullYear() + 1);
+        else return response({ error: "Recurring plan interval is invalid." }, 422);
+        const { error: renewalError } = await admin.from("company_subscriptions").update({
+          status: "active",
+          starts_at: new Date().toISOString(),
+          ends_at: nextEnd.toISOString(),
+        }).eq("id", recurring.id);
+        if (renewalError) return response({ error: "Could not extend recurring subscription." }, 500);
+      }
+      return response({ received: true });
+    }
+
     if (eventType.includes("subscription_preapproval")) {
       const subscriptionResponse = await fetch(`https://api.mercadopago.com/preapproval/${encodeURIComponent(dataId)}`, {
         headers: { Authorization: `Bearer ${accessToken}` },
@@ -251,6 +280,7 @@ Deno.serve(async (req) => {
           currency_id: "BRL",
         },
         back_url: `${siteUrl}/?billing=recurring`,
+        notification_url: `${supabaseUrl}/functions/v1/mercadopago-billing?action=webhook`,
       }),
     });
     const subscription = await subscriptionResponse.json();
