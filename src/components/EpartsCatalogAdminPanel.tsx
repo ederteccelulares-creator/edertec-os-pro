@@ -313,7 +313,19 @@ export default function EpartsCatalogAdminPanel({companyId,initialTab='products'
     if(!productForm.name.trim()||!productForm.supplierId||!Number.isFinite(cost)||!Number.isFinite(price)||!Number.isInteger(stock)||cost<0||price<0||stock<0){setError('Informe o nome, selecione o fornecedor e confira preços e estoque.');return}
     setBusy(true);setError('');setNotice('')
     try{
-      const payload={name:productForm.name.trim(),sku:productForm.sku.trim()||null,barcode:productForm.barcode.trim()||null,description:productForm.description.trim()||null,image_url:productForm.imageUrl.trim()||null,brand_id:productForm.brandId||null,supplier_id:productForm.supplierId||null,cost_price:cost,sale_price:price,stock_quantity:stock,show_in_catalog:productForm.showInCatalog}
+      let savedImageUrl=productForm.imageUrl.trim()||null
+      if(savedImageUrl?.startsWith('data:image/')){
+        const response=await fetch(savedImageUrl)
+        if(!response.ok)throw new Error('Não foi possível preparar a foto para salvar.')
+        const imageBlob=await response.blob()
+        if(imageBlob.size>5*1024*1024)throw new Error('A foto ultrapassa o limite de 5 MB. Escolha uma imagem menor.')
+        const extension=imageBlob.type==='image/png'?'png':imageBlob.type==='image/jpeg'?'jpg':'webp'
+        const imagePath=companyId+'/products/'+crypto.randomUUID()+'.'+extension
+        const {error:uploadError}=await supabase.storage.from('product-images').upload(imagePath,imageBlob,{contentType:imageBlob.type||'image/webp',upsert:false,cacheControl:'31536000'})
+        if(uploadError)throw new Error('A foto não foi salva no armazenamento: '+uploadError.message)
+        savedImageUrl=supabase.storage.from('product-images').getPublicUrl(imagePath).data.publicUrl
+      }
+      const payload={name:productForm.name.trim(),sku:productForm.sku.trim()||null,barcode:productForm.barcode.trim()||null,description:productForm.description.trim()||null,image_url:savedImageUrl,brand_id:productForm.brandId||null,supplier_id:productForm.supplierId||null,cost_price:cost,sale_price:price,stock_quantity:stock,show_in_catalog:productForm.showInCatalog}
       const result=editingProductId
         ?await supabase.from('eparts_products').update(payload).eq('company_id',companyId).eq('id',editingProductId)
         :await supabase.from('eparts_products').insert({company_id:companyId,...payload,is_active:true})
