@@ -383,7 +383,7 @@ export default function CompanyWorkspace({company,role,email,onSignOut}:Props) {
     <button className={menuOpen?'company-drawer-scrim visible':'company-drawer-scrim'} onClick={()=>setMenuOpen(false)} aria-label="Fechar menu"/>
     <aside className={menuOpen?'company-sidebar drawer-open':'company-sidebar'}>
       <div className="company-logo"><span><Smartphone/></span><div><b>EDERTEC <i>OS PRO</i></b><small>GESTÃO DE ASSISTÊNCIAS</small></div><button className="company-drawer-close" onClick={()=>setMenuOpen(false)} aria-label="Fechar menu"><X/></button></div>
-      <div className="company-current">{companyInfo.name}</div>
+      <div className="company-current"><b>{companyInfo.name}</b><small>CÓDIGO DA EMPRESA: {companyInfo.login_code||"Indisponível"}</small></div>
       {<div className="company-branch-switch">
         <label htmlFor="company-branch-select">{isFinance?'UNIDADE FINANCEIRA':'FILIAL / MATRIZ'}</label>
         <select id="company-branch-select" value={branchId} onChange={e=>setBranchId(e.target.value)}>
