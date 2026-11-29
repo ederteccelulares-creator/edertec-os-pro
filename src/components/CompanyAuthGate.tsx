@@ -316,7 +316,7 @@ export default function CompanyAuthGate() {
       <p><b>E-mail:</b> {registrationInfo.email}</p>
       <p>Entre com seu e-mail e senha. Para funcionários, use o código da empresa, usuário e PIN.</p>
       <button className="company-link" onClick={()=>setRegistrationInfo(null)}>Continuar</button>
-    </section>}</><CompanyWorkspace company={selected} role={memberships.find(m=>m.company_id===selected.id)?.role||'technician'} email={session.user.email||''} onSignOut={signOut}/></>
+    </section>}</><CompanyWorkspace key={selected.id} company={selected} role={memberships.find(m=>m.company_id===selected.id)?.role||'technician'} email={session.user.email||''} onSignOut={signOut}/></>
   }
 
   if (memberships.length>1) return <main className="company-auth"><section className="company-auth-card"><h1>Selecione sua assistência</h1><div className="company-select-list">{memberships.map(m=>{const c=Array.isArray(m.companies)?m.companies[0]:m.companies;return c?<button key={m.company_id} onClick={()=>setSelected(c)}><Building2/><span><b>{c.name}</b><small>{m.role}</small></span></button>:null})}</div><button className="company-link" onClick={signOut}><LogOut size={15}/> Sair</button></section></main>
