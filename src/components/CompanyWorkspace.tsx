@@ -39,7 +39,7 @@ export default function CompanyWorkspace({company,role,email,onSignOut}:Props) {
       if (['pos','inventory','suppliers','purchases','cash','entries','accounts','customerPortal'].includes(saved) && !['owner','admin','manager'].includes(role)) return 'dashboard'
       return saved as 'dashboard'|'orders'|'customers'|'inventory'|'suppliers'|'purchases'|'receipts'|'partPurchases'|'cash'|'entries'|'expenseReport'|'accounts'|'creditCards'|'cardInvoices'|'pos'|'backup'|'settings'|'customerPortal'|'support'|'team'|'plans'
     } catch { return 'dashboard' }
-  })()
+  })
   useEffect(() => {
     try { window.sessionStorage.setItem('edertec-os-pro-active-tab:'+company.id, tab) } catch { /* armazenamento indisponível */ }
   }, [company.id, tab])
