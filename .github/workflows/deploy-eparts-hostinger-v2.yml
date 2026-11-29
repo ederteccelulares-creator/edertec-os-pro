@@ -20,7 +20,7 @@ jobs:
       - name: Checkout dedicated Eparts branch
         uses: actions/checkout@v4
         with:
-          ref: eparts-dedicated-workspace
+          ref: ${{ github.sha }}
           persist-credentials: false
 
       - name: Setup Node.js
@@ -34,22 +34,24 @@ jobs:
       - name: Build Eparts for /eparts/
         env:
           VITE_SUPABASE_URL: https://btouoeftgatyrvuobicr.supabase.co
-          VITE_SUPABASE_ANON_KEY: sb_publishable_Ve97MvIsk4cVBwcrL03JCQ_SAMzQ-CN
+          VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
         run: |
+          set -eu
           test -n "$VITE_SUPABASE_URL"
           test -n "$VITE_SUPABASE_ANON_KEY"
           npm run build -- --mode eparts
           test -s dist/index.html
           test -d dist/assets
+          grep -q '/eparts/assets/' dist/index.html
 
       - name: Install FTP client
-        if: github.event_name == 'workflow_dispatch'
+        if: ${{ github.event_name == 'workflow_dispatch' }}
         run: |
           sudo apt-get update
           sudo apt-get install -y lftp
 
       - name: Validate FTP jail and credentials
-        if: github.event_name == 'workflow_dispatch'
+        if: ${{ github.event_name == 'workflow_dispatch' }}
         env:
           FTP_SERVER: ${{ secrets.FTP_SERVER }}
           FTP_PORT: ${{ secrets.FTP_PORT }}
@@ -60,23 +62,26 @@ jobs:
           set -eu
           test "$FTP_SERVER" = "45.132.157.199"
           test "$FTP_PORT" = "21"
-          test "$FTP_SERVER_DIR" = "/"
+          test "$FTP_SERVER_DIR" = "/eparts"
+          test "$FTP_SERVER_DIR" != "/"
           test -n "$FTP_USERNAME"
           test -n "$FTP_PASSWORD"
 
-      - name: Upload without remote deletion
-        if: github.event_name == 'workflow_dispatch'
+      - name: Upload Eparts only (no remote deletion)
+        if: ${{ github.event_name == 'workflow_dispatch' }}
         env:
           FTP_SERVER: ${{ secrets.FTP_SERVER }}
           FTP_PORT: ${{ secrets.FTP_PORT }}
           FTP_USERNAME: ${{ secrets.FTP_USERNAME }}
           FTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
+          FTP_SERVER_DIR: ${{ secrets.FTP_SERVER_DIR }}
         run: |
           set -eu
           lftp -u "$FTP_USERNAME","$FTP_PASSWORD" -p "$FTP_PORT" "ftp://$FTP_SERVER" -e "
             set cmd:fail-exit yes
             set ftp:passive-mode true
             set ssl:check-hostname no
-            mirror --reverse --verbose ./dist/ /
+            mkdir -p $FTP_SERVER_DIR
+            mirror --reverse --verbose ./dist/ $FTP_SERVER_DIR/
             bye
           "
