@@ -315,7 +315,6 @@ export default function EpartsPublicCatalog(){
    </div>
    <div className="ep-store-hero-visual" aria-label="Produtos em destaque">
     {catalogSettings.hero_image_url?<img className="ep-store-custom-hero-image" src={catalogSettings.hero_image_url} alt="Destaque EPARTS"/>:<>{products.slice(0,3).map((p,i)=><div className={`ep-store-hero-product ep-store-hero-product-${i+1}`} key={p.product_id}>{p.image_url?<img src={p.image_url} alt={p.name}/>:<ShoppingBag size={42}/>}<span>{p.name}</span></div>)}{products.length===0&&<div className="ep-store-hero-glow"><Smartphone size={112}/></div>}</>}
-   </div>}
    </div>
    <div className="ep-store-hero-trust"><div><Truck size={20}/><span>Entrega rápida</span></div><div><ShieldCheck size={20}/><span>Qualidade garantida</span></div><div><CreditCard size={20}/><span>Compra segura</span></div></div>
   </div></section>
