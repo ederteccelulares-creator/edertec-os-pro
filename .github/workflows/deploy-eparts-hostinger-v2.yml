@@ -34,7 +34,7 @@ jobs:
       - name: Build Eparts for /eparts/
         env:
           VITE_SUPABASE_URL: https://btouoeftgatyrvuobicr.supabase.co
-          VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
+          VITE_SUPABASE_ANON_KEY: sb_publishable_Ve97MvIsk4cVBwcrL03JCQ_SAMzQ-CN
         run: |
           set -eu
           test -n "$VITE_SUPABASE_URL"
