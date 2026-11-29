@@ -215,6 +215,8 @@ Deno.serve(async (req) => {
     .select("id,name,price,billing_interval,is_active").eq("id", input.plan_id).eq("is_active", true).maybeSingle();
   if (!plan || Number(plan.price) <= 0) return response({ error: "Selected plan is unavailable." }, 400);
 
+  const siteUrl = Deno.env.get("BILLING_SITE_URL") || "https://edertecospro.com.br";
+
   if (billingMode === "recurring") {
     const payerEmail = String(userData.user.email || "").trim();
     if (!payerEmail) return response({ error: "A conta precisa ter um e-mail válido para ativar a cobrança recorrente." }, 400);
@@ -275,7 +277,6 @@ Deno.serve(async (req) => {
     return response({ error: message }, status);
   }
 
-  const siteUrl = Deno.env.get("BILLING_SITE_URL") || "https://edertecospro.com.br";
   const webhookUrl = `${supabaseUrl}/functions/v1/mercadopago-billing?action=webhook`;
   const preferenceResponse = await fetch("https://api.mercadopago.com/checkout/preferences", {
     method: "POST",
