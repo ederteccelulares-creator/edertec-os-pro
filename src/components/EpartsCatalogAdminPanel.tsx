@@ -165,7 +165,7 @@ export default function EpartsCatalogAdminPanel({companyId,initialTab='products'
     if(!query){setError('Digite um código de barras, SKU ou nome para pesquisar.');return}
     setProductLookupBusy(true);setProductLookupResults([]);setError('');setNotice('')
     try{
-      const isBarcode=/^\\d{8,14}$/.test(query)
+      const isBarcode=/^\d{8,14}$/.test(query)
       const endpoint=isBarcode
         ?'https://api.upcitemdb.com/prod/trial/lookup?upc='+encodeURIComponent(query)
         :'https://api.upcitemdb.com/prod/trial/search?s='+encodeURIComponent(query)+'&match_mode=0'
@@ -182,7 +182,7 @@ export default function EpartsCatalogAdminPanel({companyId,initialTab='products'
     finally{setProductLookupBusy(false)}
   }
   function selectOnlineProduct(item:any){
-    const image=Array.isArray(item.images)?item.images.find((url:any)=>typeof url==='string'&&/^https?:\\/\\//i.test(url))||'':''
+    const image=Array.isArray(item.images)?item.images.find((url:any)=>typeof url==='string'&&/^https?:\/\//i.test(url))||'':''
     setProductForm(v=>({...v,name:v.name||item.title||'',barcode:v.barcode||item.ean||item.upc||item.gtin||'',description:v.description||item.description||'',imageUrl:image}))
     setProductLookupResults([])
     setProductLookupQuery('')
