@@ -184,16 +184,17 @@ Deno.serve(async (req) => {
     .select("id,name,price,billing_interval,is_active").eq("id", input.plan_id).eq("is_active", true).maybeSingle();
   if (!plan || Number(plan.price) <= 0) return response({ error: "Selected plan is unavailable." }, 400);
 
-  const { data: localPayment, error: insertError } = await admin.from("platform_payments").insert({
-    company_id: company.id,
-    plan_id: plan.id,
-    created_by: userData.user.id,
-    external_reference: crypto.randomUUID(),
-    amount: Number(plan.price),
-    currency: "BRL",
-    status: "pending",
-  }).select("id,external_reference,amount").single();
-  if (insertError || !localPayment) return response({ error: "Could not create payment record." }, 500);
+  const { data: paymentRows, error: insertError } = await admin.rpc("create_platform_checkout_payment", {
+    p_company_id: company.id,
+    p_plan_id: plan.id,
+    p_created_by: userData.user.id,
+  });
+  const localPayment = Array.isArray(paymentRows) ? paymentRows[0] : paymentRows;
+  if (insertError || !localPayment) {
+    const message = insertError?.message || "Could not create payment record.";
+    const status = message.includes("30 vagas") ? 409 : 500;
+    return response({ error: message }, status);
+  }
 
   const siteUrl = Deno.env.get("BILLING_SITE_URL") || "https://edertecospro.com.br";
   const webhookUrl = `${supabaseUrl}/functions/v1/mercadopago-billing?action=webhook`;
@@ -210,6 +211,9 @@ Deno.serve(async (req) => {
       }],
       external_reference: localPayment.external_reference,
       notification_url: webhookUrl,
+      expires: true,
+      expiration_date_from: new Date().toISOString(),
+      expiration_date_to: new Date(Date.now() + 30 * 60 * 1000).toISOString(),
       back_urls: {
         success: `${siteUrl}/?billing=success`,
         pending: `${siteUrl}/?billing=pending`,
