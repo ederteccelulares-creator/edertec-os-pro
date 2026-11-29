@@ -5603,3 +5603,41 @@ td b { font-weight:650; }
     padding-top:12px!important;
   }
 }
+
+
+/* Ajuste de saldo bancário — painel profissional e responsivo */
+.company-balance-adjust{display:grid;gap:18px;margin:18px 0;padding:20px;border:1px solid rgba(190,143,83,.55);border-radius:18px;background:linear-gradient(145deg,rgba(37,29,29,.98),rgba(20,19,23,.99));box-shadow:0 18px 48px rgba(0,0,0,.24)}
+.company-balance-adjust-head{display:flex;align-items:center;gap:13px;padding-bottom:15px;border-bottom:1px solid rgba(190,143,83,.25)}
+.company-balance-adjust-icon{display:grid;place-items:center;flex:0 0 48px;width:48px;height:48px;border:1px solid rgba(237,190,112,.4);border-radius:14px;background:rgba(208,157,83,.12);color:#f2c879}
+.company-balance-adjust-head>div:nth-child(2){min-width:0;flex:1}
+.company-balance-adjust-head span,.company-balance-current small,.company-balance-account small,.company-balance-result small{display:block;font-size:10px;font-weight:800;letter-spacing:1.5px;color:#d6b477}
+.company-balance-adjust-head h3{margin:3px 0 4px;color:#f5d18f;font-size:21px}
+.company-balance-adjust-head p{margin:0;color:#b9ada4;font-size:13px;line-height:1.45}
+.company-balance-adjust-close{width:34px;height:34px;border:1px solid rgba(255,255,255,.14);border-radius:10px;background:transparent;color:#d8cfc8;font-size:24px;line-height:1}
+.company-balance-account{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:13px 15px;border:1px solid rgba(255,255,255,.09);border-radius:12px;background:rgba(255,255,255,.025);color:#e9c987}
+.company-balance-account b,.company-balance-account span{display:block}
+.company-balance-account b{margin:4px 0;color:#f4eee7;font-size:16px}
+.company-balance-account span{font-size:12px;color:#aaa09a}
+.company-balance-current{padding:17px;border:1px solid rgba(216,171,103,.3);border-radius:13px;background:rgba(213,163,91,.07)}
+.company-balance-current strong{display:block;margin:6px 0;color:#f5d18f;font-size:clamp(25px,5vw,34px);font-weight:800;font-variant-numeric:tabular-nums}
+.company-balance-current>span{display:block;color:#b6aaa1;font-size:12px;line-height:1.45}
+.company-balance-input-label{display:grid;gap:9px;color:#f1e9e2;font-weight:700}
+.company-balance-input-wrap{display:flex;align-items:center;gap:10px;padding:0 15px;border:1px solid rgba(215,168,101,.6);border-radius:12px;background:#111015}
+.company-balance-input-wrap>span{color:#e7c27e;font-weight:800}
+.company-balance-input-wrap input{width:100%;min-width:0;height:58px;border:0!important;outline:0!important;background:transparent!important;color:#fff!important;font-size:25px!important;font-weight:750!important;box-shadow:none!important}
+.company-balance-result{display:flex;align-items:center;gap:13px;padding:15px;border:1px solid rgba(255,255,255,.12);border-radius:13px;background:rgba(255,255,255,.035)}
+.company-balance-result-icon{display:grid;place-items:center;flex:0 0 42px;width:42px;height:42px;border-radius:12px;background:rgba(255,255,255,.08);color:#c9bdb2}
+.company-balance-result>div:nth-child(2){min-width:0}
+.company-balance-result strong{display:block;margin:3px 0;font-size:23px;font-variant-numeric:tabular-nums;color:#eee}
+.company-balance-result span{display:block;color:#b8ada5;font-size:12px;line-height:1.4}
+.company-balance-result.income{border-color:rgba(55,181,123,.4);background:rgba(35,150,99,.09)}
+.company-balance-result.income .company-balance-result-icon{background:rgba(35,150,99,.17);color:#5bd49b}
+.company-balance-result.income small,.company-balance-result.income strong{color:#69dba6}
+.company-balance-result.expense{border-color:rgba(239,91,91,.4);background:rgba(190,48,57,.09)}
+.company-balance-result.expense .company-balance-result-icon{background:rgba(190,48,57,.17);color:#ff8585}
+.company-balance-result.expense small,.company-balance-result.expense strong{color:#ff9292}
+.company-balance-adjust-note{display:flex;align-items:flex-start;gap:9px;padding:11px 12px;border-radius:10px;background:rgba(255,255,255,.035);color:#b9ada4;font-size:12px;line-height:1.5}
+.company-balance-adjust-note svg{flex:0 0 17px;color:#d7b476}
+.company-balance-adjust-actions{display:grid;grid-template-columns:minmax(100px,.7fr) minmax(0,1.5fr);gap:10px}
+.company-balance-adjust-actions button{min-height:48px}
+@media(max-width:600px){.company-balance-adjust{gap:14px;padding:15px;margin:14px 0;border-radius:15px}.company-balance-adjust-head h3{font-size:19px}.company-balance-adjust-actions{grid-template-columns:1fr}.company-balance-adjust-actions button{width:100%}.company-balance-input-wrap input{height:54px;font-size:23px!important}}
