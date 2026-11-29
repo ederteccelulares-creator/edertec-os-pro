@@ -1,5 +1,5 @@
 import {useEffect,useMemo,useState,type FormEvent,type CSSProperties} from 'react'
-import {Search,ShoppingBag,Plus,Minus,ArrowLeft,RefreshCw,Store,Smartphone,Film,Plug,Cable,Headphones,Speaker,Package,Truck,ShieldCheck,CreditCard,MapPin} from 'lucide-react'
+import {Search,ShoppingBag,Plus,Minus,ArrowLeft,RefreshCw,Store,Smartphone,Film,Plug,Cable,Headphones,Speaker,Package,Truck,ShieldCheck,CreditCard,MapPin,Menu,X,Home,Grid2X2} from 'lucide-react'
 import {supabase} from '../lib/supabase'
 
 const COMPANY_ID='336c5941-6f23-418e-968e-730442650d98'
@@ -18,6 +18,8 @@ export default function EpartsPublicCatalog(){
  const [error,setError]=useState('')
  const [notice,setNotice]=useState('')
  const [checkout,setCheckout]=useState(false)
+ const [mobileMenu,setMobileMenu]=useState(false)
+ const [mobileSearch,setMobileSearch]=useState(false)
  const [busy,setBusy]=useState(false)
  const [customer,setCustomer]=useState({name:'',phone:'',email:'',address:'',notes:''})
  const [order,setOrder]=useState<string|null>(null)
@@ -341,15 +343,54 @@ export default function EpartsPublicCatalog(){
     .ep-store-product-price{font-size:17px}
     .ep-store-stock{font-size:9px;margin:7px 0 10px}
     .ep-store-add{min-height:38px;border-radius:9px;font-size:10px}
-    .ep-store-local{margin-bottom:18px}
+ 
+   .ep-store-local{margin-bottom:18px}
+   }
+   .ep-store-mobile-menu-button,.ep-store-mobile-search-button,.ep-store-mobile-bottom,.ep-store-mobile-search-overlay{display:none}
+   @media(max-width:640px){
+    .ep-store-header{padding-top:env(safe-area-inset-top,0px)}
+    .ep-store-head-inner{display:flex;justify-content:space-between;gap:8px;padding:9px 12px}
+    .ep-store-mobile-menu-button,.ep-store-mobile-search-button{display:grid;place-items:center;flex:0 0 38px;width:38px;height:38px;border:1px solid #343944;border-radius:12px;background:#15171d;color:#fff}
+    .ep-store-brand{flex:1;justify-content:center;gap:7px}
+    .ep-store-mark{width:36px;height:36px}
+    .ep-store-brand strong{font-size:16px;letter-spacing:1.5px}
+    .ep-store-brand small{font-size:7px;letter-spacing:1px}
+    .ep-store-mobile-search-button{flex-basis:36px;width:36px;height:36px}
+    .ep-store-cart{flex:0 0 auto;min-height:38px;padding:8px 9px}
+    .ep-store-cart-label,.ep-store-cart b{display:none}
+    .ep-store-mobile-menu{position:absolute;top:calc(100% + 5px);left:12px;z-index:30;width:min(260px,calc(100vw - 24px));padding:8px;border:1px solid #65303b;border-radius:14px;background:#151217;box-shadow:0 16px 40px #000c;display:grid;gap:5px}
+    .ep-store-mobile-menu button{padding:13px;border:0;border-radius:9px;background:#21171c;color:#fff;text-align:left;font:inherit;font-weight:750}
+    .ep-store-mobile-search-overlay{display:block;position:fixed;top:calc(env(safe-area-inset-top,0px) + 60px);left:10px;right:10px;z-index:40;padding:9px;border:1px solid #69313d;border-radius:14px;background:#111319;box-shadow:0 15px 40px #000c}
+    .ep-store-mobile-search-overlay .ep-store-searchbar{display:flex;min-height:42px;margin:0;padding:0 9px}
+    .ep-store-mobile-search-overlay input{min-width:0}
+    .ep-store-mobile-search-overlay button{background:transparent;border:0;color:#ff8795;font-size:11px}
+    .ep-store-nav{display:none}
+    .ep-store-mobile-bottom{position:fixed;left:12px;right:12px;bottom:calc(8px + env(safe-area-inset-bottom,0px));z-index:18;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;padding:8px 7px;border:1px solid #5b343d;border-radius:20px;background:rgba(13,13,17,.96);backdrop-filter:blur(18px);box-shadow:0 8px 30px #000b,0 0 20px #ed142c20}
+    .ep-store-mobile-bottom button{min-width:0;min-height:58px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;border:1px solid transparent;border-radius:13px;background:transparent;color:#e8e3e5;font:inherit;font-size:10px;font-weight:750}
+    .ep-store-mobile-bottom button.active{border-color:#ff465c;background:linear-gradient(145deg,#ed142c,#a5001b);color:#fff;box-shadow:0 0 16px #ed142c40}
+    .ep-store-section{padding-bottom:112px}
+    .ep-store-products{grid-template-columns:1fr;gap:10px}
+    .ep-store-product{display:grid;grid-template-columns:38% minmax(0,1fr);align-items:stretch;min-height:154px}
+    .ep-store-product-image{height:auto;min-height:154px;padding:10px;border:0;border-right:1px solid #34232a}
+    .ep-store-product-body{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;padding:11px}
+    .ep-store-product h3{font-size:13px;min-height:0;margin:4px 0 7px}
+    .ep-store-product-desc{display:none}
+    .ep-store-stock{margin:5px 0 8px}
+    .ep-store-product-price{font-size:18px}
+    .ep-store-add{margin-top:2px}
+    .ep-store-local{margin-bottom:20px}
    }
       `}
    </style>
   <header className="ep-store-header"><div className="ep-store-head-inner">
+   <button className="ep-store-mobile-menu-button" onClick={()=>setMobileMenu(v=>!v)} aria-label={mobileMenu?'Fechar menu':'Abrir menu'}>{mobileMenu?<X size={23}/>:<Menu size={23}/>}</button>
    <div className="ep-store-brand"><span className="ep-store-mark"><ShoppingBag size={25}/></span><div><strong>EPARTS</strong><small>ACESSÓRIOS PARA CELULARES</small></div></div>
    <div className="ep-store-searchbar ep-store-searchbar-header"><Search size={19} color="#aaa"/><input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Buscar produtos, marcas ou modelos..."/><button onClick={()=>void load()} title="Atualizar catálogo"><RefreshCw size={17}/></button></div>
-   <button className="ep-store-cart" onClick={()=>setCheckout(true)}><ShoppingBag size={17}/> Carrinho <span>({quantity})</span><b>{money(total)}</b></button>
+   <button className="ep-store-mobile-search-button" onClick={()=>setMobileSearch(v=>!v)} aria-label="Buscar"><Search size={22}/></button>
+   <button className="ep-store-cart" onClick={()=>setCheckout(true)}><ShoppingBag size={17}/> <span className="ep-store-cart-label">Carrinho</span> <span>({quantity})</span><b>{money(total)}</b></button>
   </div>
+  {mobileMenu&&<div className="ep-store-mobile-menu"><button onClick={()=>{setCategory('Todas');setMobileMenu(false);window.scrollTo({top:0,behavior:'smooth'})}}>Início</button><button onClick={()=>{document.getElementById('eparts-products')?.scrollIntoView({behavior:'smooth'});setMobileMenu(false)}}>Categorias e produtos</button><button onClick={()=>{setCheckout(true);setMobileMenu(false)}}>Meu carrinho ({quantity})</button></div>}
+  {mobileSearch&&<div className="ep-store-mobile-search-overlay"><div className="ep-store-searchbar"><Search size={18}/><input autoFocus value={search} onChange={e=>setSearch(e.target.value)} placeholder="Buscar produtos, marcas ou modelos..."/><button onClick={()=>setSearch('')}>Limpar</button><button onClick={()=>setMobileSearch(false)} aria-label="Fechar busca"><X size={18}/></button></div></div>}
   <nav className="ep-store-nav" aria-label="Categorias rápidas">
    <button className={`ep-store-nav-all ${category==='Todas'?'active':''}`} onClick={()=>setCategory('Todas')}><Package size={17}/> Todas as categorias</button>
    <div className="ep-store-nav-links">{categories.filter(item=>item.name!=='Todas'&&item.name!=='Outros').map(item=><button key={item.name} className={category===item.name?'active':''} onClick={()=>setCategory(item.name)}>{item.name}</button>)}</div>
@@ -389,6 +430,13 @@ export default function EpartsPublicCatalog(){
   </section>
   <div className="ep-store-local"><MapPin size={24}/> Consulte as regiões atendidas e as opções de entrega <Truck size={25}/></div>
   <footer className="ep-store-footer">EPARTS · ACESSÓRIOS PARA CELULARES</footer>
+  <nav className="ep-store-mobile-bottom" aria-label="Navegação do catálogo">
+   <button className="active" onClick={()=>window.scrollTo({top:0,behavior:'smooth'})}><Home size={21}/><span>Início</span></button>
+   <button onClick={()=>document.getElementById('eparts-products')?.scrollIntoView({behavior:'smooth'})}><Grid2X2 size={21}/><span>Categorias</span></button>
+   <button onClick={()=>setMobileSearch(true)}><Search size={21}/><span>Buscar</span></button>
+   <button onClick={()=>setCheckout(true)}><ShoppingBag size={21}/><span>Carrinho ({quantity})</span></button>
+  </nav>
+
   {checkout&&<div className="ep-store-drawer" role="dialog" aria-modal="true" aria-label="Seu pedido"><section className="ep-store-drawer-panel">
    <button className="ep-store-back" onClick={()=>setCheckout(false)}><ArrowLeft size={18}/> Voltar ao catálogo</button><h2>Seu pedido</h2>
    {cart.length===0?<p style={{color:'#aaa'}}>Seu carrinho está vazio.</p>:<div>{cart.map(i=><div className="ep-store-cart-row" key={i.product.product_id}><div><b>{i.product.name}</b><div style={{color:'#aaa',fontSize:13,marginTop:5}}>{money(i.product.sale_price)} cada</div><div className="ep-store-qty"><button type="button" onClick={()=>change(i.product.product_id,-1)}><Minus size={14}/></button>{i.quantity}<button type="button" onClick={()=>change(i.product.product_id,1)}><Plus size={14}/></button></div></div><b>{money(i.product.sale_price*i.quantity)}</b></div>)}<h3 style={{textAlign:'right',marginTop:18}}>Total: {money(total)}</h3></div>}
