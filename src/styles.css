@@ -5589,3 +5589,17 @@ td b { font-weight:650; }
 }
 
 .company-account-unit-field{display:grid;gap:7px;padding:12px;border:1px solid #8b683d;border-radius:10px;background:rgba(214,173,96,.07);color:#f0cf8a;font-weight:700}.company-account-unit-field select{width:100%}.company-account-unit-field small{font-size:11px;font-weight:400;color:#b9aa96}
+
+
+/* Saldo por unidade e correção da área segura superior no mobile financeiro */
+.company-branch-balance-note{display:block;margin-top:10px;color:#a99b8e;font-size:11px;line-height:1.45}
+@media screen and (max-width:760px){
+  html body .company-finance-app .company-main{
+    padding-top:calc(24px + env(safe-area-inset-top))!important;
+    scroll-padding-top:calc(24px + env(safe-area-inset-top));
+  }
+  html body .company-finance-app .company-top{
+    margin-top:0!important;
+    padding-top:12px!important;
+  }
+}
