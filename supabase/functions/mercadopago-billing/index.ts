@@ -209,6 +209,80 @@ Deno.serve(async (req) => {
     return response({ received: true });
   }
 
+  if (action === "refund-request" || action === "refund-review") {
+    const authorization = req.headers.get("Authorization") || "";
+    const jwt = authorization.replace(/^Bearer\\s+/i, "");
+    const anonKey = getApiKey("SUPABASE_ANON_KEY");
+    if (!jwt || !anonKey) return response({ error: "Authentication required." }, 401);
+    const userClient = createClient(supabaseUrl, anonKey, {
+      global: { headers: { Authorization: `Bearer ${jwt}` } },
+      auth: { persistSession: false, autoRefreshToken: false },
+    });
+    const { data: userData, error: userError } = await userClient.auth.getUser(jwt);
+    if (userError || !userData.user) return response({ error: "Invalid session." }, 401);
+
+    if (action === "refund-request") {
+      if (req.method !== "POST") return response({ error: "Method not allowed." }, 405);
+      let input: { company_id?: string; payment_id?: string; reason?: string };
+      try { input = await req.json(); } catch { return response({ error: "Invalid JSON." }, 400); }
+      if (!input.company_id || !input.payment_id || !String(input.reason || "").trim()) return response({ error: "Informe o pagamento e o motivo da solicitação." }, 400);
+      const { data: membership, error: membershipError } = await userClient.from("company_members")
+        .select("role").eq("company_id", input.company_id).eq("user_id", userData.user.id).eq("is_active", true).maybeSingle();
+      if (membershipError || !membership || !["owner", "admin"].includes(membership.role)) return response({ error: "Somente o proprietário ou administrador da empresa pode solicitar reembolso." }, 403);
+      const { data: payment, error: paymentError } = await admin.from("platform_payments")
+        .select("id,company_id,status,provider_payment_id,amount,paid_at").eq("id", input.payment_id).eq("company_id", input.company_id).maybeSingle();
+      if (paymentError || !payment) return response({ error: "Pagamento não encontrado para esta empresa." }, 404);
+      if (payment.status !== "approved" || !payment.provider_payment_id) return response({ error: "Somente pagamentos confirmados podem receber solicitação de reembolso." }, 400);
+      const { data: existing } = await admin.from("platform_refund_requests").select("id").eq("payment_id", payment.id).in("status", ["pending","approved"]).maybeSingle();
+      if (existing) return response({ error: "Já existe uma solicitação em análise para este pagamento." }, 409);
+      const { data: request, error: insertError } = await admin.from("platform_refund_requests").insert({
+        company_id: input.company_id, payment_id: payment.id, requested_by: userData.user.id,
+        reason: String(input.reason).trim().slice(0,2000), status: "pending",
+      }).select("id,status,requested_at").single();
+      if (insertError || !request) return response({ error: "Não foi possível registrar a solicitação." }, 500);
+      return response({ request });
+    }
+
+    const { data: isAdmin, error: adminError } = await userClient.rpc("is_platform_admin");
+    if (adminError || isAdmin !== true) return response({ error: "Aprovação exclusiva do Super Admin." }, 403);
+    if (req.method !== "POST") return response({ error: "Method not allowed." }, 405);
+    let input: { request_id?: string; decision?: "approve" | "reject"; note?: string };
+    try { input = await req.json(); } catch { return response({ error: "Invalid JSON." }, 400); }
+    if (!input.request_id || !["approve","reject"].includes(String(input.decision))) return response({ error: "Informe a solicitação e a decisão." }, 400);
+    const { data: refundRequest, error: requestError } = await admin.from("platform_refund_requests")
+      .select("id,payment_id,status").eq("id", input.request_id).maybeSingle();
+    if (requestError || !refundRequest) return response({ error: "Solicitação não encontrada." }, 404);
+    if (refundRequest.status !== "pending") return response({ error: "Esta solicitação já foi analisada." }, 409);
+    if (input.decision === "reject") {
+      const { error } = await admin.from("platform_refund_requests").update({
+        status: "rejected", reviewed_by: userData.user.id, reviewed_at: new Date().toISOString(),
+        admin_note: String(input.note || "").slice(0,2000),
+      }).eq("id", refundRequest.id).eq("status","pending");
+      if (error) return response({ error: "Não foi possível registrar a recusa." }, 500);
+      return response({ status: "rejected" });
+    }
+    const { data: payment, error: paymentError } = await admin.from("platform_payments")
+      .select("id,provider_payment_id,amount,status").eq("id", refundRequest.payment_id).maybeSingle();
+    if (paymentError || !payment || payment.status !== "approved" || !payment.provider_payment_id) return response({ error: "O pagamento não está elegível para reembolso." }, 409);
+    const refundResponse = await fetch(`https://api.mercadopago.com/v1/payments/${encodeURIComponent(payment.provider_payment_id)}/refunds`, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${accessToken}`, "Content-Type": "application/json" },
+      body: JSON.stringify({}),
+    });
+    const refund = await refundResponse.json();
+    if (!refundResponse.ok || !refund.id) {
+      await admin.from("platform_refund_requests").update({ status: "failed", reviewed_by: userData.user.id, reviewed_at: new Date().toISOString(), admin_note: String(refund.message || input.note || "Falha no Mercado Pago").slice(0,2000) }).eq("id", refundRequest.id);
+      return response({ error: "Mercado Pago não confirmou o reembolso.", details: refund.message || refund.status }, 502);
+    }
+    await admin.from("platform_refund_requests").update({
+      status: "refunded", reviewed_by: userData.user.id, reviewed_at: new Date().toISOString(),
+      admin_note: String(input.note || "").slice(0,2000), provider_refund_id: String(refund.id),
+      refunded_amount: Number(refund.amount || payment.amount),
+    }).eq("id", refundRequest.id);
+    await admin.from("platform_payments").update({ status: "refunded", raw_status: "refunded_by_super_admin" }).eq("id", payment.id);
+    return response({ status: "refunded", refund_id: String(refund.id), amount: Number(refund.amount || payment.amount) });
+  }
+
   // Checkout creation requires a real signed-in user. Never trust company_id or price from the browser.
   const authorization = req.headers.get("Authorization") || "";
   const jwt = authorization.replace(/^Bearer\s+/i, "");
