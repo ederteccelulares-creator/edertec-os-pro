@@ -30,7 +30,19 @@ const statusFlow = ['received','diagnosis','waiting_approval','approved','waitin
 const money = (n:number) => Number(n||0).toLocaleString('pt-BR',{style:'currency',currency:'BRL'})
 
 export default function CompanyWorkspace({company,role,email,onSignOut}:Props) {
-  const [tab,setTab] = useState<'dashboard'|'orders'|'customers'|'inventory'|'suppliers'|'purchases'|'receipts'|'partPurchases'|'cash'|'entries'|'expenseReport'|'accounts'|'creditCards'|'cardInvoices'|'pos'|'backup'|'settings'|'customerPortal'|'support'|'team'|'plans'>('dashboard')
+  const [tab,setTab] = useState<'dashboard'|'orders'|'customers'|'inventory'|'suppliers'|'purchases'|'receipts'|'partPurchases'|'cash'|'entries'|'expenseReport'|'accounts'|'creditCards'|'cardInvoices'|'pos'|'backup'|'settings'|'customerPortal'|'support'|'team'|'plans'>(() => {
+    const validTabs = ['dashboard','orders','customers','inventory','suppliers','purchases','receipts','partPurchases','cash','entries','expenseReport','accounts','creditCards','cardInvoices','pos','backup','settings','customerPortal','support','team','plans']
+    try {
+      const saved = window.sessionStorage.getItem('edertec-os-pro-active-tab:'+company.id)
+      if (!saved || !validTabs.includes(saved)) return 'dashboard'
+      if (['plans','settings','backup','team'].includes(saved) && !['owner','admin'].includes(role)) return 'dashboard'
+      if (['pos','inventory','suppliers','purchases','cash','entries','accounts','customerPortal'].includes(saved) && !['owner','admin','manager'].includes(role)) return 'dashboard'
+      return saved as 'dashboard'|'orders'|'customers'|'inventory'|'suppliers'|'purchases'|'receipts'|'partPurchases'|'cash'|'entries'|'expenseReport'|'accounts'|'creditCards'|'cardInvoices'|'pos'|'backup'|'settings'|'customerPortal'|'support'|'team'|'plans'
+    } catch { return 'dashboard' }
+  })()
+  useEffect(() => {
+    try { window.sessionStorage.setItem('edertec-os-pro-active-tab:'+company.id, tab) } catch { /* armazenamento indisponível */ }
+  }, [company.id, tab])
   // Rola somente o conteúdo; preserva a posição do menu lateral.
   useEffect(()=>{
     const main=document.querySelector('.company-main')
