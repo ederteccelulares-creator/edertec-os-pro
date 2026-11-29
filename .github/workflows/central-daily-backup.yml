@@ -45,6 +45,10 @@ jobs:
         with:
           persist-credentials: false
 
+      - uses: supabase/setup-cli@v1
+        with:
+          version: latest
+
       - name: Create encrypted backups for both Supabase projects
         shell: bash
         env:
@@ -64,13 +68,14 @@ jobs:
             local service_key="$4"
             local output="backup-output/$project_name"
             mkdir -p "$output"
-            echo "Creating database dump for $project_name"
-            docker run --rm -e DATABASE_URL="$db_url" -v "$PWD/$output:/backup" postgres:17 \
-              sh -lc 'pg_dump "$DATABASE_URL" --format=custom --no-owner --no-acl --file=/backup/database.dump'
+            echo "Exporting Supabase-compatible database roles, schema, and data for $project_name"
+            supabase db dump --db-url "$db_url" -f "$output/roles.sql" --role-only
+            supabase db dump --db-url "$db_url" -f "$output/schema.sql"
+            supabase db dump --db-url "$db_url" -f "$output/data.sql" --use-copy --data-only
             echo "Downloading every Storage bucket for $project_name"
             SUPABASE_URL="$project_url" SUPABASE_SERVICE_ROLE_KEY="$service_key" BACKUP_STORAGE_DIR="$output/storage" \
               node scripts/backup/download-storage.mjs
-            printf '{"project":"%s","created_at":"%s","database":"database.dump","storage_directory":"storage","workflow_run_id":"%s"}\n' \
+            printf '{"project":"%s","created_at":"%s","database_files":["roles.sql","schema.sql","data.sql"],"storage_directory":"storage","workflow_run_id":"%s"}\n' \
               "$project_name" "$(date -u +%FT%TZ)" "$GITHUB_RUN_ID" > "$output/manifest.json"
             tar -czf "$project_name.tar.gz" -C "$output" .
             gpg --batch --yes --pinentry-mode loopback --symmetric --cipher-algo AES256 \
