@@ -47,6 +47,7 @@ export default function EpartsCatalogAdminPanel({companyId,initialTab='products'
   const [supplierForm,setSupplierForm]=useState({name:'',contactName:'',document:'',email:'',phone:'',notes:'',userId:''})
   const [supplierBrandIds,setSupplierBrandIds]=useState<string[]>([])
   const [brandName,setBrandName]=useState('')
+  const [brandSupplierIds,setBrandSupplierIds]=useState<string[]>([])
 
   const load=useCallback(async()=>{
     if(!supabase)return
@@ -83,8 +84,22 @@ export default function EpartsCatalogAdminPanel({companyId,initialTab='products'
     event.preventDefault();if(!supabase)return
     const name=brandName.trim();if(!name)return
     setBusy(true);setError('');setNotice('')
-    try{const {error}=await supabase.from('eparts_brands').insert({company_id:companyId,name});if(error)throw error;setBrandName('');setShowForm(false);setNotice('Marca cadastrada.');await load()}
-    catch(e){setError(e instanceof Error?e.message:'Falha ao cadastrar marca.')}
+    let createdBrandId:string|null=null
+    try{
+      const {data,error}=await supabase.from('eparts_brands').insert({company_id:companyId,name}).select('id').single()
+      if(error)throw error
+      createdBrandId=data.id
+      if(brandSupplierIds.length){
+        const {error:linkError}=await supabase.from('eparts_supplier_brands').insert(brandSupplierIds.map(supplier_id=>({company_id:companyId,supplier_id,brand_id:createdBrandId})))
+        if(linkError){
+          await supabase.from('eparts_brands').delete().eq('company_id',companyId).eq('id',createdBrandId)
+          throw linkError
+        }
+      }
+      setBrandName('');setBrandSupplierIds([]);setShowForm(false)
+      setNotice(brandSupplierIds.length?'Marca cadastrada e vinculada ao(s) fornecedor(es).':'Marca cadastrada sem fornecedor vinculado.')
+      await load()
+    }catch(e){setError(e instanceof Error?e.message:'Falha ao cadastrar marca.')}
     finally{setBusy(false)}
   }
   async function saveSupplier(event:FormEvent){
@@ -355,7 +370,19 @@ export default function EpartsCatalogAdminPanel({companyId,initialTab='products'
       <div className="company-form-actions"><button type="button" className="company-secondary" onClick={()=>{setShowForm(false);setEditingProductId(null)}}>Cancelar</button><button className="company-primary" disabled={busy}>{busy?'Salvando...':editingProductId?'Atualizar produto':'Salvar produto'}</button></div>
     </form>}
     {showForm&&tab==='suppliers'&&<form className="company-form" onSubmit={saveSupplier}><div className="company-form-grid"><label>Nome da empresa / fornecedor<input required value={supplierForm.name} onChange={e=>setSupplierForm(v=>({...v,name:e.target.value}))}/></label><label>Responsável<input value={supplierForm.contactName} onChange={e=>setSupplierForm(v=>({...v,contactName:e.target.value}))}/></label><label>CPF / CNPJ<input value={supplierForm.document} onChange={e=>setSupplierForm(v=>({...v,document:e.target.value}))}/></label><label>E-mail<input type="email" value={supplierForm.email} onChange={e=>setSupplierForm(v=>({...v,email:e.target.value}))}/></label><label>Telefone / WhatsApp<input value={supplierForm.phone} onChange={e=>setSupplierForm(v=>({...v,phone:e.target.value}))}/></label><label>Vínculo da conta (opcional)<input value={supplierForm.userId} onChange={e=>setSupplierForm(v=>({...v,userId:e.target.value}))} placeholder="UUID da conta existente"/><small>Preencha apenas se o fornecedor já tiver acesso ao sistema.</small></label></div><fieldset style={{border:'1px solid rgba(214,166,92,.3)',borderRadius:12,padding:14,margin:'14px 0'}}><legend>Marcas que este fornecedor pode visualizar</legend>{brands.length===0?<small>Cadastre as marcas antes de vinculá-las.</small>:<div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(180px,1fr))',gap:10}}>{brands.map(brand=><label key={brand.id} style={{display:'flex',alignItems:'center',gap:8}}><input type="checkbox" checked={supplierBrandIds.includes(brand.id)} onChange={e=>setSupplierBrandIds(ids=>e.target.checked?[...ids,brand.id]:ids.filter(id=>id!==brand.id))}/>{brand.name}</label>)}</div>}<small>O fornecedor verá movimentações dos produtos pertencentes às marcas selecionadas.</small></fieldset><label>Observações<textarea rows={2} value={supplierForm.notes} onChange={e=>setSupplierForm(v=>({...v,notes:e.target.value}))}/></label><div className="company-form-actions"><button type="button" className="company-secondary" onClick={()=>{setShowForm(false);setEditingSupplierId(null)}}>Cancelar</button><button className="company-primary" disabled={busy}>{busy?'Salvando...':editingSupplierId?'Atualizar fornecedor':'Salvar fornecedor'}</button></div></form>}
-    {showForm&&tab==='brands'&&<form className="company-form" onSubmit={saveBrand}><label>Nome da marca<input required value={brandName} onChange={e=>setBrandName(e.target.value)}/></label><div className="company-form-actions"><button type="button" className="company-secondary" onClick={()=>setShowForm(false)}>Cancelar</button><button className="company-primary" disabled={busy}>{busy?'Salvando...':'Salvar marca'}</button></div></form>}
+    {showForm&&tab==='brands'&&<form className="company-form" onSubmit={saveBrand}>
+      <label>Nome da marca<input required value={brandName} onChange={e=>setBrandName(e.target.value)} placeholder="Nome da marca"/></label>
+      <fieldset style={{border:'1px solid rgba(214,166,92,.3)',borderRadius:12,padding:14,margin:'14px 0'}}>
+        <legend>Vincular fornecedor(es)</legend>
+        {suppliers.length===0?<small>Cadastre um fornecedor antes de fazer o vínculo.</small>:<div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(180px,1fr))',gap:10}}>
+          {suppliers.filter(s=>s.is_active).map(s=><label key={s.id} style={{display:'flex',alignItems:'center',gap:8}}>
+            <input type="checkbox" checked={brandSupplierIds.includes(s.id)} onChange={e=>setBrandSupplierIds(ids=>e.target.checked?[...ids,s.id]:ids.filter(id=>id!==s.id))}/>{s.name}
+          </label>)}
+        </div>}
+        <small>Você pode vincular a marca a um ou mais fornecedores. O vínculo também permitirá que eles visualizem os produtos dessa marca no portal.</small>
+      </fieldset>
+      <div className="company-form-actions"><button type="button" className="company-secondary" onClick={()=>{setShowForm(false);setBrandName('');setBrandSupplierIds([])}}>Cancelar</button><button className="company-primary" disabled={busy}>{busy?'Salvando...':'Salvar marca'}</button></div>
+    </form>}
     {tab==='payouts'&&<>
       <div className="company-panel-head"><div><b>Saldo por fornecedor</b><small>Somente pedidos não cancelados e totalmente pagos liberam valores para repasse</small></div></div>
       <div className="company-stats-grid">
