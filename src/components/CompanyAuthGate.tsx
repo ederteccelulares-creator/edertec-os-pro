@@ -32,6 +32,7 @@ export default function CompanyAuthGate() {
   const [checkingAccess, setCheckingAccess] = useState(false)
   const [availablePlans, setAvailablePlans] = useState<Array<{id:string;name:string;price:number;billing_interval:string}>>([])
   const [selectedPlanId, setSelectedPlanId] = useState('')
+  const [billingMode, setBillingMode] = useState<'one_time'|'recurring'>('one_time')
   const [startingCheckout, setStartingCheckout] = useState(false)
   const [registrationInfo, setRegistrationInfo] = useState<{companyCode:string;username:string;email:string}|null>(null)
 
@@ -163,7 +164,7 @@ export default function CompanyAuthGate() {
     if (!selected || !selectedPlanId) return
     setStartingCheckout(true); setError('')
     try {
-      const {data,error} = await supabase!.functions.invoke('mercadopago-billing', { body: { company_id: selected.id, plan_id: selectedPlanId } })
+      const {data,error} = await supabase!.functions.invoke('mercadopago-billing', { body: { company_id: selected.id, plan_id: selectedPlanId, billing_mode: billingMode } })
       if (error) throw error
       if (!data?.checkout_url) throw new Error('O Mercado Pago não retornou o link de pagamento.')
       window.location.assign(data.checkout_url)
@@ -302,6 +303,7 @@ export default function CompanyAuthGate() {
             {availablePlans.map(plan=><option key={plan.id} value={plan.id}>{plan.name} · {Number(plan.price).toLocaleString('pt-BR',{style:'currency',currency:'BRL'})} / {plan.billing_interval==='monthly'?'mês':plan.billing_interval==='six_months'?'6 meses':plan.billing_interval==='yearly'?'ano':'vitalício'}</option>)}
           </select>
         </label>
+        <div className="company-billing-modes"><label><input type="radio" name="company-billing-mode" checked={billingMode==='one_time'} onChange={()=>setBillingMode('one_time')}/> Pagamento único — acesso pelo período contratado, renovação manual</label><label><input type="radio" name="company-billing-mode" checked={billingMode==='recurring'} onChange={()=>setBillingMode('recurring')}/> Renovação automática — cobrança recorrente no Mercado Pago</label><small>Fundador: R$ 150 por ano, inclusive nas renovações automáticas. A cobrança começa após a autorização no Mercado Pago.</small></div>
         <button className="company-primary" disabled={startingCheckout||!selectedPlanId} onClick={startPlanCheckout}><CreditCard size={17}/>{startingCheckout?'Preparando pagamento...':'Pagar com Mercado Pago'}</button>
       </div>}
       {error&&<p className="company-error">{error}</p>}
