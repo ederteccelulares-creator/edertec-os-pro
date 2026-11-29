@@ -5,10 +5,12 @@ import {supabase} from '../lib/supabase'
 const COMPANY_ID='336c5941-6f23-418e-968e-730442650d98'
 type Product={product_id:string;name:string;description:string|null;sku:string|null;image_url:string|null;sale_price:number;brand_name:string|null;in_stock:boolean}
 type CartItem={product:Product;quantity:number}
+type CatalogSettings={hero_image_url:string|null;banner_image_url:string|null;category_images:Record<string,string>}
 const money=(v:number)=>Number(v||0).toLocaleString('pt-BR',{style:'currency',currency:'BRL'})
 
 export default function EpartsPublicCatalog(){
  const [products,setProducts]=useState<Product[]>([])
+ const [catalogSettings,setCatalogSettings]=useState<CatalogSettings>({hero_image_url:null,banner_image_url:null,category_images:{}})
  const [cart,setCart]=useState<CartItem[]>([])
  const [search,setSearch]=useState('')
  const [category,setCategory]=useState('Todas')
@@ -22,9 +24,10 @@ export default function EpartsPublicCatalog(){
  async function load(){
   if(!supabase){setError('Catálogo indisponível no momento.');setLoading(false);return}
   setLoading(true);setError('')
-  const {data,error}=await supabase.rpc('eparts_public_catalog',{p_company_id:COMPANY_ID})
+  const [{data,error},{data:settingsData}]=await Promise.all([supabase.rpc('eparts_public_catalog',{p_company_id:COMPANY_ID}),supabase.from('eparts_catalog_settings').select('hero_image_url,banner_image_url,category_images').eq('company_id',COMPANY_ID).maybeSingle()])
   if(error)setError('Não foi possível carregar os produtos. Tente novamente.')
   else setProducts((data||[]) as Product[])
+  if(settingsData)setCatalogSettings({hero_image_url:settingsData.hero_image_url||null,banner_image_url:settingsData.banner_image_url||null,category_images:(settingsData.category_images||{}) as Record<string,string>})
   setLoading(false)
  }
  useEffect(()=>{void load()},[])
@@ -55,6 +58,12 @@ export default function EpartsPublicCatalog(){
   <style>{`
    .ep-public{min-height:100vh;background:#08090b;color:#f7f4f2;font-family:Inter,system-ui,sans-serif;overflow-x:hidden}
    .ep-public *{box-sizing:border-box}
+   .ep-store-custom-hero-image{width:100%;height:100%;max-height:340px;object-fit:contain;border-radius:16px;filter:drop-shadow(0 12px 24px #0009)}
+   .ep-store-custom-banner{width:min(1240px,calc(100% - 48px));margin:4px auto 22px;border:1px solid #572b36;border-radius:18px;overflow:hidden;background:#111}
+   .ep-store-custom-banner img{display:block;width:100%;max-height:300px;object-fit:cover}
+   .ep-store-category.has-image{gap:5px}
+   .ep-store-category-image{width:100%;height:46px;object-fit:contain;border-radius:7px}
+   .ep-store-category.has-image span{font-size:11px;font-weight:750}
    .ep-store-header{position:sticky;top:0;z-index:5;background:rgba(8,9,11,.9);backdrop-filter:blur(18px);border-bottom:1px solid #282126}
    .ep-store-head-inner{width:min(1240px,100%);min-height:76px;margin:auto;padding:12px 24px;display:flex;align-items:center;justify-content:space-between;gap:18px}
    .ep-store-brand{display:flex;align-items:center;gap:12px;min-width:0}
@@ -240,6 +249,10 @@ export default function EpartsPublicCatalog(){
     .ep-store-nav-all{flex:0 0 auto}
     .ep-store-nav-links{flex:0 0 auto;gap:5px}
     .ep-store-nav-links button{flex:0 0 auto}
+    .ep-store-custom-banner{width:calc(100% - 28px);margin:0 auto 16px;border-radius:13px}
+    .ep-store-custom-banner img{max-height:180px}
+    .ep-store-custom-hero-image{max-height:170px}
+    .ep-store-category-image{height:36px}
     .ep-store-hero{width:100%;padding:14px 14px 8px}
     .ep-store-hero-box{width:100%;padding:24px 19px 18px;display:flex;flex-direction:column;align-items:stretch;gap:0;min-height:0;overflow:hidden}
     .ep-store-kicker{font-size:9px;letter-spacing:2px;line-height:1.5}
@@ -301,8 +314,8 @@ export default function EpartsPublicCatalog(){
     <button className="ep-store-hero-cta" onClick={()=>{setCategory('Todas');document.getElementById('eparts-products')?.scrollIntoView({behavior:'smooth',block:'start'})}}><ShoppingBag size={18}/> Confira os produtos <span>→</span></button>
    </div>
    <div className="ep-store-hero-visual" aria-label="Produtos em destaque">
-    {products.slice(0,3).map((p,i)=><div className={`ep-store-hero-product ep-store-hero-product-${i+1}`} key={p.product_id}>{p.image_url?<img src={p.image_url} alt={p.name}/>:<ShoppingBag size={42}/>}<span>{p.name}</span></div>)}
-    {products.length===0&&<div className="ep-store-hero-glow"><Smartphone size={112}/></div>}
+    {catalogSettings.hero_image_url?<img className="ep-store-custom-hero-image" src={catalogSettings.hero_image_url} alt="Destaque EPARTS"/>:<>{products.slice(0,3).map((p,i)=><div className={`ep-store-hero-product ep-store-hero-product-${i+1}`} key={p.product_id}>{p.image_url?<img src={p.image_url} alt={p.name}/>:<ShoppingBag size={42}/>}<span>{p.name}</span></div>)}{products.length===0&&<div className="ep-store-hero-glow"><Smartphone size={112}/></div>}</>}
+   </div>}
    </div>
    <div className="ep-store-hero-trust"><div><Truck size={20}/><span>Entrega rápida</span></div><div><ShieldCheck size={20}/><span>Qualidade garantida</span></div><div><CreditCard size={20}/><span>Compra segura</span></div></div>
   </div></section>
@@ -314,7 +327,7 @@ export default function EpartsPublicCatalog(){
   </section>
   <section className="ep-store-section" id="eparts-products">
    <div className="ep-store-categories" aria-label="Categorias de acessórios">
-    {categories.map(item=>{const Icon=item.icon;return <button key={item.name} className={`ep-store-category ${category===item.name?'active':''}`} onClick={()=>setCategory(item.name)}><Icon size={22}/>{item.name}</button>})}
+    {categories.map(item=>{const Icon=item.icon;const image=catalogSettings.category_images[item.name];return <button key={item.name} className={`ep-store-category ${category===item.name?'active':''} ${image?'has-image':''}`} onClick={()=>setCategory(item.name)}>{image?<img className="ep-store-category-image" src={image} alt=""/>:<Icon size={22}/>}<span>{item.name}</span></button>})}
    </div>
    {error&&<div className="ep-store-message ep-store-error">{error}</div>}{notice&&<div className="ep-store-message">{notice}{order&&<span> Número do pedido: {order}</span>}</div>}
    <div className="ep-store-section-head"><div><small>SELEÇÃO EPARTS</small><h2>{category==='Todas'?'Destaques da loja':category}</h2></div><span className="ep-store-count">{loading?'Atualizando catálogo…':visible.length+' produtos'}</span></div>
