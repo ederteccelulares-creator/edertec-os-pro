@@ -10,7 +10,13 @@ type Tab = 'dashboard'|'products'|'brands'|'suppliers'|'customers'|'categories'|
 const money=(n:number)=>Number(n||0).toLocaleString('pt-BR',{style:'currency',currency:'BRL'})
 
 export default function EpartsWorkspace({companyId,companyName,email,role,onSignOut}:Props) {
-  const [tab,setTab]=useState<Tab>('dashboard')
+  const [tab,setTab]=useState<Tab>(() => {
+    const validTabs:Tab[]=['dashboard','products','brands','suppliers','customers','categories','sales','payouts','pos']
+    try {
+      const saved=window.sessionStorage.getItem('eparts-active-tab:'+companyId)
+      return saved && validTabs.includes(saved as Tab) ? saved as Tab : 'dashboard'
+    } catch { return 'dashboard' }
+  })
   const [quickCreate,setQuickCreate]=useState<'customers'|'suppliers'|'brands'|'categories'|null>(null)
   const [createVersion,setCreateVersion]=useState(0)
   const quickAdd=(target:'customers'|'suppliers'|'brands'|'categories')=>{setMenuOpen(false);setQuickCreate(target);setTab(target);setCreateVersion(v=>v+1)}
@@ -34,6 +40,9 @@ export default function EpartsWorkspace({companyId,companyName,email,role,onSign
     finally {setLoading(false)}
   },[companyId])
   useEffect(()=>{void load()},[load])
+  useEffect(()=>{
+    try { window.sessionStorage.setItem('eparts-active-tab:'+companyId,tab) } catch { /* armazenamento indisponível */ }
+  },[companyId,tab])
   useEffect(()=>{
     setMenuOpen(false)
   },[tab])
