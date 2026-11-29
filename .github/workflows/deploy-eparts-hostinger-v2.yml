@@ -65,11 +65,12 @@ jobs:
           case "$FTP_SERVER_DIR" in
             */eparts) ;;
             /)
-              if [ "$FTP_SERVER" != "ftp.edertecospro.com.br" ]; then
-                echo "Destino raiz recusado: só aceito / quando o host for a conta FTP isolada da Eparts."
-                exit 1
-              fi
-              echo "Raiz FTP validada para a conta isolada da Eparts."
+              case "$FTP_SERVER" in
+                ftp.edertecospro.com.br|45.132.157.199) ;;
+                *) echo "Destino raiz recusado: host FTP não reconhecido como dedicado da Eparts."; exit 1 ;;
+              esac
+              # The configured FTP account is jailed to the Eparts directory; / is its isolated root.
+              echo "Raiz da conta FTP dedicada à Eparts validada."
               ;;
             *) echo "Destino FTP recusado: use uma pasta terminada em /eparts ou a raiz da conta FTP isolada."; exit 1 ;;
           esac
