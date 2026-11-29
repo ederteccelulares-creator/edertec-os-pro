@@ -1,5 +1,5 @@
 import {useMemo,useState} from 'react'
-import {BookOpen,Search,ChevronDown,ClipboardList,Users,ShoppingCart,Package,Truck,Wallet,CreditCard,Building2,FileText,ShieldCheck,Headphones,Database,Settings,BarChart3,Store,UserCog,CircleHelp,ArrowRight,CheckCircle2} from 'lucide-react'
+import {BookOpen,Search,ChevronDown,ClipboardList,Users,ShoppingCart,Package,Truck,Wallet,CreditCard,Building2,ShieldCheck,Headphones,Database,Settings,Store,UserCog,CircleHelp,ArrowRight,CheckCircle2} from 'lucide-react'
 import './CompanyHelpCenterPanel.css'
 
 type Guide={title:string;summary:string;steps:string[];tips?:string[]}
