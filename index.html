@@ -12,14 +12,23 @@
     <script>
       // Select the correct PWA identity before the browser reads the manifest.
       // This must happen in the document head, not after React mounts.
-      const isSupplierApp = window.location.pathname.replace(/\/+$/, '') === '/eparts/fornecedor';
+      const appPath = window.location.pathname.replace(/\/+$/, '') || '/';
+      const isSupplierApp = appPath === '/eparts/fornecedor';
+      const isCatalogApp = appPath === '/eparts/catalogo';
+      const isEpartsStandalone = isSupplierApp || isCatalogApp;
       const manifestHref = isSupplierApp
         ? '/eparts/manifest-supplier.webmanifest'
-        : '%BASE_URL%manifest.webmanifest';
-      if (isSupplierApp) {
-        document.querySelector('meta[name="apple-mobile-web-app-title"]').content = 'EPARTS Fornecedor';
-        document.querySelector('meta[name="description"]').content = 'Acesso exclusivo ao portal do fornecedor EPARTS';
-        document.title = 'EPARTS Fornecedor';
+        : isCatalogApp
+          ? '/eparts/manifest-catalog.webmanifest'
+          : '%BASE_URL%manifest.webmanifest';
+      if (isEpartsStandalone) {
+        const appName = isSupplierApp ? 'EPARTS Fornecedor' : 'EPARTS Catálogo';
+        document.querySelector('meta[name="apple-mobile-web-app-title"]').content = appName;
+        document.querySelector('meta[name="description"]').content = isSupplierApp
+          ? 'Acesso exclusivo ao portal do fornecedor EPARTS'
+          : 'Catálogo público de acessórios EPARTS';
+        document.title = appName;
+        document.write('<link rel="apple-touch-icon" href="/eparts/icons/eparts-catalog.svg"/>');
       }
       document.write('<link rel="manifest" href="' + manifestHref + '"/>');
     </script>
