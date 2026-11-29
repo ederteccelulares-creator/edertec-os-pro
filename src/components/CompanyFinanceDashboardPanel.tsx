@@ -8,7 +8,7 @@ type Balance={account_id:string;current_balance:number}
 const money=(n:number)=>Number(n||0).toLocaleString('pt-BR',{style:'currency',currency:'BRL'})
 const dateKey=(d:Date)=>[d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')
 const monthLabel=(d:Date)=>d.toLocaleDateString('pt-BR',{month:'short'})
-export default function CompanyFinanceDashboardPanel({companyId,branchId}:{companyId:string;branchId:string}){
+export default function CompanyFinanceDashboardPanel({companyId,branchId}:{companyId:string;branchId:string|null}){
  const [movements,setMovements]=useState<Movement[]>([])
  const [entries,setEntries]=useState<Entry[]>([])
  const [accountBalance,setAccountBalance]=useState<number|null>(null)
@@ -23,21 +23,16 @@ export default function CompanyFinanceDashboardPanel({companyId,branchId}:{compa
    const start=new Date(now.getFullYear(),now.getMonth()-5,1)
    const monthStart=dateKey(new Date(now.getFullYear(),now.getMonth(),1))
    const monthEnd=dateKey(new Date(now.getFullYear(),now.getMonth()+1,1))
-   let movementQuery=supabase.from('cash_transactions').select('id,direction,category,description,amount,occurred_at,branch_id').eq('company_id',companyId).gte('occurred_at',start.toISOString()).order('occurred_at',{ascending:false}).limit(1500)
-   let entryQuery=supabase.from('company_financial_entries').select('id,entry_type,amount,due_date,status,branch_id,description,counterparty').eq('company_id',companyId).eq('status','open').order('due_date',{ascending:true}).limit(1500)
+   let entryQuery=supabase.from('company_financial_entries').select('id,entry_type,amount,due_date,status,branch_id,description,counterparty,paid_at,category').eq('company_id',companyId).order('due_date',{ascending:true}).limit(1500)
    let accountQuery=supabase.from('company_financial_accounts').select('id,branch_id').eq('company_id',companyId).eq('is_active',true)
-   let cancelledSalesQuery=supabase.from('company_pos_sales').select('cash_transaction_id,reversal_transaction_id,branch_id').eq('company_id',companyId).eq('status','cancelled')
-   if(branchId){movementQuery=movementQuery.eq('branch_id',branchId);entryQuery=entryQuery.eq('branch_id',branchId);accountQuery=accountQuery.or('branch_id.is.null,branch_id.eq.'+branchId);cancelledSalesQuery=cancelledSalesQuery.eq('branch_id',branchId)}
-   const [m,e,a,cancelledSales]=await Promise.all([movementQuery,entryQuery,accountQuery,cancelledSalesQuery])
-   if(m.error)throw m.error
+   if(branchId){entryQuery=entryQuery.eq('branch_id',branchId);accountQuery=accountQuery.or('branch_id.is.null,branch_id.eq.'+branchId)}
+   const [e,a]=await Promise.all([entryQuery,accountQuery])
    if(e.error)throw e.error
    if(a.error)throw a.error
-   if(cancelledSales.error)throw cancelledSales.error
-   // Vendas canceladas e seus estornos continuam no caixa para auditoria,
-   // mas não compõem faturamento, despesas operacionais ou gráficos gerenciais.
-   const cancelledMovementIds=new Set((cancelledSales.data||[]).flatMap((sale:{cash_transaction_id:string|null;reversal_transaction_id:string|null})=>[sale.cash_transaction_id,sale.reversal_transaction_id].filter((id):id is string=>Boolean(id))))
-   setMovements(((m.data||[]) as Movement[]).filter(row=>!cancelledMovementIds.has(row.id)))
-   setEntries((e.data||[]) as Entry[])
+   const allEntries=(e.data||[]) as (Entry & {paid_at:string|null;category:string})[]
+   setMovements(allEntries.filter(x=>x.status==='paid'&&x.paid_at).map(x=>({id:x.id,direction:x.entry_type==='receivable'?'in':'out',category:x.category,description:x.description,amount:Number(x.amount),occurred_at:x.paid_at as string,branch_id:x.branch_id})))
+   setEntries(allEntries.filter(x=>x.status==='open') as Entry[])
+
    const accountIds=(a.data||[]).map((x:{id:string})=>x.id)
    if(accountIds.length){
     const {data,error:balanceError}=await supabase.rpc('list_company_financial_account_balances',{p_company_id:companyId})

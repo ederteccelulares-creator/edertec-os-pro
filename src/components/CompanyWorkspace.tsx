@@ -33,14 +33,15 @@ const money = (n:number) => Number(n||0).toLocaleString('pt-BR',{style:'currency
 
 export default function CompanyWorkspace({company,role,email,onSignOut}:Props) {
   const tabStorageKey = `edertec-os-pro-active-tab:${company.id}`
+  const financeOnlyTabs: WorkspaceTab[] = ['dashboard','entries','expenseReport','accounts','creditCards','cardInvoices'];
   const [tab,setTab] = useState<WorkspaceTab>(() => {
     try {
       const saved = window.localStorage.getItem(tabStorageKey)
-      const commonTabs: WorkspaceTab[] = ['dashboard','orders','customers','support']
+      const commonTabs: WorkspaceTab[] = role==='finance' ? financeOnlyTabs : ['dashboard','orders','customers','support']
       const managerTabs: WorkspaceTab[] = ['inventory','suppliers','purchases','receipts','partPurchases','cash','entries','expenseReport','accounts','creditCards','cardInvoices','pos','posHistory','posReports','customerPortal']
       const adminTabs: WorkspaceTab[] = ['backup','settings','team','plans']
       const allowedTabs = [...commonTabs, ...(['owner','admin','manager'].includes(role) ? managerTabs : []), ...(['owner','admin'].includes(role) ? adminTabs : [])]
-      return saved && allowedTabs.includes(saved as WorkspaceTab) ? saved as WorkspaceTab : 'dashboard'
+      return saved && (role==='finance' ? financeOnlyTabs : allowedTabs).includes(saved as WorkspaceTab) ? saved as WorkspaceTab : 'dashboard'
     } catch {
       return 'dashboard'
     }
@@ -105,17 +106,19 @@ export default function CompanyWorkspace({company,role,email,onSignOut}:Props) {
   const load = useCallback(async () => {
     setLoading(true); setError('')
     try {
-      const [b,c,o,a] = await Promise.all([
-        listCompanyBranches(company.id),
-        listCompanyCustomers(company.id),
-        listCompanyServiceOrders({companyId:company.id,branchId:branchId||null,limit:250}),
+      const [b,a] = await Promise.all([
+        role==='finance' ? Promise.resolve([] as CompanyBranch[]) : listCompanyBranches(company.id),
         supabase!.from('company_financial_accounts').select('id,account_name,bank_name,branch_id').eq('company_id',company.id).eq('is_active',true).order('account_name'),
       ])
       if(a.error)throw a.error
-      setBranches(b); setCustomers(c); setOrders(o); setFinancialAccounts(a.data||[])
+      setBranches(b); setFinancialAccounts(a.data||[])
+      if(role!=='finance'){
+        const [c,o]=await Promise.all([listCompanyCustomers(company.id),listCompanyServiceOrders({companyId:company.id,branchId:branchId||null,limit:250})])
+        setCustomers(c); setOrders(o)
+      } else {setCustomers([]);setOrders([])}
     } catch(e) { setError(e instanceof Error?e.message:'Erro ao carregar dados.') }
     finally { setLoading(false) }
-  },[company.id,branchId])
+  },[company.id,branchId,role])
 
   useEffect(()=>{void load()},[load])
 
@@ -128,7 +131,7 @@ export default function CompanyWorkspace({company,role,email,onSignOut}:Props) {
   const brasiliaTime=new Intl.DateTimeFormat('pt-BR',{timeZone:'America/Sao_Paulo',hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false}).format(brasiliaNow)
 
   const loadSubscriptionPlans = useCallback(async () => {
-    if(!supabase){setAvailablePlans([]);return}
+    if(!supabase||role==='finance'){setAvailablePlans([]);return}
     setPlansLoading(true)
     try {
       const {data,error}=await supabase.from('subscription_plans')
@@ -140,11 +143,11 @@ export default function CompanyWorkspace({company,role,email,onSignOut}:Props) {
       setAvailablePlans([])
       setError(e instanceof Error?'Não foi possível carregar os planos do painel administrativo: '+e.message:'Não foi possível carregar os planos do painel administrativo.')
     } finally { setPlansLoading(false) }
-  },[])
+  },[role])
 
   useEffect(()=>{
     let alive=true
-    if(!supabase){setPlanInfo(null);return}
+    if(!supabase || role==='finance'){setPlanInfo(null);setAvailablePlans([]);return ()=>{alive=false}}
     void loadSubscriptionPlans()
     supabase.rpc('get_company_access_status',{target_company_id:company.id}).then(({data,error})=>{
       if(!alive)return
@@ -153,7 +156,7 @@ export default function CompanyWorkspace({company,role,email,onSignOut}:Props) {
       setPlanInfo(row?{subscription_status:row.subscription_status??null,trial_ends_at:row.trial_ends_at??null,ends_at:row.ends_at??null,plan_name:row.plan_name??null}:null)
     })
     return ()=>{alive=false}
-  },[company.id,loadSubscriptionPlans])
+  },[company.id,loadSubscriptionPlans,role])
 
   const planEndDate=planInfo?.subscription_status==='trial'?planInfo.trial_ends_at:planInfo?.ends_at
   const planEndLabel=planEndDate?new Date(planEndDate).toLocaleDateString('pt-BR'):'Não informado'
@@ -356,9 +359,11 @@ export default function CompanyWorkspace({company,role,email,onSignOut}:Props) {
   const activeOrders = orders.filter(o=>!['delivered','cancelled'].includes(o.status))
   const pendingOrders = orders.filter(o=>o.status==='waiting_approval')
   const orderRevenue = orders.reduce((sum,o)=>sum+Number(o.final_price||o.estimated_price||0),0)
+  const isFinance = role==='finance'
   const canManage = role==='owner'||role==='admin'||role==='manager'
   const canAdmin = role==='owner'||role==='admin'
   const navigate = (next: typeof tab) => {
+    if(isFinance&&!financeOnlyTabs.includes(next))return
     if(next==='plans'&&!canAdmin)return
     const managementTabs = ['pos','posHistory','posReports','customerPortal','inventory','suppliers','purchases','cash','entries','accounts']
     if (managementTabs.includes(next) && !canManage) return
@@ -372,14 +377,15 @@ export default function CompanyWorkspace({company,role,email,onSignOut}:Props) {
     <aside className={menuOpen?'company-sidebar drawer-open':'company-sidebar'}>
       <div className="company-logo"><span><Smartphone/></span><div><b>EDERTEC <i>OS PRO</i></b><small>GESTÃO DE ASSISTÊNCIAS</small></div><button className="company-drawer-close" onClick={()=>setMenuOpen(false)} aria-label="Fechar menu"><X/></button></div>
       <div className="company-current">{companyInfo.name}</div>
-      <div className="company-branch-switch">
+      {!isFinance&&<div className="company-branch-switch">
         <label htmlFor="company-branch-select">FILIAL / MATRIZ</label>
         <select id="company-branch-select" value={branchId} onChange={e=>setBranchId(e.target.value)}>
           <option value="">Todas as filiais</option>
           {branches.map(b=><option key={b.id} value={b.id}>{b.name}</option>)}
         </select>
-      </div>
+      </div>}
       <nav className="company-mobile-organized-nav">
+        {isFinance&&<div className="company-nav-section"><span className="company-nav-section-label">FINANCEIRO</span><button className={tab==='dashboard'?'active':''} onClick={()=>navigate('dashboard')}><LayoutDashboard size={18}/> Visão financeira</button><button className={tab==='entries'?'active':''} onClick={()=>navigate('entries')}><Receipt size={18}/> Contas a pagar/receber</button><button className={tab==='accounts'?'active':''} onClick={()=>navigate('accounts')}><Building2 size={18}/> Contas bancárias</button><button className={tab==='creditCards'?'active':''} onClick={()=>navigate('creditCards')}><CreditCard size={18}/> Cartões de crédito</button><button className={tab==='cardInvoices'?'active':''} onClick={()=>navigate('cardInvoices')}><Receipt size={18}/> Faturas e parcelas</button><button className={tab==='expenseReport'?'active':''} onClick={()=>navigate('expenseReport')}><Wallet size={18}/> Relatório de despesas</button></div>}\n        {!isFinance&&<>
         <div className="company-nav-section">
           <span className="company-nav-section-label">PRINCIPAL</span>
           <button className={tab==='dashboard'?'active':''} onClick={()=>navigate('dashboard')}><LayoutDashboard size={18}/> Dashboard</button>
@@ -415,19 +421,21 @@ export default function CompanyWorkspace({company,role,email,onSignOut}:Props) {
           {canAdmin&&<button className={tab==='plans'?'active':''} onClick={()=>navigate('plans')}><CreditCard size={18}/> Planos e assinatura</button>}
           {canAdmin&&<button className={tab==='settings'?'active':''} onClick={()=>navigate('settings')}><Settings size={18}/> Configurações</button>}
         </div>
+        </>}
       </nav>
-      <div className="company-user"><b>{email}</b><small>Perfil: {role}</small><button onClick={onSignOut}><LogOut size={15}/> Sair</button></div>
+      <div className="company-user"><b>{email}</b><small>Perfil: {isFinance?'Financeiro':role}</small><button onClick={onSignOut}><LogOut size={15}/> Sair</button></div>
     </aside>
     <main className="company-main">
-      <div className="company-mobilebar"><button onClick={()=>setMenuOpen(true)} aria-label="Abrir menu"><Menu/></button><div><b>EDERTEC <i>OS PRO</i></b><small>{companyInfo.name}</small></div><span className="company-mobile-avatar">{(email[0]||'U').toUpperCase()}</span></div>
-      <nav className="company-bottom-nav" aria-label="Navegação rápida">
+      <div className="company-mobilebar"><button onClick={()=>setMenuOpen(true)} aria-label="Abrir menu"><Menu/></button><div><b>EDERTEC <i>OS PRO</i></b><small>{companyInfo.name} · CÓDIGO: {companyInfo.login_code||'Indisponível'}</small></div><span className="company-mobile-avatar">{(email[0]||'U').toUpperCase()}</span></div>
+      {!isFinance&&<nav className="company-bottom-nav" aria-label="Navegação rápida">
         <button className={tab==='dashboard'?'active':''} onClick={()=>navigate('dashboard')}><LayoutDashboard size={19}/><span>Início</span></button>
         <button className={tab==='orders'?'active':''} onClick={()=>navigate('orders')}><ClipboardList size={19}/><span>OS</span></button>
         {canManage&&<button className={tab==='pos'?'active':''} onClick={()=>navigate('pos')}><ShoppingCart size={19}/><span>PDV</span></button>}
         {canManage&&<button className={['cash','entries','expenseReport','accounts','creditCards','cardInvoices'].includes(tab)?'active':''} onClick={()=>navigate('cash')}><Wallet size={19}/><span>Financeiro</span></button>}
         <button onClick={()=>setMenuOpen(true)}><Menu size={19}/><span>Mais</span></button>
-      </nav>
-      <header className="company-top"><div><small>PAINEL DA ASSISTÊNCIA</small><h1>{tab==='dashboard'?'Dashboard':tab==='orders'?'Ordens de serviço':tab==='customers'?'Clientes':tab==='inventory'?'Estoque e produtos':tab==='suppliers'?'Fornecedores':tab==='purchases'?'Compras e recebimento':tab==='receipts'?'Recibo simples':tab==='partPurchases'?'Registro de compra de peças':tab==='backup'?'Backup de dados':tab==='settings'?'Configurações':tab==='team'?'Funcionários e usuários':tab==='customerPortal'?'Compartilhar Área do Cliente':tab==='support'?'Suporte e chamados':tab==='pos'?'PDV / Vendas':tab==='posHistory'?'Histórico de vendas':tab==='posReports'?'Relatórios do PDV':tab==='plans'?'Planos e assinatura':tab==='accounts'?'Contas bancárias':tab==='creditCards'?'Cartões de crédito':tab==='cardInvoices'?'Faturas e parcelas':tab==='cash'?'Caixa':'Financeiro'}</h1></div><div className="company-top-actions"><div className="company-brasilia-clock"><b>{brasiliaTime}</b><span>{brasiliaDate}</span><small>Horário de Brasília</small></div><div className={'company-plan-period '+(planInfo?.subscription_status==='trial'?'is-trial':!planInfo?.subscription_status||planInfo?.subscription_status==='expired'?'is-unsubscribed':'')}>
+      </nav>}
+      {isFinance&&<nav className="company-bottom-nav" aria-label="Navegação financeira"><button className={tab==='dashboard'?'active':''} onClick={()=>navigate('dashboard')}><LayoutDashboard size={19}/><span>Início</span></button><button className={tab==='entries'?'active':''} onClick={()=>navigate('entries')}><Receipt size={19}/><span>Contas</span></button><button className={tab==='accounts'?'active':''} onClick={()=>navigate('accounts')}><Building2 size={19}/><span>Bancos</span></button><button className={tab==='creditCards'?'active':''} onClick={()=>navigate('creditCards')}><CreditCard size={19}/><span>Cartões</span></button><button onClick={()=>setMenuOpen(true)}><Menu size={19}/><span>Mais</span></button></nav>}
+      <header className="company-top"><div><small>PAINEL DA ASSISTÊNCIA · {companyInfo.name} · CÓDIGO: {companyInfo.login_code||'Indisponível'}</small><h1>{tab==='dashboard'?'Dashboard':tab==='orders'?'Ordens de serviço':tab==='customers'?'Clientes':tab==='inventory'?'Estoque e produtos':tab==='suppliers'?'Fornecedores':tab==='purchases'?'Compras e recebimento':tab==='receipts'?'Recibo simples':tab==='partPurchases'?'Registro de compra de peças':tab==='backup'?'Backup de dados':tab==='settings'?'Configurações':tab==='team'?'Funcionários e usuários':tab==='customerPortal'?'Compartilhar Área do Cliente':tab==='support'?'Suporte e chamados':tab==='pos'?'PDV / Vendas':tab==='posHistory'?'Histórico de vendas':tab==='posReports'?'Relatórios do PDV':tab==='plans'?'Planos e assinatura':tab==='accounts'?'Contas bancárias':tab==='creditCards'?'Cartões de crédito':tab==='cardInvoices'?'Faturas e parcelas':tab==='cash'?'Caixa':'Financeiro'}</h1></div><div className="company-top-actions"><div className="company-brasilia-clock"><b>{brasiliaTime}</b><span>{brasiliaDate}</span><small>Horário de Brasília</small></div>{!isFinance&&(<div className={'company-plan-period '+(planInfo?.subscription_status==='trial'?'is-trial':!planInfo?.subscription_status||planInfo?.subscription_status==='expired'?'is-unsubscribed':'')}>
           <b>{planInfo?.plan_name||(planInfo?.subscription_status==='trial'?'Período de teste':'Nenhum plano contratado')}</b>
           {planInfo?.subscription_status==='trial'?<>
             <span>Você está no período de teste</span>
@@ -439,7 +447,7 @@ export default function CompanyWorkspace({company,role,email,onSignOut}:Props) {
             <span>{planStatusLabel} · até {planEndLabel}</span>
           </>}
           {canAdmin&&(planInfo?.subscription_status==='trial'||!planInfo?.subscription_status||planInfo?.subscription_status==='expired')&&<button type="button" onClick={()=>navigate('plans')}>{planInfo?.subscription_status==='trial'?'Ver planos':'Contratar plano'}</button>}
-        </div><button className="company-icon-button" onClick={()=>void load()} title="Atualizar"><RefreshCw size={16}/></button></div></header>
+        </div>)}<button className="company-icon-button" onClick={()=>void load()} title="Atualizar"><RefreshCw size={16}/></button></div></header>
       {tab==='customerPortal'&&<CustomerPortalAdminPanel company={company} customers={customers}/>}
       {tab==='support'&&<CompanySupportPanel companyId={company.id} companyName={company.name}/ >}
       {tab==='team'&&canAdmin&&<CompanyTeamPanel companyId={company.id} actorRole={role}/ >}
@@ -482,7 +490,7 @@ export default function CompanyWorkspace({company,role,email,onSignOut}:Props) {
         <p className="company-subscription-note">Ao contratar ou renovar, você será direcionado ao checkout seguro do Mercado Pago. O plano será atualizado após a confirmação do pagamento.</p>
       </section>}
 
-      {tab==='dashboard'&&<section className="company-dashboard">
+      {tab==='dashboard'&&(isFinance?<section className="company-dashboard"><p className="company-dashboard-subtitle">Área financeira da empresa</p><CompanyFinanceDashboardPanel companyId={company.id} branchId={null}/></section>:<section className="company-dashboard">
         <p className="company-dashboard-subtitle">Visão geral da assistência técnica</p>
         <div className="company-dashboard-quick">
           <button onClick={()=>navigate('orders')}><span><Plus size={18}/></span><b>Nova ordem de serviço</b><small>Registrar atendimento</small></button>
@@ -500,7 +508,7 @@ export default function CompanyWorkspace({company,role,email,onSignOut}:Props) {
         <section className="company-panel company-dashboard-recent"><div className="company-panel-head"><div><b>Últimas ordens de serviço</b><small>Acompanhe os atendimentos recentes</small></div><button className="company-text-link" onClick={()=>navigate('orders')}>Ver todas →</button></div>
           {loading?<p className="company-empty">Carregando...</p>:orders.length===0?<p className="company-empty">Nenhuma OS registrada</p>:orders.slice(0,5).map(o=><div className="company-dashboard-order" key={o.id}><span>#{o.order_number}</span><div><b>{o.customers?.name||'Cliente não informado'}</b><small>{[o.device_brand,o.device_model].filter(Boolean).join(' ')}</small></div><em>{statusLabels[o.status]||o.status}</em></div>)}
         </section>
-      </section>}
+      </section>)}
       {error&&<div className="company-error-banner">{error}</div>}{notice&&<div className="company-notice-banner">{notice}</div>}
       {tab==='orders'&&<section className="company-panel">
         <div className="company-panel-head"><div><b>Ordens cadastradas</b><small>{filteredOrders.length} de {orders.length} ordens</small></div><button className="company-primary" onClick={()=>setShowOrder(v=>!v)}><Plus size={16}/> Nova OS</button></div>
@@ -544,7 +552,7 @@ export default function CompanyWorkspace({company,role,email,onSignOut}:Props) {
       </section>}
       {pendingPrintOrder&&<div className="company-modal-backdrop"><div className="company-form company-payment-modal"><h3>Escolher formato de impressão</h3><p>OS #{pendingPrintOrder.order_number} · {pendingPrintOrder.customers?.name||'Cliente'}</p><div className="company-form-actions"><button type="button" className="company-primary" disabled={busy} onClick={()=>void prepareOrderPrint(printFormat,'both')}>Imprimir duas vias · {printFormat==='a4'?'A4':'Térmica 80 mm'}</button><button type="button" className="company-secondary" disabled={busy} onClick={()=>void prepareOrderPrint(printFormat,'customer')}>Somente via do cliente</button><button type="button" className="company-secondary" disabled={busy} onClick={()=>void prepareOrderPrint(printFormat,'assistance')}>Somente via da assistência</button><button type="button" className="company-secondary" disabled={busy} onClick={()=>void prepareOrderPrint(printFormat==='a4'?'thermal80':'a4','both')}>Alternar para {printFormat==='a4'?'térmica 80 mm':'A4'}</button><button type="button" className="company-secondary" onClick={()=>setPendingPrintOrder(null)}>Cancelar</button></div></div></div>}
       {canManage&&invoiceOrder&&<div className="company-modal-backdrop"><form className="company-form company-payment-modal" onSubmit={submitInvoiceOrder}><h3>Faturar a prazo · OS #{invoiceOrder.order_number}</h3><p>{invoiceOrder.customers?.name||'Cliente'} · Valor: {money(invoiceOrder.final_price>0?invoiceOrder.final_price:invoiceOrder.estimated_price)}</p><label>Prazo de vencimento</label><div className="company-inline-actions"><button type="button" className={invoiceDueMode==='15'?'company-primary':'company-secondary'} onClick={()=>{const d=new Date();d.setHours(12,0,0,0);d.setDate(d.getDate()+15);setInvoiceDueMode('15');setInvoiceDueDate(d.toLocaleDateString('en-CA'))}}>15 dias</button><button type="button" className={invoiceDueMode==='30'?'company-primary':'company-secondary'} onClick={()=>{const d=new Date();d.setHours(12,0,0,0);d.setDate(d.getDate()+30);setInvoiceDueMode('30');setInvoiceDueDate(d.toLocaleDateString('en-CA'))}}>30 dias</button><button type="button" className={invoiceDueMode==='custom'?'company-primary':'company-secondary'} onClick={()=>setInvoiceDueMode('custom')}>Personalizada</button></div>{invoiceDueMode==='custom'&&<label>Data de vencimento<input required type="date" min={new Date().toLocaleDateString('en-CA')} value={invoiceDueDate} onChange={e=>setInvoiceDueDate(e.target.value)}/></label>}<p>Vencimento: <b>{new Date(invoiceDueDate+'T12:00:00').toLocaleDateString('pt-BR')}</b>. Será criada uma única conta em Contas a Receber, vinculada ao cliente e à OS.</p><div className="company-form-actions"><button type="button" className="company-secondary" disabled={busy} onClick={()=>setInvoiceOrder(null)}>Cancelar</button><button className="company-primary" disabled={busy}>{busy?'Registrando...':'Confirmar faturamento'}</button></div></form></div>}{canManage&&paymentOrder&&<div className="company-modal-backdrop"><form className="company-form company-payment-modal" onSubmit={submitOrderPayment}><h3>Receber pagamento · OS #{paymentOrder.order_number}</h3><p>{paymentOrder.customers?.name||'Cliente não informado'} · {[paymentOrder.device_brand,paymentOrder.device_model].filter(Boolean).join(' ')}</p><label>Valor recebido (R$)<input required type="number" min="0.01" step="0.01" value={paymentAmount} onChange={e=>setPaymentAmount(e.target.value)}/></label><label>Forma de pagamento<select value={paymentMethod} onChange={e=>setPaymentMethod(e.target.value as PaymentMethod)}><option value="pix">PIX</option><option value="cash">Dinheiro</option><option value="debit_card">Cartão de débito</option><option value="credit_card">Cartão de crédito</option><option value="bank_transfer">Transferência</option><option value="boleto">Boleto</option><option value="other">Outro</option></select></label><label>Conta de recebimento<select value={paymentAccountId} onChange={e=>setPaymentAccountId(e.target.value)}><option value="">Não vincular conta</option>{financialAccounts.filter(a=>!a.branch_id||a.branch_id===paymentOrder.branch_id).map(a=><option key={a.id} value={a.id}>{a.account_name} · {a.bank_name}</option>)}</select></label><label>Observações<input value={paymentNotes} onChange={e=>setPaymentNotes(e.target.value)}/></label><div className="company-form-actions"><button type="button" className="company-secondary" onClick={()=>setPaymentOrder(null)}>Cancelar</button><button className="company-primary" disabled={busy}>{busy?'Registrando...':'Confirmar recebimento'}</button></div></form></div>}
-      {tab==='pos'&&<CompanyPOSPanel company={company} onOpenCash={()=>navigate('cash')} view="checkout"/>}{tab==='posHistory'&&<CompanyPOSPanel company={company} onOpenCash={()=>navigate('cash')} view="history"/>}{tab==='posReports'&&<CompanyPOSReportsPanel company={company}/ >}{tab==='inventory'&&<CompanyInventoryPanel company={company}/>}{tab==='suppliers'&&<CompanySuppliersPanel company={company}/>}{tab==='purchases'&&<CompanyPurchasesPanel company={company}/>}{tab==='receipts'&&<SimpleReceiptsPage company={company}/>}{tab==='partPurchases'&&<PartPurchasesPage company={company}/>}{tab==='cash'&&<CompanyCashPanel company={company}/>}{tab==='entries'&&<CompanyFinancialEntriesPanel company={company}/>}{tab==='expenseReport'&&<CompanyExpenseReportPanel company={company}/ >}{tab==='accounts'&&<CompanyFinancialAccountsPanel company={company}/>}{tab==='creditCards'&&<CompanyCreditCardsPanel company={company}/ >}{tab==='cardInvoices'&&<CompanyCardInvoicesPanel company={company}/ >}
+      {tab==='pos'&&<CompanyPOSPanel company={company} onOpenCash={()=>navigate('cash')} view="checkout"/>}{tab==='posHistory'&&<CompanyPOSPanel company={company} onOpenCash={()=>navigate('cash')} view="history"/>}{tab==='posReports'&&<CompanyPOSReportsPanel company={company}/ >}{tab==='inventory'&&<CompanyInventoryPanel company={company}/>}{tab==='suppliers'&&<CompanySuppliersPanel company={company}/>}{tab==='purchases'&&<CompanyPurchasesPanel company={company}/>}{tab==='receipts'&&<SimpleReceiptsPage company={company}/>}{tab==='partPurchases'&&<PartPurchasesPage company={company}/>}{tab==='cash'&&<CompanyCashPanel company={company}/>}{tab==='entries'&&<CompanyFinancialEntriesPanel company={company} financeOnly={isFinance}/ >}{tab==='expenseReport'&&<CompanyExpenseReportPanel company={company}/ >}{tab==='accounts'&&<CompanyFinancialAccountsPanel company={company}/>}{tab==='creditCards'&&<CompanyCreditCardsPanel company={company}/ >}{tab==='cardInvoices'&&<CompanyCardInvoicesPanel company={company}/ >}
       {tab==='backup'&&(role==='owner'||role==='admin')&&<section className="company-panel">
         <div className="company-panel-head"><div><b>Backup da assistência</b><small>Exportação segura dos dados operacionais desta empresa</small></div><Database size={22}/></div>
         <div className="company-backup-content">
