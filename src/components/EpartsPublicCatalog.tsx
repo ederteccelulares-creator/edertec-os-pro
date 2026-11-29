@@ -294,6 +294,55 @@ export default function EpartsPublicCatalog(){
     .ep-store-local svg{width:19px;height:19px}
     .ep-store-footer{padding:18px 14px}
    }
+   /* Mobile-first storefront polish */
+   .ep-store-mobile-search{display:none}
+   @media(max-width:640px){
+    .ep-store-header{position:sticky;top:0;padding-top:env(safe-area-inset-top,0px);z-index:15;box-shadow:0 8px 24px #0008}
+    .ep-store-head-inner{min-height:62px;padding:9px 14px}
+    .ep-store-mark{box-shadow:0 5px 16px #ff173855}
+    .ep-store-brand strong{font-size:18px;letter-spacing:2px}
+    .ep-store-cart{min-height:42px;border-radius:12px;padding:9px 11px;font-size:11px;box-shadow:0 6px 18px #ff173833}
+    .ep-store-cart b{font-size:11px}
+    .ep-store-nav{padding:0 14px 10px;gap:7px}
+    .ep-store-nav-all{min-height:36px;font-size:10px!important}
+    .ep-store-nav-links button{min-height:36px;font-size:10px;padding:7px 10px}
+    .ep-store-hero{padding:13px 12px 8px}
+    .ep-store-hero-box{padding:22px 17px 16px;border-radius:20px;background:radial-gradient(ellipse at 85% 5%,#4d0d1c 0%,transparent 48%),linear-gradient(145deg,#1b1116,#0c0d11 75%);box-shadow:0 15px 40px #0008}
+    .ep-store-kicker{font-size:9px;letter-spacing:1.8px}
+    .ep-store-hero h1{font-size:clamp(32px,8.8vw,38px);line-height:1.01;letter-spacing:-1.7px;margin:11px 0}
+    .ep-store-hero p{font-size:13px;line-height:1.5;color:#d0c9ce}
+    .ep-store-hero-cta{min-height:46px;margin-top:14px;border-radius:12px;font-size:13px}
+    .ep-store-hero-visual{height:126px;min-height:126px;margin:12px 0 6px}
+    .ep-store-hero-glow{width:116px;height:116px}
+    .ep-store-hero-glow svg{width:54px;height:54px}
+    .ep-store-hero-trust{gap:5px;margin-top:6px}
+    .ep-store-hero-trust div{min-height:54px;border-radius:10px;font-size:8px;padding:6px 3px}
+    .ep-store-benefits{padding:10px 12px 13px;gap:7px}
+    .ep-store-benefit{min-height:58px;padding:8px;border-radius:10px;font-size:10px}
+    .ep-store-benefit svg{width:20px;height:20px;flex-basis:20px}
+    .ep-store-section{padding:10px 12px 48px}
+    .ep-store-mobile-search{display:flex;width:100%;max-width:none;margin:0 0 13px;padding:0 12px;border-radius:12px;min-height:46px;background:#15171e;border:1px solid #414754;box-shadow:0 8px 20px #0005}
+    .ep-store-mobile-search input{font-size:13px;padding:12px 0}
+    .ep-store-mobile-search input::placeholder{color:#969daa}
+    .ep-store-mobile-search button{display:grid;place-items:center;color:#c8cbd2}
+    .ep-store-categories{padding:2px 1px 12px;gap:7px}
+    .ep-store-category{flex-basis:92px;width:92px;min-width:92px;min-height:68px;border-radius:12px}
+    .ep-store-section-head{margin:8px 0 13px}
+    .ep-store-section-head:before{font-size:20px}
+    .ep-store-section-head h2{font-size:20px}
+    .ep-store-count{font-size:9px}
+    .ep-store-products{gap:9px}
+    .ep-store-product{border-radius:13px;box-shadow:0 7px 18px #0007!important}
+    .ep-store-product-image{height:128px;background:radial-gradient(ellipse at center,#29212a,#111319 75%)}
+    .ep-store-product-body{padding:10px}
+    .ep-store-product-brand{font-size:8px;letter-spacing:1.2px}
+    .ep-store-product h3{font-size:12px;line-height:1.3;min-height:32px}
+    .ep-store-product-desc{font-size:9px;min-height:26px}
+    .ep-store-product-price{font-size:17px}
+    .ep-store-stock{font-size:9px;margin:7px 0 10px}
+    .ep-store-add{min-height:38px;border-radius:9px;font-size:10px}
+    .ep-store-local{margin-bottom:18px}
+   }
       `}
    </style>
   <header className="ep-store-header"><div className="ep-store-head-inner">
@@ -325,6 +374,7 @@ export default function EpartsPublicCatalog(){
    <div className="ep-store-benefit"><ShieldCheck size={29}/><span><b>Qualidade</b>Produtos selecionados</span></div>
   </section>
   <section className="ep-store-section" id="eparts-products">
+   <div className="ep-store-searchbar ep-store-mobile-search"><Search size={19} color="#ff667b"/><input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Buscar produto, marca ou modelo..."/>{search&&<button onClick={()=>setSearch('')} aria-label="Limpar busca">×</button>}<button onClick={()=>void load()} title="Atualizar catálogo"><RefreshCw size={17}/></button></div>
    <div className="ep-store-categories" aria-label="Categorias de acessórios">
     {categories.map(item=>{const Icon=item.icon;const image=catalogSettings.category_images[item.name];return <button key={item.name} className={`ep-store-category ${category===item.name?'active':''} ${image?'has-image':''}`} onClick={()=>setCategory(item.name)}>{image?<img className="ep-store-category-image" src={image} alt=""/>:<Icon size={22}/>}<span>{item.name}</span></button>})}
    </div>
