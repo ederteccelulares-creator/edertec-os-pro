@@ -4,7 +4,7 @@
   "short_name": "EPARTS",
   "description": "Catálogo público de acessórios para celulares EPARTS",
   "lang": "pt-BR",
-  "start_url": "/eparts/catalogo",
+  "start_url": "/eparts/?catalogo=eparts",
   "scope": "/eparts/",
   "display": "standalone",
   "orientation": "any",
