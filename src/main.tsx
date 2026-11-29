@@ -22,7 +22,7 @@ const trackingToken = params.get('acompanhar');
 const customerPortalToken = params.get('area-cliente');
 const basePath = new URL(import.meta.env.BASE_URL, window.location.origin).pathname;
 const appPath = window.location.pathname.startsWith(basePath)
-  ? `/${window.location.pathname.slice(basePath.length).replace(/^\\/+/, '')}`
+  ? '/' + window.location.pathname.slice(basePath.length).split('/').filter(Boolean).join('/')
   : window.location.pathname;
 const isStandaloneFinance = appPath === '/financeiro' || appPath === '/finance';
 
