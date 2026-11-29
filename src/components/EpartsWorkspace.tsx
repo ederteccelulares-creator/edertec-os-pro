@@ -13,7 +13,7 @@ export default function EpartsWorkspace({companyId,companyName,email,role,onSign
   const [tab,setTab]=useState<Tab>(() => {
     const validTabs:Tab[]=['dashboard','products','brands','suppliers','customers','categories','sales','payouts','pos']
     try {
-      const saved=window.sessionStorage.getItem('eparts-active-tab:'+companyId)
+      const saved=window.localStorage.getItem('eparts-active-tab:'+companyId)
       return saved && validTabs.includes(saved as Tab) ? saved as Tab : 'dashboard'
     } catch { return 'dashboard' }
   })
@@ -58,7 +58,7 @@ export default function EpartsWorkspace({companyId,companyName,email,role,onSign
     }
   },[load])
   useEffect(()=>{
-    try { window.sessionStorage.setItem('eparts-active-tab:'+companyId,tab) } catch { /* armazenamento indisponível */ }
+    try { window.localStorage.setItem('eparts-active-tab:'+companyId,tab) } catch { /* armazenamento indisponível */ }
   },[companyId,tab])
   useEffect(()=>{
     setMenuOpen(false)
