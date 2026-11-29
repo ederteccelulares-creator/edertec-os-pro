@@ -64,9 +64,15 @@ jobs:
           test -n "$FTP_PASSWORD"
           case "$FTP_SERVER_DIR" in
             */eparts) ;;
-            *) echo "Destino FTP recusado: a pasta precisa terminar exatamente em /eparts."; exit 1 ;;
+            /)
+              if [ "$FTP_SERVER" != "ftp.edertecospro.com.br" ]; then
+                echo "Destino raiz recusado: só aceito / quando o host for a conta FTP isolada da Eparts."
+                exit 1
+              fi
+              echo "Raiz FTP validada para a conta isolada da Eparts."
+              ;;
+            *) echo "Destino FTP recusado: use uma pasta terminada em /eparts ou a raiz da conta FTP isolada."; exit 1 ;;
           esac
-          test "$FTP_SERVER_DIR" != "/"
 
       - name: Upload Eparts only (no remote deletion)
         env:
