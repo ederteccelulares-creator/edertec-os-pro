@@ -1160,6 +1160,14 @@ export default function EpartsWorkspace({companyId,companyName,email,role,onSign
         .eparts-workspace.eparts-dashboard-view .eparts-financial-grid strong{font-size:15px!important}
         .eparts-workspace.eparts-dashboard-view .company-footer{display:none!important}
       }
+
+      /* Hide the three-line sales distribution card on desktop and let shortcuts use its space */
+      @media(min-width:1100px){
+        .eparts-workspace.eparts-dashboard-view .eparts-financial-split{display:none!important}
+        .eparts-workspace.eparts-dashboard-view .eparts-dashboard{grid-template-columns:minmax(0,1fr)!important;grid-template-rows:auto auto!important}
+        .eparts-workspace.eparts-dashboard-view .eparts-desktop-shortcuts{grid-column:1/-1!important;width:100%!important}
+        .eparts-workspace.eparts-dashboard-view .eparts-desktop-shortcut-grid{grid-template-columns:repeat(5,minmax(0,1fr))!important}
+      }
       `}
       </style>
     <aside className={menuOpen?"company-sidebar drawer-open":"company-sidebar"}>
