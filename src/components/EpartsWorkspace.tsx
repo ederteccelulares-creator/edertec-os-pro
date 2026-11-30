@@ -780,6 +780,33 @@ export default function EpartsWorkspace({companyId,companyName,email,role,onSign
         .eparts-workspace .eparts-overview-panel .company-stats-grid{grid-template-columns:repeat(4,minmax(0,1fr))!important}
         .eparts-workspace .company-main{padding-left:52px!important;padding-right:52px!important}
       }
+      /* Final desktop dashboard composition inspired by approved EPARTS reference */
+      @media(min-width:1100px){
+        .eparts-workspace.eparts-dashboard-view>.company-main{padding:10px 16px 8px!important}
+        .eparts-workspace.eparts-dashboard-view .company-top{min-height:54px!important;padding:0 0 8px!important;margin:0 0 8px!important;border-bottom:1px solid #8e1428!important}
+        .eparts-workspace.eparts-dashboard-view .company-top h1{font-size:clamp(22px,1.8vw,30px)!important}
+        .eparts-workspace.eparts-dashboard-view .eparts-dashboard{grid-template-columns:minmax(0,1fr)!important;grid-template-rows:auto minmax(0,1fr) auto!important;gap:8px!important}
+        .eparts-workspace.eparts-dashboard-view .eparts-overview-panel{grid-column:1!important;padding:9px 11px!important}
+        .eparts-workspace.eparts-dashboard-view .eparts-overview-panel .company-stats-grid{grid-template-columns:repeat(6,minmax(0,1fr))!important;gap:8px!important;margin-top:8px!important}
+        .eparts-workspace.eparts-dashboard-view .eparts-overview-panel .company-stat-card{min-height:58px!important;padding:6px 8px!important}
+        .eparts-workspace.eparts-dashboard-view .eparts-desktop-shortcuts{grid-column:1!important;min-height:0!important;padding:10px 11px!important}
+        .eparts-workspace.eparts-dashboard-view .eparts-desktop-shortcut-grid{grid-template-columns:repeat(5,minmax(0,1fr))!important;grid-template-rows:repeat(2,minmax(58px,1fr))!important;grid-auto-rows:auto!important}
+        .eparts-workspace.eparts-dashboard-view .eparts-desktop-shortcut-grid button{font-size:10px!important;gap:5px!important;border-radius:10px!important}
+        .eparts-workspace.eparts-dashboard-view .eparts-desktop-shortcut-grid button svg{width:22px!important;height:22px!important}
+        .eparts-workspace.eparts-dashboard-view .eparts-desktop-registration-grid{grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:8px!important;margin-top:8px!important}
+        .eparts-workspace.eparts-dashboard-view .eparts-desktop-registration-grid button{min-height:34px!important;font-size:9px!important}
+        .eparts-workspace.eparts-dashboard-view .eparts-financial-split{grid-column:1!important;grid-row:3!important;display:block!important;min-height:0!important;padding:8px 10px!important}
+        .eparts-workspace.eparts-dashboard-view .eparts-financial-split .company-panel-head{display:none!important}
+        .eparts-workspace.eparts-dashboard-view .eparts-financial-grid{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:7px!important}
+        .eparts-workspace.eparts-dashboard-view .eparts-financial-grid>div{padding:6px 9px!important}
+        .eparts-workspace.eparts-dashboard-view .eparts-quick-panel{display:none!important}
+      }
+      @media(min-width:1100px) and (max-height:850px){
+        .eparts-workspace.eparts-dashboard-view .eparts-overview-panel .company-stat-card{min-height:50px!important}
+        .eparts-workspace.eparts-dashboard-view .eparts-desktop-shortcut-grid{grid-template-rows:repeat(2,minmax(48px,1fr))!important;gap:6px!important}
+        .eparts-workspace.eparts-dashboard-view .eparts-desktop-registration-grid button{min-height:29px!important}
+        .eparts-workspace.eparts-dashboard-view .eparts-financial-grid>div{padding:4px 7px!important}
+      }
       /* EPARTS visual refresh: high contrast black, vivid red and clean neutral surfaces */
       .eparts-workspace{--ep-red:#ff1738;--ep-red-dark:#b90024;--ep-bg:#090a0d;--ep-panel:#15171c;--ep-panel-2:#1b1e25;--ep-border:#373b45;--ep-text:#fff;--ep-muted:#c0c4ce;color:var(--ep-text)!important;background:var(--ep-bg)!important}
       .eparts-workspace .company-sidebar{background:linear-gradient(180deg,#111319,#090a0d)!important;border-right:1px solid #343842!important}
