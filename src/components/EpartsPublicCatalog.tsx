@@ -48,6 +48,13 @@ export default function EpartsPublicCatalog(){
   const matchesCategory=category==='Todas'||selectedCategoryKeys.some(key=>productCategoryKeys.includes(key))
   return matchesSearch&&matchesCategory
  }),[products,search,category])
+ useEffect(()=>{
+  if(normalized(search).length<2||loading||visible.length===0)return
+  const frame=window.requestAnimationFrame(()=>{
+   document.getElementById('eparts-product-'+visible[0].product_id)?.scrollIntoView({behavior:'smooth',block:'center'})
+  })
+  return ()=>window.cancelAnimationFrame(frame)
+ },[search,loading,visible])
  const total=cart.reduce((n,i)=>n+i.product.sale_price*i.quantity,0)
  const quantity=cart.reduce((n,i)=>n+i.quantity,0)
  function add(product:Product){
@@ -456,7 +463,7 @@ export default function EpartsPublicCatalog(){
    {error&&<div className="ep-store-message ep-store-error">{error}</div>}{notice&&<div className="ep-store-message">{notice}{order&&<span> Número do pedido: {order}</span>}</div>}
    <div className="ep-store-section-head"><div><small>SELEÇÃO EPARTS</small><h2>{category==='Todas'?'Destaques da loja':category}</h2></div><span className="ep-store-count">{loading?'Atualizando catálogo…':visible.length+' produtos'}</span></div>
    {loading?<div className="ep-store-empty">Carregando produtos…</div>:visible.length===0?<div className="ep-store-empty">Nenhum produto encontrado. Tente outro nome ou código.</div>:<div className="ep-store-products">
-    {visible.map(p=><article className="ep-store-product" key={p.product_id}>
+    {visible.map(p=><article className="ep-store-product" id={`eparts-product-${p.product_id}`} key={p.product_id}>
      <div className="ep-store-product-image">{p.image_url?<img src={p.image_url} alt={p.name}/>:<span className="ep-store-product-placeholder"><ShoppingBag size={44}/></span>}</div>
      <div className="ep-store-product-body">{p.brand_name&&<div className="ep-store-product-brand">{p.brand_name}</div>}<h3>{p.name}</h3><p className="ep-store-product-desc">{p.description||'Produto selecionado no catálogo EPARTS.'}</p><div className="ep-store-product-price">{money(p.sale_price)}</div><div className="ep-store-stock" style={{color:p.in_stock?'#83d7a0':'#f18c99'}}>{p.in_stock?`Disponível: ${Number(p.stock_quantity||0)} unidades`:'Sem estoque'}</div><button className="ep-store-add" disabled={!p.in_stock} onClick={()=>add(p)}>{p.in_stock?'Adicionar ao carrinho':'Indisponível'}</button></div>
     </article>)}
