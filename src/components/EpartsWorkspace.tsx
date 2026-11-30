@@ -1405,6 +1405,29 @@ export default function EpartsWorkspace({companyId,companyName,email,role,onSign
           color:#f1eeee!important;
         }
       }
+
+      /* Keep the desktop EPARTS sidebar scrollable on every section, not only Overview */
+      @media(min-width:761px){
+        .eparts-workspace>.company-sidebar{
+          position:sticky!important;
+          top:0!important;
+          align-self:flex-start!important;
+          flex:0 0 286px!important;
+          width:286px!important;
+          min-width:286px!important;
+          height:100vh!important;
+          max-height:100vh!important;
+          overflow-x:hidden!important;
+          overflow-y:scroll!important;
+          overscroll-behavior-y:contain!important;
+          scrollbar-width:thin!important;
+          scrollbar-color:#777b86 #17181d!important;
+        }
+        .eparts-workspace>.company-sidebar::-webkit-scrollbar{width:10px!important}
+        .eparts-workspace>.company-sidebar::-webkit-scrollbar-track{background:#17181d!important}
+        .eparts-workspace>.company-sidebar::-webkit-scrollbar-thumb{background:#777b86!important;border:2px solid #17181d!important;border-radius:10px!important}
+        .eparts-workspace>.company-sidebar::-webkit-scrollbar-thumb:hover{background:#aeb2bd!important}
+      }
       `}
       </style>
     <aside className={menuOpen?"company-sidebar drawer-open":"company-sidebar"}>
