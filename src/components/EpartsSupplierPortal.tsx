@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react'
 import type { Session } from '@supabase/supabase-js'
-import { LogOut, RefreshCw, Store, UserRound, LockKeyhole, Eye, EyeOff, ChartNoAxesColumn, Package, Tag, Coins, LogIn } from 'lucide-react'
+import { LogOut, RefreshCw, Printer, Store, UserRound, LockKeyhole, Eye, EyeOff, ChartNoAxesColumn, Package, Tag, Coins, LogIn } from 'lucide-react'
 import { supplierSupabase } from '../lib/eparts-supplier-auth'
 
 type Supplier = { id:string; company_id:string; name:string; email:string|null; user_id:string|null }
@@ -114,6 +114,30 @@ export default function EpartsSupplierPortal(){
   const paidAllTime=payouts.reduce((n,p)=>n+Number(p.amount),0)
   const openRequests=paymentRequests.filter(r=>r.status==='pending'||r.status==='approved').reduce((n,r)=>n+Number(r.amount),0)
   const pending=Math.max(0,eligibleTotal-paidAllTime-openRequests)
+
+  function printSupplierReport(){
+    const escapeHtml=(value:unknown)=>String(value??'').replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]||char))
+    const period=from||to?`Período: ${from?date(from):'início'} até ${to?date(to):'hoje'}`:'Período: todo o histórico'
+    const filteredPayouts=payouts.filter(p=>(!from||p.paid_at.slice(0,10)>=from)&&(!to||p.paid_at.slice(0,10)<=to))
+    const totalPaid=filteredPayouts.reduce((n,p)=>n+Number(p.amount),0)
+    const saleRows=visibleItems.map(item=>{
+      const sale=sales.find(x=>x.id===item.sale_id)
+      return `<tr><td>#${escapeHtml(sale?.order_number||'—')}</td><td>${escapeHtml(sale?date(sale.created_at):date(item.created_at))}</td><td>${escapeHtml(item.product_name)}</td><td>${escapeHtml(item.sku||'—')}</td><td>${Number(item.quantity)||0}</td><td>${money(item.line_total)}</td><td>${money(item.eparts_commission_amount)}</td><td>${money(item.supplier_amount)}</td><td>${escapeHtml(sale?.payment_status||sale?.status||'—')}</td></tr>`
+    }).join('')
+    const productRows=products.map(p=>`<tr><td>${escapeHtml(p.name)}</td><td>${escapeHtml(p.sku||'—')}</td><td>${Number(p.stock_quantity)||0}</td><td>${money(p.cost_price)}</td><td>${money(Number(p.stock_quantity)*Number(p.cost_price))}</td><td>${money(p.sale_price)}</td></tr>`).join('')
+    const payoutRows=filteredPayouts.map(p=>`<tr><td>${escapeHtml(date(p.paid_at))}</td><td>${money(p.amount)}</td><td>${escapeHtml(p.payment_method)}</td><td>${escapeHtml([p.reference,p.notes].filter(Boolean).join(' · ')||'—')}</td></tr>`).join('')
+    const html=`<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>Relatório do fornecedor - ${escapeHtml(supplier?.name)}</title><style>
+      *{box-sizing:border-box}body{font:12px Arial,sans-serif;color:#171717;margin:24px}h1{font-size:22px;margin:0 0 5px}h2{font-size:15px;margin:24px 0 9px;border-bottom:2px solid #b90024;padding-bottom:6px}.muted{color:#555;margin:0 0 18px}.summary{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:16px 0}.stat{border:1px solid #bbb;padding:10px;border-radius:6px}.stat span{display:block;color:#555;font-size:10px}.stat b{display:block;font-size:15px;margin-top:6px}table{width:100%;border-collapse:collapse;margin:8px 0 18px}th,td{border:1px solid #ccc;padding:7px;text-align:left;font-size:10px}th{background:#f0e5e6;color:#68101a}tr{break-inside:avoid}.empty{padding:12px;color:#555;border:1px dashed #aaa}@media print{body{margin:12mm}.no-print{display:none}.summary{grid-template-columns:repeat(4,1fr)}}
+    </style></head><body><h1>Relatório do fornecedor — EPARTS</h1><p><b>Fornecedor:</b> ${escapeHtml(supplier?.name||'—')}<br><b>Emitido em:</b> ${escapeHtml(new Date().toLocaleString('pt-BR'))}<br><b>${escapeHtml(period)}</b></p>
+    <div class="summary"><div class="stat"><span>Valor vendido</span><b>${money(gross)}</b></div><div class="stat"><span>Comissão EPARTS</span><b>${money(epartsCommission)}</b></div><div class="stat"><span>Parte do fornecedor</span><b>${money(supplierTotal)}</b></div><div class="stat"><span>Repasses pagos no período</span><b>${money(totalPaid)}</b></div></div>
+    <h2>Vendas dos produtos</h2>${saleRows?`<table><thead><tr><th>Pedido</th><th>Data</th><th>Produto</th><th>SKU</th><th>Qtd.</th><th>Venda</th><th>EPARTS</th><th>Fornecedor</th><th>Status</th></tr></thead><tbody>${saleRows}</tbody></table>`:'<div class="empty">Nenhuma venda encontrada no período.</div>'}
+    <h2>Produtos e estoque atual</h2>${productRows?`<table><thead><tr><th>Produto</th><th>SKU</th><th>Estoque</th><th>Custo unitário</th><th>Valor em estoque</th><th>Preço de venda</th></tr></thead><tbody>${productRows}</tbody></table>`:'<div class="empty">Nenhum produto vinculado.</div>'}
+    <h2>Repasses realizados no período</h2>${payoutRows?`<table><thead><tr><th>Data</th><th>Valor</th><th>Forma</th><th>Referência / observação</th></tr></thead><tbody>${payoutRows}</tbody></table>`:'<div class="empty">Nenhum repasse no período selecionado.</div>'}
+    <p class="muted">Relatório individual. Os dados exibidos correspondem somente ao fornecedor autenticado.</p><script>window.onload=()=>window.print()<\/script></body></html>`
+    const printWindow=window.open('','_blank','width=1100,height=800')
+    if(!printWindow){setError('Permita pop-ups para imprimir o relatório.');return}
+    printWindow.document.open();printWindow.document.write(html);printWindow.document.close()
+  }
 
   return <main className="ep-supplier-root">
     <style>{`
@@ -256,7 +280,7 @@ export default function EpartsSupplierPortal(){
         <p className="ep-supplier-notice">Acesso individual e protegido. Você visualiza somente as informações vinculadas ao seu cadastro.</p>
         <div className="ep-supplier-login-links"><span><ChartNoAxesColumn size={25}/>Vendas</span><span><Package size={25}/>Produtos</span><span><Tag size={25}/>Marcas</span><span><Coins size={25}/>Repasses</span></div>
       </section>:loading?<section className="ep-supplier-card">Carregando seu painel...</section>:!supplier?<section className="ep-supplier-card"><h1>Acesso ainda não vinculado</h1><p>{error||'Peça ao administrador da EPARTS para vincular este usuário ao seu cadastro de fornecedor.'}</p><button onClick={logout}><LogOut size={16}/> Sair</button></section>:<>
-        <div className="ep-supplier-top"><div><small>ÁREA EXCLUSIVA DO FORNECEDOR</small><h1>Olá, {supplier.name}</h1><p>Acompanhe seus produtos, vendas e repasses.</p></div><button onClick={()=>void loadSupplier(session.user.id)}><RefreshCw size={16}/> Atualizar</button></div>
+        <div className="ep-supplier-top"><div><small>ÁREA EXCLUSIVA DO FORNECEDOR</small><h1>Olá, {supplier.name}</h1><p>Acompanhe seus produtos, vendas e repasses.</p></div><div style={{display:"flex",gap:8,flexWrap:"wrap"}}><button onClick={printSupplierReport}><Printer size={16}/> Imprimir relatório</button><button onClick={()=>void loadSupplier(session.user.id)}><RefreshCw size={16}/> Atualizar</button></div></div>
         {error&&<div className="ep-supplier-error">{error}</div>}{notice&&<div className="ep-supplier-notice" role="status">{notice}</div>}
         <div className="ep-supplier-filters"><label>De<input type="date" value={from} onChange={e=>setFrom(e.target.value)}/></label><label>Até<input type="date" value={to} onChange={e=>setTo(e.target.value)}/></label></div>
         <div className="ep-supplier-grid">
