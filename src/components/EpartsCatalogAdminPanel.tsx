@@ -116,8 +116,9 @@ export default function EpartsCatalogAdminPanel({companyId,initialTab='products'
   },[companyId,salesSource])
   useEffect(()=>{void load()},[load])
   useEffect(()=>{
-    if(!supabase||salesSource!=='catalog')return
-    const channel=supabase.channel(`eparts-catalog-orders-${companyId}`)
+    const client=supabase
+    if(!client||salesSource!=='catalog')return
+    const channel=client.channel(`eparts-catalog-orders-${companyId}`)
       .on('postgres_changes',{event:'INSERT',schema:'public',table:'eparts_sales',filter:`company_id=eq.${companyId}`},payload=>{
         const incoming=payload.new as Sale
         if(incoming.source!=='catalog')return
@@ -126,7 +127,7 @@ export default function EpartsCatalogAdminPanel({companyId,initialTab='products'
         if(soundEnabledRef.current)playOrderSound()
       })
       .subscribe()
-    return()=>{void supabase.removeChannel(channel)}
+    return()=>{void client.removeChannel(channel)}
   },[companyId,salesSource])
   useEffect(()=>{if(initialCreate){setTab(initialTab);setShowForm(true)}},[initialCreate,initialTab])
 
