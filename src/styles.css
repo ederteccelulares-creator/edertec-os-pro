@@ -7049,3 +7049,211 @@ html body .company-app:not(.eparts-workspace) > .company-main > .company-dashboa
     grid-template-columns:repeat(3,minmax(0,1fr)) !important;
   }
 }
+
+
+/* =========================================================
+   EDERTEC OS PRO — camada final de consistência para TODAS
+   as abas operacionais, financeiras e administrativas.
+   EPARTS permanece fora deste escopo.
+   ========================================================= */
+html body .company-app:not(.eparts-workspace) > .company-main {
+  box-sizing:border-box;
+  min-width:0;
+  width:100%;
+}
+html body .company-app:not(.eparts-workspace) > .company-main > .company-panel,
+html body .company-app:not(.eparts-workspace) > .company-main > .company-settings-stack,
+html body .company-app:not(.eparts-workspace) > .company-main > .company-pos,
+html body .company-app:not(.eparts-workspace) > .company-main > .company-pos-reports,
+html body .company-app:not(.eparts-workspace) > .company-main > .company-dashboard,
+html body .company-app:not(.eparts-workspace) > .company-main > .company-dashboard-clean,
+html body .company-app:not(.eparts-workspace) > .company-main > .company-finance-dashboard {
+  width:100%;
+  max-width:1480px;
+  min-width:0;
+  box-sizing:border-box;
+  margin-left:auto;
+  margin-right:auto;
+}
+html body .company-app:not(.eparts-workspace) > .company-main > .company-settings-stack {
+  display:grid;
+  gap:16px;
+}
+html body .company-app:not(.eparts-workspace) .company-main .company-panel,
+html body .company-app:not(.eparts-workspace) .company-main .company-form,
+html body .company-app:not(.eparts-workspace) .company-main .company-table-wrap {
+  min-width:0;
+  box-sizing:border-box;
+}
+html body .company-app:not(.eparts-workspace) .company-main .company-panel-head {
+  flex-wrap:wrap;
+  min-width:0;
+}
+html body .company-app:not(.eparts-workspace) .company-main .company-panel-head > div {
+  min-width:0;
+}
+html body .company-app:not(.eparts-workspace) .company-main .company-form-grid {
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:12px;
+}
+html body .company-app:not(.eparts-workspace) .company-main .company-form label,
+html body .company-app:not(.eparts-workspace) .company-main .company-print-settings label {
+  min-width:0;
+}
+html body .company-app:not(.eparts-workspace) .company-main input,
+html body .company-app:not(.eparts-workspace) .company-main select,
+html body .company-app:not(.eparts-workspace) .company-main textarea {
+  max-width:100%;
+  min-width:0;
+  box-sizing:border-box;
+}
+html body .company-app:not(.eparts-workspace) .company-main .company-table-wrap {
+  width:100%;
+  max-width:100%;
+  overflow-x:auto;
+  overscroll-behavior-x:contain;
+  -webkit-overflow-scrolling:touch;
+}
+html body .company-app:not(.eparts-workspace) .company-main .company-table-wrap table {
+  width:100%;
+  border-collapse:collapse;
+}
+html body .company-app:not(.eparts-workspace) .company-main .company-inline-actions,
+html body .company-app:not(.eparts-workspace) .company-main .company-form-actions {
+  flex-wrap:wrap;
+  min-width:0;
+}
+html body .company-app:not(.eparts-workspace) .company-main .company-error-banner,
+html body .company-app:not(.eparts-workspace) .company-main .company-notice-banner {
+  width:100%;
+  max-width:1480px;
+  box-sizing:border-box;
+  margin-left:auto;
+  margin-right:auto;
+  overflow-wrap:anywhere;
+}
+html body .company-app:not(.eparts-workspace) .company-main .company-modal-backdrop,
+html body .company-app:not(.eparts-workspace) .company-main .company-modal-overlay {
+  overflow-y:auto;
+  overscroll-behavior:contain;
+  -webkit-overflow-scrolling:touch;
+}
+html body .company-app:not(.eparts-workspace) .company-main .company-payment-modal,
+html body .company-app:not(.eparts-workspace) .company-main .company-modal {
+  width:min(100%,680px);
+  max-height:calc(100dvh - 32px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+  overflow-y:auto;
+  box-sizing:border-box;
+}
+html body .platform-admin,
+html body .platform-page,
+html body .sf-app {
+  min-width:0;
+  box-sizing:border-box;
+}
+html body .platform-admin .platform-content,
+html body .platform-page .platform-content,
+html body .sf-app .sf-content {
+  width:min(1480px,calc(100% - 40px));
+  max-width:1480px;
+  min-width:0;
+  box-sizing:border-box;
+  margin-left:auto;
+  margin-right:auto;
+}
+html body .platform-admin .platform-panel,
+html body .platform-page .tenant-panel,
+html body .sf-app .sf-panel {
+  min-width:0;
+  box-sizing:border-box;
+}
+html body .platform-admin .platform-table-wrap,
+html body .platform-page .tenant-table-wrap,
+html body .sf-app .sf-table-wrap {
+  max-width:100%;
+  overflow-x:auto;
+  overscroll-behavior-x:contain;
+  -webkit-overflow-scrolling:touch;
+}
+@media screen and (min-width:761px) {
+  html body .company-app:not(.eparts-workspace) > .company-main {
+    padding-left:clamp(18px,2.2vw,36px);
+    padding-right:clamp(18px,2.2vw,36px);
+  }
+  html body .company-app:not(.eparts-workspace) .company-main > .company-panel,
+  html body .company-app:not(.eparts-workspace) .company-main > .company-settings-stack,
+  html body .company-app:not(.eparts-workspace) .company-main > .company-pos,
+  html body .company-app:not(.eparts-workspace) .company-main > .company-pos-reports {
+    align-self:center;
+  }
+}
+@media screen and (max-width:760px) {
+  html body .company-app:not(.eparts-workspace) > .company-main {
+    padding-left:12px !important;
+    padding-right:12px !important;
+    padding-bottom:calc(100px + env(safe-area-inset-bottom)) !important;
+  }
+  html body .company-app:not(.eparts-workspace) .company-main > .company-panel,
+  html body .company-app:not(.eparts-workspace) .company-main > .company-settings-stack,
+  html body .company-app:not(.eparts-workspace) .company-main > .company-pos,
+  html body .company-app:not(.eparts-workspace) .company-main > .company-pos-reports,
+  html body .company-app:not(.eparts-workspace) .company-main > .company-dashboard {
+    width:100% !important;
+    max-width:680px !important;
+    margin-inline:auto !important;
+  }
+  html body .company-app:not(.eparts-workspace) .company-main .company-panel {
+    padding:14px !important;
+    border-radius:15px !important;
+  }
+  html body .company-app:not(.eparts-workspace) .company-main .company-panel-head {
+    gap:10px !important;
+    align-items:flex-start !important;
+  }
+  html body .company-app:not(.eparts-workspace) .company-main .company-form-grid {
+    grid-template-columns:minmax(0,1fr) !important;
+  }
+  html body .company-app:not(.eparts-workspace) .company-main .company-form-actions > button,
+  html body .company-app:not(.eparts-workspace) .company-main .company-inline-actions > button {
+    min-height:44px;
+  }
+  html body .company-app:not(.eparts-workspace) .company-main .company-table-wrap table {
+    min-width:640px;
+  }
+  html body .company-app:not(.eparts-workspace) .company-main .company-form-actions {
+    gap:8px;
+  }
+  html body .company-app:not(.eparts-workspace) .company-main .company-form-actions button {
+    flex:1 1 130px;
+  }
+  html body .platform-admin .platform-content,
+  html body .platform-page .platform-content,
+  html body .sf-app .sf-content {
+    width:calc(100% - 24px) !important;
+    padding-top:18px;
+    padding-bottom:calc(112px + env(safe-area-inset-bottom));
+  }
+  html body .platform-admin .platform-table-wrap,
+  html body .platform-page .tenant-table-wrap,
+  html body .sf-app .sf-table-wrap {
+    width:100%;
+  }
+}
+@media screen and (max-width:390px) {
+  html body .company-app:not(.eparts-workspace) .company-main {
+    padding-left:9px !important;
+    padding-right:9px !important;
+  }
+  html body .company-app:not(.eparts-workspace) .company-main .company-panel {
+    padding:11px !important;
+  }
+  html body .company-app:not(.eparts-workspace) .company-main .company-panel-head button {
+    max-width:100%;
+    white-space:normal;
+  }
+  html body .platform-admin .platform-content,
+  html body .platform-page .platform-content,
+  html body .sf-app .sf-content {
+    width:calc(100% - 18px) !important;
+  }
+}
