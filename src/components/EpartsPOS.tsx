@@ -95,6 +95,7 @@ export default function EpartsPOS({companyId}:Props){
    .eparts-pos .pos-product-info{min-width:0}
    .eparts-pos .pos-product-info b{display:block;color:#fff;font-size:17px;line-height:1.25;overflow-wrap:anywhere}
    .eparts-pos .pos-product-info small{display:block;margin-top:5px;color:#b8b8b8;font-size:13px}
+   .eparts-pos .pos-product-info .pos-sku{display:inline-flex;align-items:center;gap:5px;width:max-content;max-width:100%;margin-top:7px;padding:4px 8px;border:1px solid #a92b3b;border-radius:6px;background:#310d14;color:#ffb2bc;font-size:12px;font-weight:800;letter-spacing:.35px;overflow-wrap:anywhere}
    .eparts-pos .pos-product-info strong{display:block;margin-top:4px;color:#fff;font-size:21px}
    .eparts-pos .pos-product-controls{display:flex;align-items:center;gap:8px}
    .eparts-pos .pos-qty{display:flex;align-items:center;overflow:hidden;border:1px solid #9d0719;border-radius:9px;background:#101010}
@@ -227,7 +228,7 @@ export default function EpartsPOS({companyId}:Props){
   </div>
   <div className="pos-products">{loading?<p className="pos-empty">Carregando produtos...</p>:search.trim()?filtered.map(p=>{const line=cart.find(x=>x.product.id===p.id);return <article className="pos-product" key={p.id}>
     <div className="pos-product-image">{p.image_url?<img src={p.image_url} alt={p.name}/>:<PackageCheck size={35}/>}</div>
-    <div className="pos-product-info"><b>{p.name}</b><small>Estoque: {p.stock_quantity} un{p.sku?' · SKU '+p.sku:''}</small><strong>{money(p.sale_price)}</strong></div>
+    <div className="pos-product-info"><b>{p.name}</b><small>Estoque disponível: {p.stock_quantity} un</small>{p.sku&&<span className="pos-sku">SKU: {p.sku}</span>}<strong>{money(p.sale_price)}</strong></div>
     <div className="pos-product-controls"><div className="pos-qty"><button onClick={()=>change(p.id,-1)} disabled={!line} aria-label="Diminuir quantidade"><Minus size={18}/></button><span>{line?.quantity||0}</span><button onClick={()=>add(p)} disabled={p.stock_quantity<= (line?.quantity||0)} aria-label="Aumentar quantidade"><Plus size={18}/></button></div><button className="pos-add" onClick={()=>add(p)} disabled={p.stock_quantity<= (line?.quantity||0)} aria-label="Adicionar ao carrinho"><Plus size={26}/></button></div>
    </article>}) : <p className="pos-empty">Digite o nome ou código para localizar produtos.</p>}{!loading&&search.trim()&&!filtered.length&&<p className="pos-empty">Nenhum produto encontrado.</p>}</div>
   <div className="pos-cart">
