@@ -23,3 +23,18 @@ as $$
 $$;
 revoke all on function public.eparts_public_catalog(uuid) from public;
 grant execute on function public.eparts_public_catalog(uuid) to anon,authenticated;
+
+create or replace function public.eparts_public_categories(p_company_id uuid)
+returns table(id uuid,name text)
+language sql stable security definer set search_path=public
+as $$
+ select cat.id,cat.name
+ from public.eparts_categories cat
+ join public.companies c on c.id=cat.company_id
+ where cat.company_id=p_company_id
+   and c.id='336c5941-6f23-418e-968e-730442650d98'::uuid
+   and c.status='active' and cat.is_active=true
+ order by cat.name;
+$$;
+revoke all on function public.eparts_public_categories(uuid) from public;
+grant execute on function public.eparts_public_categories(uuid) to anon,authenticated;
