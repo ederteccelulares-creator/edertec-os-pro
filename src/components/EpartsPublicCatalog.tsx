@@ -174,13 +174,17 @@ export default function EpartsPublicCatalog(){
    .ep-store-section-head h2{font-size:28px}
    .ep-store-section-head:before{content:"🔥";font-size:25px}
    .ep-store-products{grid-template-columns:repeat(5,minmax(0,1fr));gap:14px}
-   .ep-store-product{border-radius:15px}
-   .ep-store-product-image{height:190px}
-   .ep-store-product-body{padding:15px}
+   .ep-store-product{width:100%;min-width:0;display:flex;flex-direction:column;border-radius:15px;isolation:isolate}
+   .ep-store-product-image{position:relative;z-index:0;width:100%;height:220px;min-height:220px;flex:0 0 220px;display:grid;place-items:center;padding:18px;overflow:hidden;background:radial-gradient(ellipse at center,#292025,#111114 70%);border-bottom:1px solid #30232a}
+   .ep-store-product-image img{display:block;width:100%;height:100%;max-width:100%;max-height:100%;object-fit:contain;object-position:center}
+   .ep-store-product-body{position:relative;z-index:1;display:flex;flex:1 1 auto;min-width:0;flex-direction:column;align-items:stretch;padding:15px;background:linear-gradient(150deg,#1c1f26,#111319)}
+   .ep-store-product h3,.ep-store-product-desc{overflow-wrap:anywhere}
+   .ep-store-products{width:100%;grid-template-columns:repeat(auto-fill,minmax(min(100%,230px),1fr));align-items:stretch}
    .ep-store-product h3{font-size:14px;min-height:38px}
    .ep-store-product-desc{font-size:11px;min-height:32px}
    .ep-store-product-price{font-size:21px;color:#ffd17a}
    .ep-store-add{min-height:42px}
+   @media(min-width:1101px){.ep-store-section{width:min(1480px,calc(100% - 48px));margin-inline:auto}.ep-store-products{grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:18px}.ep-store-product-image{height:220px;min-height:220px;flex-basis:220px}.ep-store-product-body{min-height:230px}}
    @media(max-width:1100px){
     .ep-store-head-inner{flex-wrap:wrap}
     .ep-store-searchbar-header{order:3;flex-basis:100%;max-width:none;margin:0}
