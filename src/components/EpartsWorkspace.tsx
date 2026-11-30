@@ -979,6 +979,33 @@ export default function EpartsWorkspace({companyId,companyName,email,role,onSign
       
 
       `}
+
+      /* Final approved desktop dashboard overrides — intentionally last in cascade */
+      @media(min-width:761px){
+        .eparts-workspace .company-sidebar{background:linear-gradient(180deg,#101116,#090a0d)!important;border-right:1px solid #39332a!important}
+        .eparts-workspace .company-logo>span{background:linear-gradient(145deg,#e8c879,#a77b35)!important;color:#17130c!important;border:0!important;box-shadow:0 7px 20px #c99b4e20!important}
+        .eparts-workspace .company-logo small,.eparts-workspace .company-nav-section-label,.eparts-workspace .company-top small{color:#d8b76d!important}
+        .eparts-workspace .company-sidebar nav button.active{background:linear-gradient(100deg,#332b1d,#242019)!important;border:1px solid #75603a!important;color:#f0cf86!important;box-shadow:inset 3px 0 #d9b665!important}
+        .eparts-workspace .company-sidebar nav button:hover,.eparts-workspace .company-sidebar nav a:hover{background:#211e19!important;border-color:#55472e!important;color:#fff!important}
+        .eparts-workspace.eparts-dashboard-view .eparts-desktop-shortcuts{display:none!important}
+        .eparts-workspace.eparts-dashboard-view .eparts-quick-panel{display:block!important;grid-column:1/-1!important;padding:18px 20px!important}
+        .eparts-workspace.eparts-dashboard-view .eparts-quick-panel .company-panel-head{margin-bottom:14px!important}
+        .eparts-workspace.eparts-dashboard-view .eparts-quick-grid{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:14px!important}
+        .eparts-workspace.eparts-dashboard-view .eparts-quick-grid>button{display:flex!important;min-height:112px!important;align-items:center!important;justify-content:center!important;gap:8px!important;padding:16px!important;border:1px solid #59472c!important;border-radius:12px!important;background:linear-gradient(145deg,#1b1b1d,#111215)!important;color:#f4eee2!important}
+        .eparts-workspace.eparts-dashboard-view .eparts-quick-grid>button svg{color:#e2bd70!important}
+        .eparts-workspace.eparts-dashboard-view .eparts-quick-grid>button b{color:#f0cf86!important;font-size:14px!important}
+        .eparts-workspace.eparts-dashboard-view .eparts-quick-grid>button small{color:#aaa092!important}
+        .eparts-workspace.eparts-dashboard-view .eparts-financial-split{display:none!important}
+        .eparts-workspace.eparts-dashboard-view .eparts-dashboard{grid-template-columns:minmax(0,1fr)!important;grid-template-rows:auto auto!important;gap:14px!important;overflow:visible!important}
+        .eparts-workspace.eparts-dashboard-view .eparts-overview-panel{grid-column:1!important;background:linear-gradient(145deg,#17181c,#101115)!important;border:1px solid #59472c!important;border-top:1px solid #6b5635!important}
+        .eparts-workspace.eparts-dashboard-view .eparts-overview-panel .company-stats-grid{grid-template-columns:repeat(6,minmax(0,1fr))!important;gap:10px!important}
+        .eparts-workspace.eparts-dashboard-view .eparts-overview-panel .company-stat-card{min-height:72px!important;padding:10px 12px!important;background:linear-gradient(145deg,#191a1d,#111215)!important;border:1px solid #57472e!important;box-shadow:0 8px 20px #0005!important}
+        .eparts-workspace.eparts-dashboard-view .eparts-overview-panel .company-stat-card span{color:#c7bdab!important}
+        .eparts-workspace.eparts-dashboard-view .eparts-overview-panel .company-stat-card strong{color:#f0cf86!important}
+        .eparts-workspace.eparts-dashboard-view .company-main{height:auto!important;min-height:100vh!important;max-height:none!important;overflow:visible!important}
+        .eparts-workspace .company-panel{border-top:1px solid #6b5635!important;background:linear-gradient(145deg,#17181c,#101115)!important}
+        .eparts-workspace .company-secondary,.eparts-workspace .company-icon-button{background:#211d17!important;border:1px solid #75603a!important;color:#f0cf86!important}
+      }
       </style>
     <aside className={menuOpen?"company-sidebar drawer-open":"company-sidebar"}>
       <div className="eparts-brand-row">
