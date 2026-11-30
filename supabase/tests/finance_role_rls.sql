@@ -140,6 +140,25 @@ BEGIN
   END IF;
 END;
 $admin$;
+
+-- Um administrador secundário só recebe acesso se o e-mail autenticado
+-- corresponder ao cadastro do titular da própria empresa.
+INSERT INTO public.employees(company_id,user_id,name,email,username,is_active)
+SELECT c.id,'50000000-0000-4000-8000-000000000005','Titular Tenant A','admin-a@example.invalid','admin-primary',true
+FROM public.companies c WHERE c.name='Tenant A';
+
+DO $primary_email$
+DECLARE company_a uuid;
+BEGIN
+  SELECT id INTO company_a FROM public.companies WHERE name='Tenant A';
+  IF NOT public.has_company_finance_access(company_a) THEN
+    RAISE EXCEPTION 'Primary company email did not receive Financeiro access';
+  END IF;
+  IF (SELECT count(*) FROM public.company_financial_accounts) <> 1 THEN
+    RAISE EXCEPTION 'Primary company email cannot access its own financial account';
+  END IF;
+END;
+$primary_email$;
 RESET ROLE;
 
 \echo 'Finance RLS tests passed: finance, owner and manager can access own-company finance; admin, cross-company and operational data remain denied.'
