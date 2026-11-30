@@ -8,7 +8,7 @@ export default function PWAInstallPrompt() {
   const [visible, setVisible] = useState(false);
   const [ios, setIos] = useState(false);
   const [helpOpen, setHelpOpen] = useState(false);
-  const isEparts = window.location.pathname.replace(/\\/+$/, '') === '/eparts' || window.location.pathname.startsWith('/eparts/');
+  const isEparts = window.location.pathname.startsWith('/eparts');
   const appName = isEparts ? 'EPARTS' : 'Edertec OS Pro';
 
   useEffect(() => {
