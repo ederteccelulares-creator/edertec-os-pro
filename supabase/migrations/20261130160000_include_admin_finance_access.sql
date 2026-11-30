@@ -49,10 +49,9 @@ begin
         'transfer_company_financial_accounts','list_company_financial_account_balances','settle_financial_entry')
   loop
     definition := pg_get_functiondef(fn.oid);
-    updated := regexp_replace(definition,
-      'array[[:space:]]*\\[[^]]*\\]',
-      'array[''owner'',''admin'',''manager'',''finance'']',
-      'gi');
+    updated := replace(definition,
+      'array[''owner'',''manager'',''finance'']',
+      'array[''owner'',''admin'',''manager'',''finance'']');
     if updated=definition then
       raise exception 'Não foi possível atualizar a permissão da função %',fn.proname;
     end if;
