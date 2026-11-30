@@ -5917,3 +5917,19 @@ td b { font-weight:650; }
   .company-finance-compact-rows b { color:#fff !important; font-size:13px !important; white-space:nowrap !important; }
   .company-finance-compact-rows .result b { color:#37d98c !important; }
 }
+
+
+/* Refinamento visual do dashboard desktop, sem alterar regras mobile */
+@media (min-width: 761px) {
+  .company-app > .company-sidebar { width:232px !important; padding:20px 14px !important; }
+  .company-app > .company-main { padding:22px 26px !important; }
+  .company-main > .company-dashboard-clean { gap:12px !important; padding:2px 16px 24px !important; }
+  .company-dashboard-clean .company-dashboard-subtitle { margin:0 0 1px !important; }
+  .company-dashboard-clean-actions { gap:10px !important; }
+  .company-dashboard-clean-actions button { min-height:88px !important; padding:11px 9px !important; gap:7px !important; }
+  .company-dashboard-clean-actions button svg { width:27px !important; height:27px !important; }
+  .company-dashboard-clean-lower { grid-template-columns:minmax(0,2fr) minmax(260px,.85fr) !important; gap:12px !important; }
+  .company-dashboard-clean-lower>.company-panel,
+  .company-dashboard-clean-lower>.company-finance-dashboard { padding:15px !important; }
+  .company-dashboard-clean .company-dashboard-order { padding:10px 0 !important; }
+}
