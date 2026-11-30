@@ -4,7 +4,18 @@
 \set ON_ERROR_STOP on
 
 INSERT INTO auth.users (id,email)
-VALUES ('30000000-0000-4000-8000-000000000003','finance-a@example.invalid');
+VALUES
+  ('30000000-0000-4000-8000-000000000003','finance-a@example.invalid'),
+  ('40000000-0000-4000-8000-000000000004','manager-a@example.invalid'),
+  ('50000000-0000-4000-8000-000000000005','admin-a@example.invalid');
+
+INSERT INTO public.company_members(company_id,user_id,role,is_active)
+SELECT a.id,'40000000-0000-4000-8000-000000000004','manager',true
+FROM public.companies a WHERE a.name='Tenant A';
+
+INSERT INTO public.company_members(company_id,user_id,role,is_active)
+SELECT a.id,'50000000-0000-4000-8000-000000000005','admin',true
+FROM public.companies a WHERE a.name='Tenant A';
 
 INSERT INTO public.company_members(company_id,user_id,role,is_active)
 SELECT a.id,'30000000-0000-4000-8000-000000000003','finance',true
@@ -81,7 +92,57 @@ END;
 $$;
 
 RESET ROLE;
-\echo 'Finance role RLS tests passed: own-company finance allowed; cross-company and operational data denied.'
+
+-- The company owner and manager now have full access to the company Financeiro
+-- module, while the administrator profile remains outside this explicit grant.
+SET ROLE authenticated;
+SELECT set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000001',false);
+DO $owner$
+DECLARE company_a uuid; company_b uuid;
+BEGIN
+  SELECT id INTO company_a FROM public.companies WHERE name='Tenant A';
+  SELECT id INTO company_b FROM public.companies WHERE name='Tenant B';
+  IF (SELECT count(*) FROM public.company_financial_accounts) <> 1
+     OR EXISTS (SELECT 1 FROM public.company_financial_accounts WHERE account_name='Conta Financeira B') THEN
+    RAISE EXCEPTION 'Company owner cannot access exactly its own financial accounts';
+  END IF;
+  IF (SELECT count(*) FROM public.list_company_financial_account_balances(company_a)) <> 1 THEN
+    RAISE EXCEPTION 'Company owner cannot retrieve its own financial account balance';
+  END IF;
+  BEGIN
+    PERFORM * FROM public.list_company_financial_account_balances(company_b);
+    RAISE EXCEPTION 'Company owner unexpectedly retrieved another company balance';
+  EXCEPTION WHEN raise_exception THEN
+    IF SQLERRM = 'Company owner unexpectedly retrieved another company balance' THEN RAISE; END IF;
+  END;
+END;
+$owner$;
+
+SELECT set_config('request.jwt.claim.sub','40000000-0000-4000-8000-000000000004',false);
+DO $manager$
+DECLARE company_a uuid;
+BEGIN
+  SELECT id INTO company_a FROM public.companies WHERE name='Tenant A';
+  IF (SELECT count(*) FROM public.company_financial_accounts) <> 1 THEN
+    RAISE EXCEPTION 'Company manager cannot access its own financial accounts';
+  END IF;
+  IF (SELECT count(*) FROM public.list_company_financial_account_balances(company_a)) <> 1 THEN
+    RAISE EXCEPTION 'Company manager cannot retrieve its own financial account balance';
+  END IF;
+END;
+$manager$;
+
+SELECT set_config('request.jwt.claim.sub','50000000-0000-4000-8000-000000000005',false);
+DO $admin$
+BEGIN
+  IF (SELECT count(*) FROM public.company_financial_accounts) <> 0 THEN
+    RAISE EXCEPTION 'Administrator unexpectedly received Financeiro module access';
+  END IF;
+END;
+$admin$;
+RESET ROLE;
+
+\echo 'Finance RLS tests passed: finance, owner and manager can access own-company finance; admin, cross-company and operational data remain denied.'
 
 
 -- Finance users must not invoke legacy RPCs that mutate stock or touch OS workflow.
