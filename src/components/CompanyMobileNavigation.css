@@ -247,3 +247,28 @@
     backdrop-filter: blur(3px);
   }
 }
+
+
+/* Correção de rolagem: o painel lateral inteiro rola, sem depender
+   da altura flexível do nav interno em diferentes navegadores mobile. */
+@media (max-width: 760px) {
+  .company-sidebar {
+    overflow-x: hidden !important;
+    overflow-y: auto !important;
+    -webkit-overflow-scrolling: touch !important;
+    overscroll-behavior-y: contain !important;
+    touch-action: pan-y !important;
+    justify-content: flex-start !important;
+  }
+  .company-sidebar .company-mobile-organized-nav {
+    flex: 0 0 auto !important;
+    min-height: max-content !important;
+    max-height: none !important;
+    overflow: visible !important;
+    touch-action: pan-y !important;
+  }
+  .company-sidebar .company-user {
+    flex: 0 0 auto !important;
+    margin-top: 10px !important;
+  }
+}
