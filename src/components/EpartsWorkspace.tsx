@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { LayoutDashboard, Package, Boxes, Tags, Truck, ShoppingCart, Wallet, Users, LogOut, RefreshCw, ExternalLink, Menu, X, ChevronRight, Store, BarChart3, FileText, Zap, ImagePlus } from 'lucide-react'
+import { LayoutDashboard, Package, Boxes, Tags, Truck, ShoppingCart, Wallet, Users, LogOut, RefreshCw, ExternalLink, Menu, X, ChevronRight, Store, BarChart3, FileText, Zap, ImagePlus, Bell, Volume2, VolumeX } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import EpartsCatalogAdminPanel from './EpartsCatalogAdminPanel'
 import EpartsPOS from './EpartsPOS'
@@ -9,6 +9,7 @@ import EpartsCatalogAppearancePanel from './EpartsCatalogAppearancePanel'
 type Props = { companyId:string; companyName:string; email:string; role:string; onSignOut:()=>void }
 type Tab = 'dashboard'|'products'|'brands'|'suppliers'|'customers'|'categories'|'sales'|'catalogOrders'|'payouts'|'pos'|'appearance'
 const money=(n:number)=>Number(n||0).toLocaleString('pt-BR',{style:'currency',currency:'BRL'})
+type EpartsNotification={id:string;kind:'catalog'|'payment';title:string;detail:string;createdAt:string}
 
 export default function EpartsWorkspace({companyId,companyName,email,role,onSignOut}:Props) {
   const [tab,setTab]=useState<Tab>(() => {
@@ -25,6 +26,11 @@ export default function EpartsWorkspace({companyId,companyName,email,role,onSign
   const [stats,setStats]=useState({products:0,suppliers:0,orders:0,revenue:0,commission:0,stock:0})
   const [loading,setLoading]=useState(true)
   const [error,setError]=useState('')
+  const [notifications,setNotifications]=useState<EpartsNotification[]>([])
+  const [notificationsOpen,setNotificationsOpen]=useState(false)
+  const [soundEnabled,setSoundEnabled]=useState(false)
+  const soundEnabledRef=useRef(false)
+  const audioContextRef=useRef<AudioContext|null>(null)
   const load=useCallback(async()=>{
     if(!supabase)return
     setLoading(true);setError('')
@@ -47,6 +53,24 @@ export default function EpartsWorkspace({companyId,companyName,email,role,onSign
     finally {setLoading(false)}
   },[companyId])
   useEffect(()=>{void load()},[load])
+  useEffect(()=>{
+    const client=supabase
+    if(!client)return
+    const channel=client.channel('eparts-admin-notifications-'+companyId)
+      .on('postgres_changes',{event:'INSERT',schema:'public',table:'eparts_sales',filter:'company_id=eq.'+companyId},payload=>{
+        const sale=payload.new as {id:string;source?:string;order_number?:number;total_amount?:number;customer_name?:string|null;created_at?:string}
+        if(sale.source!=='catalog')return
+        setNotifications(current=>[{id:sale.id,kind:'catalog',title:'Novo pedido do catálogo #'+(sale.order_number||''),detail:(sale.customer_name||'Cliente')+' · '+money(Number(sale.total_amount||0)),createdAt:sale.created_at||new Date().toISOString()},...current].slice(0,30))
+        if(soundEnabledRef.current)playNotificationSound()
+      })
+      .on('postgres_changes',{event:'INSERT',schema:'public',table:'eparts_supplier_payment_requests',filter:'company_id=eq.'+companyId},payload=>{
+        const request=payload.new as {id:string;amount?:number;requested_at?:string}
+        setNotifications(current=>[{id:request.id,kind:'payment',title:'Solicitação de pagamento do fornecedor',detail:'Valor solicitado: '+money(Number(request.amount||0)),createdAt:request.requested_at||new Date().toISOString()},...current].slice(0,30))
+        if(soundEnabledRef.current)playNotificationSound()
+      })
+      .subscribe()
+    return()=>{void client.removeChannel(channel)}
+  },[companyId])
   // Ao voltar para a aba/app, atualiza os indicadores sem perder o módulo selecionado.
   useEffect(()=>{
     let lastRefresh=0
@@ -70,6 +94,26 @@ export default function EpartsWorkspace({companyId,companyName,email,role,onSign
   useEffect(()=>{
     setMenuOpen(false)
   },[tab])
+  function playNotificationSound(){
+    try{
+      const C=window.AudioContext||(window as Window & {webkitAudioContext?:typeof AudioContext}).webkitAudioContext
+      if(!C)return
+      const context=audioContextRef.current||(audioContextRef.current=new C())
+      if(context.state==='suspended')void context.resume()
+      const now=context.currentTime
+      ;[740,980,1240].forEach((frequency,index)=>{
+        const oscillator=context.createOscillator(),gain=context.createGain(),start=now+index*.16
+        oscillator.type='sine';oscillator.frequency.setValueAtTime(frequency,start)
+        gain.gain.setValueAtTime(.0001,start);gain.gain.exponentialRampToValueAtTime(.18,start+.025);gain.gain.exponentialRampToValueAtTime(.0001,start+.14)
+        oscillator.connect(gain);gain.connect(context.destination);oscillator.start(start);oscillator.stop(start+.15)
+      })
+    }catch(error){console.warn('Falha ao reproduzir notificação EPARTS.',error)}
+  }
+  function toggleNotificationSound(){
+    const next=!soundEnabledRef.current
+    soundEnabledRef.current=next;setSoundEnabled(next)
+    if(next)playNotificationSound()
+  }
   const nav=(value:Tab)=>{setMenuOpen(false);setQuickCreate(null);setTab(value)}
   const title=menuOpen?'Menu':tab==='dashboard'?'Visão geral':tab==='products'?'Produtos e estoque':tab==='brands'?'Marcas':tab==='suppliers'?'Fornecedores':tab==='customers'?'Clientes':tab==='categories'?'Categorias':tab==='sales'?'Vendas e pedidos':tab==='catalogOrders'?'Pedidos do catálogo':tab==='pos'?'Ponto de venda':tab==='appearance'?'Personalizar catálogo':'Comissões e repasses'
   const navItems=[
@@ -143,6 +187,22 @@ export default function EpartsWorkspace({companyId,companyName,email,role,onSign
       .eparts-workspace .company-stat-card:hover{transform:translateY(-2px);border-color:rgba(216,179,106,.35)}
       .eparts-workspace .company-stat-card span{color:#b9ad98;font-size:11px;line-height:1.45}
       .eparts-workspace .company-stat-card strong{display:block;margin-top:8px;color:#ff8793;font-size:clamp(22px,2.2vw,29px);letter-spacing:-.5px;overflow-wrap:anywhere}
+      .eparts-workspace .eparts-notification-wrap{position:relative}
+      .eparts-workspace .eparts-notification-button{position:relative;display:grid;place-items:center;width:42px;height:42px}
+      .eparts-workspace .eparts-notification-count{position:absolute;top:-5px;right:-5px;min-width:19px;height:19px;padding:0 5px;display:grid;place-items:center;border-radius:20px;background:#ed142c;color:#fff;font-size:10px;font-weight:800;border:2px solid #090a0d}
+      .eparts-workspace .eparts-notification-popover{position:absolute;right:0;top:calc(100% + 10px);z-index:500;width:min(390px,calc(100vw - 28px));max-height:min(70vh,560px);overflow:hidden;border:1px solid #5a2830;border-radius:14px;background:linear-gradient(160deg,#151316,#070708 75%);box-shadow:0 18px 55px #000c}
+      .eparts-workspace .eparts-notification-head{display:flex;align-items:center;justify-content:space-between;padding:14px 15px;border-bottom:1px solid #382027;color:#fff}
+      .eparts-workspace .eparts-notification-head button{display:flex;align-items:center;gap:7px;padding:7px 9px;border:1px solid #6e2632;border-radius:8px;background:#1b0b10;color:#ff9aa5;font-size:11px}
+      .eparts-workspace .eparts-notification-list{max-height:430px;overflow-y:auto}
+      .eparts-workspace .eparts-notification-list>button{display:flex;align-items:flex-start;gap:11px;width:100%;padding:13px 14px;text-align:left;border:0;border-bottom:1px solid #292126;background:transparent;color:#f4f0e8}
+      .eparts-workspace .eparts-notification-list>button:hover{background:#1c1014}
+      .eparts-workspace .eparts-notification-icon{display:grid;place-items:center;flex:none;width:34px;height:34px;border-radius:9px;background:#321018;color:#ff536b}
+      .eparts-workspace .eparts-notification-list b,.eparts-workspace .eparts-notification-list small{display:block}
+      .eparts-workspace .eparts-notification-list b{font-size:12px;margin-bottom:4px}
+      .eparts-workspace .eparts-notification-list small{font-size:11px;color:#b8adb0;margin-top:3px}
+      .eparts-workspace .eparts-notification-empty{padding:20px;color:#b8adb0;font-size:12px;line-height:1.5}
+      .eparts-workspace .eparts-notification-clear{width:100%;padding:11px;border:0;border-top:1px solid #382027;background:#10090c;color:#ff9aa5;font-size:11px}
+      @media(max-width:760px){.eparts-workspace .eparts-notification-popover{position:fixed;top:78px;right:12px}}
       .eparts-workspace .company-footer{padding:22px 3px;color:#746d61;font-size:10px}
       .eparts-workspace .eparts-mobile-menu-button{display:none}
       @media(max-width:900px){.eparts-workspace .company-sidebar{width:250px}.eparts-workspace .company-main{padding:25px 20px}}
@@ -1467,7 +1527,16 @@ export default function EpartsWorkspace({companyId,companyName,email,role,onSign
       <button type="button" className={menuOpen?'active':''} aria-expanded={menuOpen} aria-controls="eparts-mobile-drawer" onClick={()=>setMenuOpen(v=>!v)}>{menuOpen?<X size={19}/>:<Menu size={19}/>}<span>Menu</span></button>
     </nav>
     <main className="company-main">
-      <header className="company-top"><div><small>EPARTS / PAINEL DE GESTÃO</small><h1>{title}</h1></div><div className="eparts-header-actions"><a href={`${import.meta.env.BASE_URL}catalogo`} target="_blank" rel="noreferrer" className="company-secondary" style={{textDecoration:'none',display:'inline-flex',alignItems:'center',gap:7}}><ExternalLink size={15}/> Catálogo online</a><button className="company-icon-button" onClick={()=>void load()} title="Atualizar dados" aria-label="Atualizar dados"><RefreshCw size={16}/></button></div></header>
+      <header className="company-top"><div><small>EPARTS / PAINEL DE GESTÃO</small><h1>{title}</h1></div><div className="eparts-header-actions">
+        <div className="eparts-notification-wrap">
+          <button type="button" className="company-icon-button eparts-notification-button" onClick={()=>setNotificationsOpen(value=>!value)} aria-label="Notificações" title="Notificações"><Bell size={18}/>{notifications.length>0&&<span className="eparts-notification-count">{notifications.length>99?'99+':notifications.length}</span>}</button>
+          {notificationsOpen&&<div className="eparts-notification-popover">
+            <div className="eparts-notification-head"><b>Notificações</b><button type="button" onClick={toggleNotificationSound}>{soundEnabled?<Volume2 size={17}/>:<VolumeX size={17}/>}<span>{soundEnabled?'Som ativado':'Ativar som'}</span></button></div>
+            {notifications.length===0?<p className="eparts-notification-empty">Nenhuma notificação nova. Avisaremos quando chegar um pedido do catálogo ou uma solicitação de pagamento.</p>:<div className="eparts-notification-list">{notifications.map(item=><button type="button" key={item.id} onClick={()=>{setNotificationsOpen(false);nav(item.kind==='catalog'?'catalogOrders':'payouts')}}><span className="eparts-notification-icon">{item.kind==='catalog'?<ShoppingCart size={17}/>:<Wallet size={17}/>}</span><span><b>{item.title}</b><small>{item.detail}</small><small>{new Date(item.createdAt).toLocaleString('pt-BR')}</small></span></button>)}</div>}
+            {notifications.length>0&&<button type="button" className="eparts-notification-clear" onClick={()=>setNotifications([])}>Limpar notificações</button>}
+          </div>}
+        </div>
+        <a href={`${import.meta.env.BASE_URL}catalogo`} target="_blank" rel="noreferrer" className="company-secondary" style={{textDecoration:'none',display:'inline-flex',alignItems:'center',gap:7}}><ExternalLink size={15}/> Catálogo online</a><button className="company-icon-button" onClick={()=>void load()} title="Atualizar dados" aria-label="Atualizar dados"><RefreshCw size={16}/></button></div></header>
       {error&&<div className="company-error-banner">{error}</div>}
       {menuOpen?<section className="eparts-menu-page">
         {navItems.map(group=><div className="company-panel eparts-menu-group" key={group.section}>
