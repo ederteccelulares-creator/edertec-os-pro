@@ -6996,3 +6996,56 @@ html body .company-app:not(.eparts-workspace) .company-dashboard-clean-lower > *
     backdrop-filter:blur(3px) !important;
   }
 }
+
+
+/* Dashboard centralizado: largura útil equilibrada e alinhamento consistente.
+   Aplica somente ao painel principal do Edertec OS Pro; não altera EPARTS. */
+html body .company-app:not(.eparts-workspace) > .company-main > .company-dashboard-clean {
+  display:flex !important;
+  flex-direction:column !important;
+  width:100% !important;
+  max-width:1480px !important;
+  min-width:0 !important;
+  box-sizing:border-box !important;
+  margin-left:auto !important;
+  margin-right:auto !important;
+  align-self:center !important;
+}
+html body .company-app:not(.eparts-workspace) > .company-main > .company-dashboard-clean > .company-dashboard-subtitle,
+html body .company-app:not(.eparts-workspace) > .company-main > .company-dashboard-clean > .company-dashboard-clean-stats,
+html body .company-app:not(.eparts-workspace) > .company-main > .company-dashboard-clean > .company-dashboard-clean-actions,
+html body .company-app:not(.eparts-workspace) > .company-main > .company-dashboard-clean > .company-dashboard-clean-lower {
+  width:100% !important;
+  max-width:100% !important;
+  min-width:0 !important;
+  box-sizing:border-box !important;
+  margin-left:auto !important;
+  margin-right:auto !important;
+}
+@media screen and (min-width:761px) {
+  html body .company-app:not(.eparts-workspace) > .company-main {
+    display:flex !important;
+    flex-direction:column !important;
+    align-items:stretch !important;
+  }
+  html body .company-app:not(.eparts-workspace) > .company-main > .company-dashboard-clean {
+    padding-left:clamp(18px,2.2vw,34px) !important;
+    padding-right:clamp(18px,2.2vw,34px) !important;
+  }
+}
+@media screen and (max-width:760px) {
+  html body .company-app:not(.eparts-workspace) > .company-main > .company-dashboard-clean {
+    width:100% !important;
+    max-width:680px !important;
+    padding-left:0 !important;
+    padding-right:0 !important;
+    margin-inline:auto !important;
+    gap:12px !important;
+  }
+  html body .company-app:not(.eparts-workspace) > .company-main > .company-dashboard-clean > * {
+    align-self:stretch !important;
+  }
+  html body .company-app:not(.eparts-workspace) > .company-main > .company-dashboard-clean-stats {
+    grid-template-columns:repeat(3,minmax(0,1fr)) !important;
+  }
+}
