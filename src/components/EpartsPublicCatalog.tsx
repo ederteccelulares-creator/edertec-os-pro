@@ -45,7 +45,7 @@ export default function EpartsPublicCatalog(){
   const matchesSearch=haystack.includes(normalized(search))
   const selectedCategoryKeys=categoryKeys(category)
   const productCategoryKeys=categoryKeys(p.category_name||'')
-  const matchesCategory=category==='Todas'||selectedCategoryKeys.some(key=>productCategoryKeys.includes(key))
+  const matchesCategory=normalized(search).length>0||category==='Todas'||selectedCategoryKeys.some(key=>productCategoryKeys.includes(key))
   return matchesSearch&&matchesCategory
  }),[products,search,category])
  useEffect(()=>{
