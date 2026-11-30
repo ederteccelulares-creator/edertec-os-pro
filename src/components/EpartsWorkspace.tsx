@@ -1343,6 +1343,36 @@ export default function EpartsWorkspace({companyId,companyName,email,role,onSign
           display:none!important;
         }
       }
+
+      /* Darken the interiors of EPARTS cards while retaining their neon outlines */
+      .eparts-workspace .company-panel{
+        background:linear-gradient(145deg,#101012 0%,#060607 100%)!important;
+      }
+      .eparts-workspace .company-stat-card{
+        background:linear-gradient(145deg,#16090c 0%,#090506 100%)!important;
+      }
+      .eparts-workspace .company-stat-card:nth-child(2){
+        background:linear-gradient(145deg,#06200d 0%,#030b06 100%)!important;
+      }
+      .eparts-workspace .company-stat-card:nth-child(3){
+        background:linear-gradient(145deg,#061a2b 0%,#030a12 100%)!important;
+      }
+      .eparts-workspace .company-stat-card:nth-child(4){
+        background:linear-gradient(145deg,#21072d 0%,#0b0310 100%)!important;
+      }
+      .eparts-workspace .company-stat-card:nth-child(n+5){
+        background:linear-gradient(145deg,#16090c 0%,#090506 100%)!important;
+      }
+      .eparts-workspace .eparts-desktop-shortcut-grid button,
+      .eparts-workspace .eparts-quick-grid button{
+        background:linear-gradient(145deg,#16090c 0%,#070708 100%)!important;
+      }
+      .eparts-workspace .eparts-desktop-registration-grid button{
+        background:linear-gradient(145deg,#202023 0%,#09090b 100%)!important;
+      }
+      .eparts-workspace .eparts-financial-grid>div{
+        background:linear-gradient(145deg,#111216 0%,#07080a 100%)!important;
+      }
       `}
       </style>
     <aside className={menuOpen?"company-sidebar drawer-open":"company-sidebar"}>
