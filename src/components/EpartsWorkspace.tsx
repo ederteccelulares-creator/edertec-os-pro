@@ -1488,6 +1488,41 @@ export default function EpartsWorkspace({companyId,companyName,email,role,onSign
         .eparts-workspace>.company-sidebar::-webkit-scrollbar-thumb{background:#777b86!important;border:2px solid #17181d!important;border-radius:10px!important}
         .eparts-workspace>.company-sidebar::-webkit-scrollbar-thumb:hover{background:#aeb2bd!important}
       }
+
+      /* EPARTS: reforço exclusivo de contraste e vivacidade das cores.
+         Somente propriedades de cor; nenhuma dimensão, posição ou regra funcional é alterada. */
+      .eparts-workspace{color:#f8fafc!important}
+      .eparts-workspace .company-sidebar nav button,
+      .eparts-workspace .company-sidebar nav .eparts-nav-link{color:#f7f8fc!important}
+      .eparts-workspace .company-sidebar nav button svg,
+      .eparts-workspace .company-sidebar nav .eparts-nav-link svg{color:#ff526b!important}
+      .eparts-workspace .company-nav-section-label,
+      .eparts-workspace .company-top small{color:#ff526b!important}
+      .eparts-workspace .company-logo b,
+      .eparts-workspace .company-logo small,
+      .eparts-workspace .company-top h1,
+      .eparts-workspace .company-panel-head b,
+      .eparts-workspace .company-stat-card strong,
+      .eparts-workspace .eparts-desktop-shortcut-grid button,
+      .eparts-workspace .eparts-quick-grid button,
+      .eparts-workspace .eparts-desktop-registration-grid button{color:#ffffff!important}
+      .eparts-workspace .company-panel-head small,
+      .eparts-workspace .company-stat-card span,
+      .eparts-workspace .company-main p,
+      .eparts-workspace .company-main label,
+      .eparts-workspace .company-main th,
+      .eparts-workspace .company-main td,
+      .eparts-workspace .company-main small,
+      .eparts-workspace .company-footer{color:#cbd2df!important}
+      .eparts-workspace .company-secondary,
+      .eparts-workspace .company-icon-button,
+      .eparts-workspace .eparts-mobile-bottom-nav button.active{color:#ff6478!important}
+      .eparts-workspace input::placeholder,
+      .eparts-workspace textarea::placeholder{color:#aeb8c8!important}
+      .eparts-workspace .company-main input,
+      .eparts-workspace .company-main select,
+      .eparts-workspace .company-main textarea{color:#ffffff!important}
+      .eparts-workspace .company-main button:disabled{color:#aeb8c8!important}
       `}
       </style>
     <aside className={menuOpen?"company-sidebar drawer-open":"company-sidebar"}>
