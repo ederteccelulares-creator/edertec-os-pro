@@ -3,7 +3,7 @@ import {Search,ShoppingBag,Plus,Minus,ArrowLeft,RefreshCw,Store,Smartphone,Film,
 import {supabase} from '../lib/supabase'
 
 const COMPANY_ID='336c5941-6f23-418e-968e-730442650d98'
-type Product={product_id:string;category_name:string|null;name:string;description:string|null;sku:string|null;image_url:string|null;sale_price:number;brand_name:string|null;in_stock:boolean}
+type Product={product_id:string;category_name:string|null;name:string;description:string|null;sku:string|null;image_url:string|null;sale_price:number;brand_name:string|null;stock_quantity:number;in_stock:boolean}
 type CartItem={product:Product;quantity:number}
 type CatalogSettings={header_image_url:string|null;hero_image_url:string|null;banner_image_url:string|null;category_images:Record<string,string>}
 const money=(v:number)=>Number(v||0).toLocaleString('pt-BR',{style:'currency',currency:'BRL'})
@@ -113,7 +113,7 @@ export default function EpartsPublicCatalog(){
    .ep-store-product h3{font-size:16px;line-height:1.35;margin:8px 0;color:#fff;min-height:43px}
    .ep-store-product-desc{font-size:12px;line-height:1.5;color:#a69da0;min-height:36px;margin:0 0 12px}
    .ep-store-product-price{font-size:23px;font-weight:900;letter-spacing:-.5px}
-   .ep-store-stock{font-size:11px;margin:8px 0 14px;display:flex;align-items:center;gap:7px}
+   .ep-store-stock{font-size:12px;font-weight:750;margin:8px 0 14px;display:flex;align-items:center;gap:7px}
    .ep-store-stock:before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor}
    .ep-store-add{width:100%;min-height:45px;border:1px solid #f04459;border-radius:11px;background:linear-gradient(110deg,#ed142c,#a5001b);color:white;font-weight:850;cursor:pointer}
    .ep-store-add:disabled{background:#343034;border-color:#484148;color:#aaa;cursor:not-allowed}
@@ -438,7 +438,7 @@ export default function EpartsPublicCatalog(){
    {loading?<div className="ep-store-empty">Carregando produtos…</div>:visible.length===0?<div className="ep-store-empty">Nenhum produto encontrado. Tente outro nome ou código.</div>:<div className="ep-store-products">
     {visible.map(p=><article className="ep-store-product" key={p.product_id}>
      <div className="ep-store-product-image">{p.image_url?<img src={p.image_url} alt={p.name}/>:<span className="ep-store-product-placeholder"><ShoppingBag size={44}/></span>}</div>
-     <div className="ep-store-product-body">{p.brand_name&&<div className="ep-store-product-brand">{p.brand_name}</div>}<h3>{p.name}</h3><p className="ep-store-product-desc">{p.description||'Produto selecionado no catálogo EPARTS.'}</p><div className="ep-store-product-price">{money(p.sale_price)}</div><div className="ep-store-stock" style={{color:p.in_stock?'#83d7a0':'#f18c99'}}>{p.in_stock?'Disponível':'Sem estoque'}</div><button className="ep-store-add" disabled={!p.in_stock} onClick={()=>add(p)}>{p.in_stock?'Adicionar ao carrinho':'Indisponível'}</button></div>
+     <div className="ep-store-product-body">{p.brand_name&&<div className="ep-store-product-brand">{p.brand_name}</div>}<h3>{p.name}</h3><p className="ep-store-product-desc">{p.description||'Produto selecionado no catálogo EPARTS.'}</p><div className="ep-store-product-price">{money(p.sale_price)}</div><div className="ep-store-stock" style={{color:p.in_stock?'#83d7a0':'#f18c99'}}>{p.in_stock?`Disponível: ${Number(p.stock_quantity||0)} unidades`:'Sem estoque'}</div><button className="ep-store-add" disabled={!p.in_stock} onClick={()=>add(p)}>{p.in_stock?'Adicionar ao carrinho':'Indisponível'}</button></div>
     </article>)}
    </div>}
   </section>
