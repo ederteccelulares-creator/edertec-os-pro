@@ -36,7 +36,8 @@ export default function EpartsPublicCatalog(){
  }
  useEffect(()=>{void load()},[])
  const categoryIcons:Record<string,any>={Capas:Smartphone,'Películas':Film,Carregadores:Plug,Cabos:Cable,Fones:Headphones,'Caixas de som':Speaker,Suportes:Package,Outros:Package}
- const categories=[{name:'Todas',icon:Smartphone},...catalogCategoryNames.map(name=>({name,icon:categoryIcons[name]||Package}))]
+ const visibleCategoryNames=Array.from(new Set([...catalogCategoryNames,...Object.keys(catalogSettings.category_images||{})]));
+ const categories=[{name:'Todas',icon:Smartphone},...visibleCategoryNames.map(name=>({name,icon:categoryIcons[name]||Package}))]
  const normalized=(value:string)=>value.normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').toLocaleLowerCase('pt-BR')
  const visible=useMemo(()=>products.filter(p=>{
   const haystack=normalized([p.name,p.description||'',p.sku||'',p.brand_name||''].join(' '))
