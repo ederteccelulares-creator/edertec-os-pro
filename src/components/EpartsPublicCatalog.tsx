@@ -63,9 +63,8 @@ export default function EpartsPublicCatalog(){
    .ep-store-custom-hero-image{width:100%;height:100%;max-height:340px;object-fit:contain;border-radius:16px;filter:drop-shadow(0 12px 24px #0009)}
    .ep-store-custom-banner{width:min(1240px,calc(100% - 48px));margin:4px auto 22px;border:1px solid #572b36;border-radius:18px;overflow:hidden;background:#111}
    .ep-store-custom-banner img{display:block;width:100%;max-height:300px;object-fit:cover}
-   .ep-store-category.has-image{gap:7px;min-height:112px;padding:9px 7px}
-   .ep-store-category-image{display:block;width:100%;height:72px;object-fit:contain;object-position:center;border-radius:0;flex:0 0 72px}
-   .ep-store-category.has-image span{font-size:11px;font-weight:800;line-height:1.15}
+   .ep-store-category.has-image{gap:0;min-height:104px;padding:7px}
+   .ep-store-category-image{display:block;width:100%;height:88px;object-fit:contain;object-position:center;border-radius:0;flex:0 0 88px}
    .ep-store-header{position:sticky;top:0;z-index:5;background:rgba(8,9,11,.9);backdrop-filter:blur(18px);border-bottom:1px solid #282126}
    .ep-store-head-inner{width:min(1240px,100%);min-height:76px;margin:auto;padding:12px 24px;display:flex;align-items:center;justify-content:space-between;gap:18px}
    .ep-store-header-image{display:block;width:min(100%,260px);height:54px;object-fit:contain;object-position:center}
@@ -255,7 +254,8 @@ export default function EpartsPublicCatalog(){
     .ep-store-custom-banner{width:calc(100% - 28px);margin:0 auto 16px;border-radius:13px}
     .ep-store-custom-banner img{max-height:180px}
     .ep-store-custom-hero-image{max-height:170px}
-    .ep-store-category-image{height:36px}
+    .ep-store-category.has-image{min-height:94px;padding:5px}
+    .ep-store-category-image{height:82px;flex-basis:82px}
     .ep-store-hero{width:100%;padding:14px 14px 8px}
     .ep-store-hero-box{width:100%;padding:24px 19px 18px;display:flex;flex-direction:column;align-items:stretch;gap:0;min-height:0;overflow:hidden}
     .ep-store-kicker{font-size:9px;letter-spacing:2px;line-height:1.5}
@@ -333,6 +333,8 @@ export default function EpartsPublicCatalog(){
     .ep-store-mobile-search button{display:grid;place-items:center;color:#c8cbd2}
     .ep-store-categories{padding:2px 1px 12px;gap:7px}
     .ep-store-category{flex-basis:92px;width:92px;min-width:92px;min-height:68px;border-radius:12px}
+    .ep-store-category.has-image{min-height:84px;padding:4px}
+    .ep-store-category-image{height:74px;flex-basis:74px}
     .ep-store-section-head{margin:8px 0 13px}
     .ep-store-section-head:before{font-size:20px}
     .ep-store-section-head h2{font-size:20px}
@@ -425,7 +427,7 @@ export default function EpartsPublicCatalog(){
   <section className="ep-store-section" id="eparts-products">
    <div className="ep-store-searchbar ep-store-mobile-search"><Search size={19} color="#ff667b"/><input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Buscar produto, marca ou modelo..."/>{search&&<button onClick={()=>setSearch('')} aria-label="Limpar busca">×</button>}<button onClick={()=>void load()} title="Atualizar catálogo"><RefreshCw size={17}/></button></div>
    <div className="ep-store-categories" aria-label="Categorias de acessórios">
-    {categories.map(item=>{const Icon=item.icon;const image=catalogSettings.category_images[item.name];return <button key={item.name} className={`ep-store-category ${category===item.name?'active':''} ${image?'has-image':''}`} onClick={()=>setCategory(item.name)}>{image?<img className="ep-store-category-image" src={image} alt=""/>:<Icon size={22}/>}<span>{item.name}</span></button>})}
+    {categories.map(item=>{const Icon=item.icon;const image=catalogSettings.category_images[item.name];return <button key={item.name} className={`ep-store-category ${category===item.name?'active':''} ${image?'has-image':''}`} onClick={()=>setCategory(item.name)}>{image?<img className="ep-store-category-image" src={image} alt={item.name}/>:<><Icon size={22}/><span>{item.name}</span></>}</button>})}
    </div>
    {error&&<div className="ep-store-message ep-store-error">{error}</div>}{notice&&<div className="ep-store-message">{notice}{order&&<span> Número do pedido: {order}</span>}</div>}
    <div className="ep-store-section-head"><div><small>SELEÇÃO EPARTS</small><h2>{category==='Todas'?'Destaques da loja':category}</h2></div><span className="ep-store-count">{loading?'Atualizando catálogo…':visible.length+' produtos'}</span></div>
