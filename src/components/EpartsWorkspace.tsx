@@ -1168,6 +1168,107 @@ export default function EpartsWorkspace({companyId,companyName,email,role,onSign
         .eparts-workspace.eparts-dashboard-view .eparts-desktop-shortcuts{grid-column:1/-1!important;width:100%!important}
         .eparts-workspace.eparts-dashboard-view .eparts-desktop-shortcut-grid{grid-template-columns:repeat(5,minmax(0,1fr))!important}
       }
+
+      /* EPARTS approved premium black + neon red identity, scoped to EPARTS only */
+      .eparts-workspace{
+        --ep-gold:#ff1738!important;
+        --ep-gold-light:#ff6478!important;
+        --ep-muted:#aeb0b8!important;
+        background:#050505!important;
+        color:#f7f7f8!important;
+        color-scheme:dark;
+      }
+      .eparts-workspace>.company-sidebar{
+        background:linear-gradient(180deg,#080808 0%,#030303 100%)!important;
+        border-right:1px solid #ff1738!important;
+        box-shadow:8px 0 28px #ff17381c!important;
+      }
+      .eparts-workspace .company-logo>span{
+        background:transparent!important;color:#ff1738!important;border:0!important;box-shadow:none!important;
+      }
+      .eparts-workspace .company-logo b{color:#fff!important;font-style:italic!important;letter-spacing:1px!important}
+      .eparts-workspace .company-logo small{color:#fff!important}
+      .eparts-workspace .eparts-company-chip{
+        background:linear-gradient(110deg,#1b1114,#101010)!important;
+        border:1px solid #6d1b2b!important;color:#fff!important;
+      }
+      .eparts-workspace .company-nav-section-label{color:#ff3652!important}
+      .eparts-workspace .company-sidebar nav button,
+      .eparts-workspace .company-sidebar nav .eparts-nav-link{color:#f3f3f5!important}
+      .eparts-workspace .company-sidebar nav button.active{
+        background:linear-gradient(100deg,#ff263f,#b90020)!important;
+        border:1px solid #ff5368!important;color:#fff!important;
+        box-shadow:0 5px 20px #ff17384d!important;
+      }
+      .eparts-workspace .company-sidebar nav button:hover,
+      .eparts-workspace .company-sidebar nav .eparts-nav-link:hover{
+        background:#211014!important;border-color:#9b2034!important;color:#fff!important;
+      }
+      .eparts-workspace>.company-main{background:#050505!important;color:#f7f7f8!important}
+      .eparts-workspace .company-top{border-bottom:1px solid #ff1738!important}
+      .eparts-workspace .company-top h1,
+      .eparts-workspace .company-panel-head b{color:#fff!important}
+      .eparts-workspace .company-top small{color:#ff5269!important}
+      .eparts-workspace .company-panel{
+        background:linear-gradient(145deg,#171719 0%,#09090b 100%)!important;
+        border:1px solid #8f1d30!important;border-radius:15px!important;
+        box-shadow:0 8px 26px #0009!important;color:#f7f7f8!important;
+      }
+      .eparts-workspace .company-panel-head small{color:#b9bac1!important}
+      .eparts-workspace .company-stat-card{
+        background:linear-gradient(145deg,#211013,#10090b)!important;
+        border:1px solid #ff263f!important;color:#fff!important;
+      }
+      .eparts-workspace .company-stat-card span{color:#fff!important}
+      .eparts-workspace .company-stat-card strong{color:#fff!important}
+      .eparts-workspace .company-stat-card:nth-child(2){
+        background:linear-gradient(145deg,#063719,#061b0d)!important;border-color:#00e63b!important
+      }
+      .eparts-workspace .company-stat-card:nth-child(2) svg{color:#00ef42!important}
+      .eparts-workspace .company-stat-card:nth-child(3){
+        background:linear-gradient(145deg,#062d50,#07182a)!important;border-color:#00aaff!important
+      }
+      .eparts-workspace .company-stat-card:nth-child(3) svg{color:#00baff!important}
+      .eparts-workspace .company-stat-card:nth-child(4){
+        background:linear-gradient(145deg,#3a0750,#170721)!important;border-color:#e323ff!important
+      }
+      .eparts-workspace .company-stat-card:nth-child(4) svg{color:#ef35ff!important}
+      .eparts-workspace .company-stat-card:nth-child(n+5){background:linear-gradient(145deg,#211013,#10090b)!important;border-color:#a72a3d!important}
+      .eparts-workspace .eparts-desktop-shortcut-grid button,
+      .eparts-workspace .eparts-quick-grid button{
+        background:linear-gradient(145deg,#211013,#090909)!important;
+        border:1px solid #ff263f!important;color:#fff!important;
+        border-radius:13px!important;
+      }
+      .eparts-workspace .eparts-desktop-shortcut-grid button svg,
+      .eparts-workspace .eparts-quick-grid button svg{color:#ff263f!important}
+      .eparts-workspace .eparts-desktop-shortcut-grid button.eparts-primary-shortcut,
+      .eparts-workspace .eparts-quick-grid button:first-child{
+        background:linear-gradient(145deg,#ff1738,#9c001a)!important;
+        border-color:#ff5368!important;color:#fff!important;
+        box-shadow:0 0 22px #ff17384d!important;
+      }
+      .eparts-workspace .eparts-desktop-shortcut-grid button.eparts-primary-shortcut svg,
+      .eparts-workspace .eparts-quick-grid button:first-child svg{color:#fff!important}
+      .eparts-workspace .eparts-desktop-registration-grid button{
+        background:linear-gradient(145deg,#303034,#121214)!important;
+        border:1px solid #777981!important;color:#fff!important;
+      }
+      .eparts-workspace .eparts-desktop-registration-grid button svg{color:#fff!important}
+      .eparts-workspace .company-secondary,
+      .eparts-workspace .company-icon-button{
+        background:linear-gradient(145deg,#211013,#10090b)!important;
+        border:1px solid #ff263f!important;color:#ff6377!important;
+      }
+      .eparts-workspace button:focus-visible,
+      .eparts-workspace a:focus-visible{outline:2px solid #ff5368!important;outline-offset:2px}
+      .eparts-workspace input,.eparts-workspace select,.eparts-workspace textarea{
+        color:#fff!important;background:#111114!important;border-color:#5c2933!important;
+      }
+      .eparts-workspace .eparts-mobile-bottom-nav{
+        background:#080808!important;border-top:1px solid #ff1738!important;
+      }
+      .eparts-workspace .eparts-mobile-bottom-nav button.active{color:#ff4059!important}
       `}
       </style>
     <aside className={menuOpen?"company-sidebar drawer-open":"company-sidebar"}>
