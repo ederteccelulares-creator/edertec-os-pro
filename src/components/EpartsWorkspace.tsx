@@ -1113,6 +1113,53 @@ export default function EpartsWorkspace({companyId,companyName,email,role,onSign
         .eparts-workspace.eparts-dashboard-view .eparts-financial-grid span{font-size:8px!important}
         .eparts-workspace.eparts-dashboard-view .eparts-financial-grid strong{font-size:12px!important}
       }
+
+      /* Readability-first desktop pass: stop shrinking content to fit short screens */
+      @media(min-width:1100px){
+        .eparts-workspace.eparts-dashboard-view{height:auto!important;min-height:100vh!important;overflow:visible!important}
+        .eparts-workspace.eparts-dashboard-view>.company-sidebar{position:sticky!important;top:0!important;flex:0 0 286px!important;width:286px!important;min-width:286px!important;height:100vh!important;max-height:100vh!important;overflow-y:auto!important;padding:16px 13px!important}
+        .eparts-workspace.eparts-dashboard-view .company-logo b{font-size:22px!important}
+        .eparts-workspace.eparts-dashboard-view .company-logo small{font-size:10px!important}
+        .eparts-workspace.eparts-dashboard-view .company-nav-section-label{font-size:11px!important;padding:5px 9px!important}
+        .eparts-workspace.eparts-dashboard-view .company-sidebar nav{gap:8px!important}
+        .eparts-workspace.eparts-dashboard-view .company-sidebar nav button,
+        .eparts-workspace.eparts-dashboard-view .company-sidebar nav .eparts-nav-link{min-height:38px!important;padding:8px 10px!important;gap:10px!important;font-size:14px!important;line-height:1.25!important}
+        .eparts-workspace.eparts-dashboard-view .company-sidebar nav button svg,
+        .eparts-workspace.eparts-dashboard-view .company-sidebar nav .eparts-nav-link svg{width:19px!important;height:19px!important}
+        .eparts-workspace.eparts-dashboard-view>.company-main{display:flex!important;flex:1 1 0!important;flex-direction:column!important;width:0!important;min-width:0!important;height:auto!important;min-height:100vh!important;max-height:none!important;overflow:visible!important;padding:14px 18px 20px!important;margin:0!important}
+        .eparts-workspace.eparts-dashboard-view .company-top{min-height:58px!important;margin-bottom:12px!important;padding-bottom:10px!important}
+        .eparts-workspace.eparts-dashboard-view .company-top h1{font-size:clamp(25px,2vw,32px)!important}
+        .eparts-workspace.eparts-dashboard-view .company-top small{font-size:10px!important}
+        .eparts-workspace.eparts-dashboard-view .eparts-dashboard{display:grid!important;grid-template-columns:minmax(0,1.25fr) minmax(270px,.75fr)!important;grid-template-rows:auto auto!important;gap:12px!important;flex:none!important;min-height:0!important;height:auto!important;overflow:visible!important}
+        .eparts-workspace.eparts-dashboard-view .eparts-overview-panel{grid-column:1/-1!important;padding:12px!important}
+        .eparts-workspace.eparts-dashboard-view .eparts-overview-panel .company-panel-head{display:flex!important}
+        .eparts-workspace.eparts-dashboard-view .eparts-overview-panel .company-panel-head b{font-size:15px!important}
+        .eparts-workspace.eparts-dashboard-view .eparts-overview-panel .company-panel-head small{font-size:11px!important}
+        .eparts-workspace.eparts-dashboard-view .eparts-overview-panel .company-stats-grid{grid-template-columns:repeat(6,minmax(0,1fr))!important;gap:9px!important;margin-top:10px!important}
+        .eparts-workspace.eparts-dashboard-view .eparts-overview-panel .company-stat-card{min-height:76px!important;padding:9px!important}
+        .eparts-workspace.eparts-dashboard-view .eparts-overview-panel .company-stat-card>div{gap:8px!important}
+        .eparts-workspace.eparts-dashboard-view .eparts-overview-panel .company-stat-card svg{width:22px!important;height:22px!important}
+        .eparts-workspace.eparts-dashboard-view .eparts-overview-panel .company-stat-card span{font-size:11px!important;line-height:1.25!important}
+        .eparts-workspace.eparts-dashboard-view .eparts-overview-panel .company-stat-card strong{font-size:20px!important;margin-top:5px!important}
+        .eparts-workspace.eparts-dashboard-view .eparts-desktop-shortcuts{display:flex!important;grid-column:1!important;grid-row:2!important;min-height:0!important;padding:12px!important;overflow:visible!important}
+        .eparts-workspace.eparts-dashboard-view .eparts-desktop-shortcuts .company-panel-head b{font-size:15px!important}
+        .eparts-workspace.eparts-dashboard-view .eparts-desktop-shortcuts .company-panel-head small{font-size:11px!important}
+        .eparts-workspace.eparts-dashboard-view .eparts-desktop-shortcut-grid{grid-template-columns:repeat(5,minmax(0,1fr))!important;grid-template-rows:repeat(2,minmax(92px,auto))!important;grid-auto-rows:auto!important;gap:9px!important;flex:none!important}
+        .eparts-workspace.eparts-dashboard-view .eparts-desktop-shortcut-grid button{min-height:92px!important;height:auto!important;padding:10px 6px!important;gap:7px!important;font-size:13px!important;line-height:1.2!important}
+        .eparts-workspace.eparts-dashboard-view .eparts-desktop-shortcut-grid button svg{width:30px!important;height:30px!important}
+        .eparts-workspace.eparts-dashboard-view .eparts-desktop-registration-grid{grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:8px!important;margin-top:10px!important}
+        .eparts-workspace.eparts-dashboard-view .eparts-desktop-registration-grid button{min-height:48px!important;padding:8px!important;font-size:12px!important;gap:7px!important}
+        .eparts-workspace.eparts-dashboard-view .eparts-desktop-registration-grid button svg{width:19px!important;height:19px!important}
+        .eparts-workspace.eparts-dashboard-view .eparts-financial-split{display:flex!important;grid-column:2!important;grid-row:2!important;min-height:100%!important;padding:12px!important;overflow:visible!important}
+        .eparts-workspace.eparts-dashboard-view .eparts-financial-split .company-panel-head b{font-size:14px!important}
+        .eparts-workspace.eparts-dashboard-view .eparts-financial-split .company-panel-head small{font-size:10px!important}
+        .eparts-workspace.eparts-dashboard-view .eparts-financial-grid{grid-template-columns:1fr!important;gap:9px!important}
+        .eparts-workspace.eparts-dashboard-view .eparts-financial-grid>div{grid-template-columns:25px minmax(0,1fr) auto!important;gap:8px!important;padding:12px!important;min-height:56px!important}
+        .eparts-workspace.eparts-dashboard-view .eparts-financial-grid svg{width:20px!important;height:20px!important}
+        .eparts-workspace.eparts-dashboard-view .eparts-financial-grid span{font-size:12px!important}
+        .eparts-workspace.eparts-dashboard-view .eparts-financial-grid strong{font-size:15px!important}
+        .eparts-workspace.eparts-dashboard-view .company-footer{display:none!important}
+      }
       `}
       </style>
     <aside className={menuOpen?"company-sidebar drawer-open":"company-sidebar"}>
