@@ -377,7 +377,7 @@ export default function CompanyWorkspace({company,role,email,isPrimaryEmail=fals
   const pendingOrders = orders.filter(o=>o.status==='waiting_approval')
   const orderRevenue = orders.reduce((sum,o)=>sum+Number(o.final_price||o.estimated_price||0),0)
   const isFinance = role==='finance'
-  const canAccessFinance = isPrimaryEmail || ['owner','admin','manager','finance'].includes(role)
+  const canAccessFinance = isPrimaryEmail || ['owner','manager','finance'].includes(role)
   const canManage = role==='owner'||role==='admin'||role==='manager'
   const canAdmin = role==='owner'||role==='admin'
   const financialTabs: WorkspaceTab[] = ['entries','expenseReport','accounts','creditCards','cardInvoices','branches'];
