@@ -541,10 +541,10 @@ export default function CompanyWorkspace({company,role,email,onSignOut}:Props) {
           <article className="clean-stat-blue"><span><ShoppingCart/></span><div><b>Clientes cadastrados</b><strong>{customers.length}</strong></div></article>
         </div>
         <div className="company-dashboard-clean-actions">
-          <button onClick={()=>{setEditingOrder(null);setShowOrder(true);navigate('orders')}}><Plus/><b>Nova OS</b></button>
+          <button onClick={()=>{setEditingOrder(null);navigate('orders');setShowOrder(true)}}><Plus/><b>Nova OS</b></button>
           {canManage&&<button onClick={()=>navigate('pos')}><ShoppingCart/><b>Nova venda</b></button>}
           {canManage&&<button onClick={()=>navigate('inventory')}><Package/><b>Cadastrar produto</b></button>}
-          <button onClick={()=>{setShowCustomer(true);navigate('customers')}}><Users/><b>Cadastrar cliente</b></button>
+          <button onClick={()=>{navigate('customers');setShowCustomer(true)}}><Users/><b>Cadastrar cliente</b></button>
         </div>
         <div className="company-dashboard-clean-lower">
           <section className="company-panel company-dashboard-recent"><div className="company-panel-head"><div><b>Últimas ordens de serviço</b><small>Atendimentos recentes</small></div><button className="company-text-link" onClick={()=>navigate('orders')}>Ver todas →</button></div>
