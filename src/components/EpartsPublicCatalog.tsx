@@ -63,9 +63,9 @@ export default function EpartsPublicCatalog(){
    .ep-store-custom-hero-image{width:100%;height:100%;max-height:340px;object-fit:contain;border-radius:16px;filter:drop-shadow(0 12px 24px #0009)}
    .ep-store-custom-banner{width:min(1240px,calc(100% - 48px));margin:4px auto 22px;border:1px solid #572b36;border-radius:18px;overflow:hidden;background:#111}
    .ep-store-custom-banner img{display:block;width:100%;max-height:300px;object-fit:cover}
-   .ep-store-category.has-image{gap:5px}
-   .ep-store-category-image{width:100%;height:46px;object-fit:contain;border-radius:7px}
-   .ep-store-category.has-image span{font-size:11px;font-weight:750}
+   .ep-store-category.has-image{gap:7px;min-height:112px;padding:9px 7px}
+   .ep-store-category-image{display:block;width:100%;height:72px;object-fit:contain;object-position:center;border-radius:0;flex:0 0 72px}
+   .ep-store-category.has-image span{font-size:11px;font-weight:800;line-height:1.15}
    .ep-store-header{position:sticky;top:0;z-index:5;background:rgba(8,9,11,.9);backdrop-filter:blur(18px);border-bottom:1px solid #282126}
    .ep-store-head-inner{width:min(1240px,100%);min-height:76px;margin:auto;padding:12px 24px;display:flex;align-items:center;justify-content:space-between;gap:18px}
    .ep-store-header-image{display:block;width:min(100%,260px);height:54px;object-fit:contain;object-position:center}
