@@ -29,12 +29,18 @@ export default function EpartsWorkspace({companyId,companyName,email,role,onSign
     if(!supabase)return
     setLoading(true);setError('')
     try {
-      const [p,s,o]=await Promise.all([
+      const [p,s]=await Promise.all([
         supabase.from('eparts_products').select('id,stock_quantity',{count:'exact'}).eq('company_id',companyId),
-        supabase.from('eparts_suppliers').select('id',{count:'exact'}).eq('company_id',companyId),
-        supabase.from('eparts_sales').select('id,total_amount,eparts_commission_amount,status,payment_status',{count:'exact'}).eq('company_id',companyId)
+        supabase.from('eparts_suppliers').select('id',{count:'exact'}).eq('company_id',companyId)
       ])
-      if(p.error)throw p.error;if(s.error)throw s.error;if(o.error)throw o.error
+      if(p.error)throw p.error;if(s.error)throw s.error
+      // A consulta de vendas pode falhar transitoriamente no PostgREST; repetir uma vez antes de exibir erro no painel.
+      let o=await supabase.from('eparts_sales').select('id,total_amount,eparts_commission_amount,status,payment_status').eq('company_id',companyId)
+      if(o.error){
+        await new Promise(resolve=>setTimeout(resolve,350))
+        o=await supabase.from('eparts_sales').select('id,total_amount,eparts_commission_amount,status,payment_status').eq('company_id',companyId)
+      }
+      if(o.error)throw o.error
       const activeOrders=(o.data||[]).filter(x=>x.status!=='cancelled'&&x.payment_status!=='refunded')
       setStats({products:p.count||0,suppliers:s.count||0,orders:activeOrders.length,revenue:activeOrders.reduce((n,x)=>n+Number(x.total_amount||0),0),commission:activeOrders.reduce((n,x)=>n+Number(x.eparts_commission_amount||0),0),stock:(p.data||[]).reduce((n,x)=>n+Number(x.stock_quantity||0),0)})
     } catch(e) {setError(e instanceof Error?e.message:'Não foi possível carregar o resumo da Eparts.')}
