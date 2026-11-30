@@ -377,11 +377,12 @@ export default function CompanyWorkspace({company,role,email,onSignOut}:Props) {
   const pendingOrders = orders.filter(o=>o.status==='waiting_approval')
   const orderRevenue = orders.reduce((sum,o)=>sum+Number(o.final_price||o.estimated_price||0),0)
   const isFinance = role==='finance'
+  const canAccessFinance = ['owner','manager','finance'].includes(role)
   const canManage = role==='owner'||role==='admin'||role==='manager'
   const canAdmin = role==='owner'||role==='admin'
   const financialTabs: WorkspaceTab[] = ['entries','expenseReport','accounts','creditCards','cardInvoices','branches'];
   const navigate = (next: typeof tab) => {
-    if(financialTabs.includes(next)&&!['finance','owner','manager'].includes(role)){setFinanceAccessNotice(true);setMenuOpen(false);return}
+    if(financialTabs.includes(next)&&!canAccessFinance){setFinanceAccessNotice(true);setMenuOpen(false);return}
     if(isFinance&&!financeOnlyTabs.includes(next))return
     if(next==='plans'&&!canAdmin)return
     const managementTabs = ['pos','posHistory','posReports','customerPortal','inventory','suppliers','purchases','entries','accounts']
@@ -549,7 +550,7 @@ export default function CompanyWorkspace({company,role,email,onSignOut}:Props) {
           <section className="company-panel company-dashboard-recent"><div className="company-panel-head"><div><b>Últimas ordens de serviço</b><small>Atendimentos recentes</small></div><button className="company-text-link" onClick={()=>navigate('orders')}>Ver todas →</button></div>
             {loading?<p className="company-empty">Carregando...</p>:orders.length===0?<p className="company-empty">Nenhuma OS registrada</p>:orders.slice(0,4).map(o=><div className="company-dashboard-order" key={o.id}><span>#{o.order_number}</span><div><b>{o.customers?.name||'Cliente não informado'}</b><small>{[o.device_brand,o.device_model].filter(Boolean).join(' ')}</small></div><em>{statusLabels[o.status]||o.status}</em></div>)}
           </section>
-          {canManage&&<CompanyFinanceDashboardPanel companyId={company.id} branchId={branchId} compact/>}
+          {canAccessFinance&&<CompanyFinanceDashboardPanel companyId={company.id} branchId={branchId} compact/>}
         </div>
       </section>)}
       {tab==='branches'&&(isFinance||canManage)&&<section className="company-panel">
