@@ -5,7 +5,7 @@ import { supplierSupabase } from '../lib/eparts-supplier-auth'
 
 type Supplier = { id:string; company_id:string; name:string; email:string|null; user_id:string|null }
 type Brand = { id:string; name:string }
-type Product = { id:string; brand_id:string|null; name:string; sku:string|null; stock_quantity:number; sale_price:number; image_url:string|null }
+type Product = { id:string; brand_id:string|null; name:string; sku:string|null; stock_quantity:number; cost_price:number; sale_price:number; image_url:string|null }
 type SaleItem = { id:string; sale_id:string; product_id:string; product_name:string; sku:string|null; quantity:number; unit_price:number; line_total:number; eparts_commission_amount:number; supplier_amount:number; created_at:string }
 type Sale = { id:string; order_number:number; status:string; payment_status:string; created_at:string }
 type Payout = { id:string; amount:number; payment_method:string; paid_at:string; reference:string|null; notes:string|null }
@@ -46,8 +46,7 @@ export default function EpartsSupplierPortal(){
       const {data:brandLinks,error:brandError}=await supplierSupabase.from('eparts_supplier_brands').select('brand_id').eq('company_id',profile.company_id).eq('supplier_id',profile.id)
       if(brandError)throw brandError
       const brandIds=(brandLinks||[]).map(row=>row.brand_id as string)
-      let productQuery=supplierSupabase.from('eparts_products').select('id,brand_id,name,sku,stock_quantity,sale_price,image_url').eq('company_id',profile.company_id)
-      productQuery=brandIds.length?productQuery.or('supplier_id.eq.'+profile.id+',brand_id.in.('+brandIds.join(',')+')'):productQuery.eq('supplier_id',profile.id)
+      const productQuery=supplierSupabase.from('eparts_products').select('id,brand_id,name,sku,stock_quantity,cost_price,sale_price,image_url').eq('company_id',profile.company_id).eq('supplier_id',profile.id)
       const [p,po,requests]=await Promise.all([
         productQuery.order('name'),
         supplierSupabase.from('eparts_supplier_payouts').select('id,amount,payment_method,paid_at,reference,notes').eq('company_id',profile.company_id).eq('supplier_id',profile.id).order('paid_at',{ascending:false}),
@@ -59,8 +58,7 @@ export default function EpartsSupplierPortal(){
       const productIds=(p.data||[]).map(row=>row.id as string)
       let itemRows:SaleItem[]=[]
       if(productIds.length){
-        let itemQuery=supplierSupabase.from('eparts_sale_items').select('id,sale_id,product_id,product_name,sku,quantity,unit_price,line_total,eparts_commission_amount,supplier_amount,created_at').eq('company_id',profile.company_id)
-        itemQuery=brandIds.length?itemQuery.or('supplier_id.eq.'+profile.id+',product_id.in.('+productIds.join(',')+')'):itemQuery.eq('supplier_id',profile.id)
+        const itemQuery=supplierSupabase.from('eparts_sale_items').select('id,sale_id,product_id,product_name,sku,quantity,unit_price,line_total,eparts_commission_amount,supplier_amount,created_at').eq('company_id',profile.company_id).in('product_id',productIds)
         const {data,error}=await itemQuery.order('created_at',{ascending:false})
         if(error)throw error
         itemRows=(data||[]) as SaleItem[]
@@ -106,6 +104,7 @@ export default function EpartsSupplierPortal(){
   }
 
   const visibleItems=useMemo(()=>items.filter(row=>{const sale=sales.find(x=>x.id===row.sale_id);if(!sale||sale.status==='cancelled')return false;const day=sale.created_at.slice(0,10);return(!from||day>=from)&&(!to||day<=to)}),[items,sales,from,to])
+  const inventoryValue=products.reduce((total,product)=>total+(Number(product.stock_quantity)||0)*(Number(product.cost_price)||0),0)
   const gross=visibleItems.reduce((n,x)=>n+Number(x.line_total),0)
   const epartsCommission=visibleItems.reduce((n,x)=>n+Number(x.eparts_commission_amount),0)
   const supplierTotal=visibleItems.reduce((n,x)=>n+Number(x.supplier_amount),0)
@@ -262,13 +261,14 @@ export default function EpartsSupplierPortal(){
         <div className="ep-supplier-filters"><label>De<input type="date" value={from} onChange={e=>setFrom(e.target.value)}/></label><label>Até<input type="date" value={to} onChange={e=>setTo(e.target.value)}/></label></div>
         <div className="ep-supplier-grid">
           <div className="ep-supplier-stat"><span>Produtos vinculados</span><strong>{products.length}</strong></div>
+          <div className="ep-supplier-stat ep-highlight"><span>Valor total do estoque (custo)</span><strong>{money(inventoryValue)}</strong></div>
           <div className="ep-supplier-stat"><span>Unidades vendidas</span><strong>{visibleItems.reduce((n,x)=>n+Number(x.quantity),0)}</strong></div>
           <div className="ep-supplier-stat"><span>Valor vendido</span><strong>{money(gross)}</strong></div>
           <div className="ep-supplier-stat ep-highlight"><span>Comissão EPARTS ({commissionRate.toLocaleString('pt-BR',{maximumFractionDigits:2})}%)</span><strong>{money(epartsCommission)}</strong></div>
           <div className="ep-supplier-stat ep-positive"><span>Seu valor após comissão</span><strong>{money(supplierTotal)}</strong></div>
         </div>
         <section className="ep-supplier-card" style={{marginBottom:14}}><h2 className="ep-supplier-section-title">Produtos vinculados</h2>
-          {products.length===0?<div className="ep-supplier-empty">Nenhum produto vinculado ao seu cadastro.</div>:<div className="ep-supplier-table-wrap"><table><thead><tr><th>PRODUTO</th><th>CÓDIGO</th><th>ESTOQUE ATUAL</th><th>PREÇO DE VENDA</th></tr></thead><tbody>{products.map(p=><tr key={p.id}><td>{p.name}</td><td>{p.sku||'—'}</td><td>{p.stock_quantity}</td><td>{money(p.sale_price)}</td></tr>)}</tbody></table></div>}
+          {products.length===0?<div className="ep-supplier-empty">Nenhum produto vinculado ao seu cadastro.</div>:<div className="ep-supplier-table-wrap"><table><thead><tr><th>PRODUTO</th><th>CÓDIGO</th><th>ESTOQUE ATUAL</th><th>CUSTO UNITÁRIO</th><th>VALOR EM ESTOQUE</th><th>PREÇO DE VENDA</th></tr></thead><tbody>{products.map(p=><tr key={p.id}><td>{p.name}</td><td>{p.sku||'—'}</td><td>{p.stock_quantity}</td><td>{money(p.cost_price)}</td><td>{money(Number(p.stock_quantity)*Number(p.cost_price))}</td><td>{money(p.sale_price)}</td></tr>)}</tbody></table></div>}
         </section>
         <section className="ep-supplier-card" style={{marginBottom:14}}><h2 className="ep-supplier-section-title">Vendas dos seus produtos</h2>
           {visibleItems.length===0?<div className="ep-supplier-empty">Nenhuma venda encontrada neste período.</div>:<div className="ep-supplier-table-wrap"><table><thead><tr><th>PEDIDO</th><th>DATA</th><th>PRODUTO</th><th>QTD.</th><th>VALOR</th><th>EPARTS</th><th>SUA PARTE</th><th>STATUS</th></tr></thead><tbody>{visibleItems.map(item=>{const sale=sales.find(x=>x.id===item.sale_id);return <tr key={item.id}><td>#{sale?.order_number||'—'}</td><td>{sale?date(sale.created_at):date(item.created_at)}</td><td>{item.product_name}</td><td>{item.quantity}</td><td>{money(item.line_total)}</td><td>{money(item.eparts_commission_amount)}</td><td>{money(item.supplier_amount)}</td><td>{sale?.payment_status||sale?.status||'—'}</td></tr>})}</tbody></table></div>}
