@@ -10,7 +10,7 @@ type Account={id:string;branch_id:string|null}
 const money=(n:number)=>Number(n||0).toLocaleString('pt-BR',{style:'currency',currency:'BRL'})
 const dateKey=(d:Date)=>[d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')
 const monthLabel=(d:Date)=>d.toLocaleDateString('pt-BR',{month:'short'})
-export default function CompanyFinanceDashboardPanel({companyId,branchId}:{companyId:string;branchId:string|null}){
+export default function CompanyFinanceDashboardPanel({companyId,branchId,compact=false}:{companyId:string;branchId:string|null;compact?:boolean}){
  const [movements,setMovements]=useState<Movement[]>([])
  const [entries,setEntries]=useState<Entry[]>([])
  const [accountBalance,setAccountBalance]=useState<number|null>(null)
@@ -76,6 +76,15 @@ export default function CompanyFinanceDashboardPanel({companyId,branchId}:{compa
  }),[movements])
  const maxBar=Math.max(1,...monthBars.flatMap(x=>[x.income,x.expense]))
  const recent=movements.slice(0,8)
+ if(compact)return <section className="company-finance-dashboard company-finance-dashboard-compact">
+  <div className="company-panel-head"><div><b>Financeiro do mês</b><small>Movimentações confirmadas</small></div><button className="company-secondary" onClick={()=>void load()} disabled={loading}><RefreshCw size={14}/></button></div>
+  {error&&<div className="company-error-banner">{error}</div>}
+  <div className="company-finance-compact-rows">
+   <div><span><ArrowDownCircle size={17}/> Entradas</span><b>{loading?'—':money(income)}</b></div>
+   <div><span><ArrowUpCircle size={17}/> Saídas</span><b>{loading?'—':money(expense)}</b></div>
+   <div className="result"><span><TrendingUp size={17}/> Resultado</span><b>{loading?'—':money(income-expense)}</b></div>
+  </div>
+ </section>
  return <section className="company-finance-dashboard">
   <div className="company-panel-head"><div><b>Resumo financeiro</b><small>{branchId?'Filial selecionada':'Todas as filiais'} · valores registrados no fluxo de caixa</small></div><button className="company-secondary" onClick={()=>void load()} disabled={loading}><RefreshCw size={15}/> {loading?'Atualizando...':'Atualizar'}</button></div>
   {error&&<div className="company-error-banner">{error}</div>}
