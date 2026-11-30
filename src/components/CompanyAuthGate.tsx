@@ -10,6 +10,7 @@ export default function CompanyAuthGate() {
   const isAdminRoute = window.location.pathname.replace(/\/+$/, '') === '/admin' || new URLSearchParams(window.location.search).get('admin') === '1'
   const [session, setSession] = useState<Session | null>(null)
   const [memberships, setMemberships] = useState<CompanyMembership[]>([])
+  const [primaryEmailCompanyIds, setPrimaryEmailCompanyIds] = useState<string[]>([])
   const [platformAdmin, setPlatformAdmin] = useState(false)
   const [selected, setSelected] = useState<Company | null>(null)
   const [mode, setMode] = useState<'login'|'signup'>('login')
@@ -39,6 +40,16 @@ export default function CompanyAuthGate() {
     // Atualizar permissões/membership não deve desmontar o workspace ativo.
     const rows = await listMyCompanies()
     setMemberships(rows)
+    const { data: authData } = await supabase!.auth.getUser()
+    const currentEmail = authData.user?.email?.trim().toLowerCase() || ''
+    if (authData.user && currentEmail) {
+      const companyIds = rows.map(row=>row.company_id)
+      if (companyIds.length) {
+        const { data: employeeRows, error: employeeError } = await supabase!.from('employees').select('company_id').eq('user_id',authData.user.id).eq('is_active',true).ilike('email',currentEmail).in('company_id',companyIds)
+        if (employeeError) throw employeeError
+        setPrimaryEmailCompanyIds((employeeRows||[]).map(row=>String(row.company_id)))
+      } else setPrimaryEmailCompanyIds([])
+    } else setPrimaryEmailCompanyIds([])
     const { data, error } = await supabase!.rpc('is_platform_admin')
     if (error) throw error
     setPlatformAdmin(data === true)
@@ -300,7 +311,7 @@ export default function CompanyAuthGate() {
   if (selected) {
     const selectedMembership = memberships.find(m=>m.company_id===selected.id)
     const selectedCompanyRecord = selectedMembership ? (Array.isArray(selectedMembership.companies)?selectedMembership.companies[0]:selectedMembership.companies) : null
-    const isPrimaryEmail = !!session.user.email && (selectedMembership?.role==='owner' || (!!selectedCompanyRecord?.email && selectedCompanyRecord.email.trim().toLowerCase()===session.user.email.trim().toLowerCase()))
+    const isPrimaryEmail = primaryEmailCompanyIds.includes(selected.id) || (!!session.user.email && !!selectedCompanyRecord?.email && selectedCompanyRecord.email.trim().toLowerCase()===session.user.email.trim().toLowerCase())
     if (checkingAccess || !accessStatus) return <main className="company-auth"><section className="company-auth-card"><LoaderCircle className="spin"/> Verificando período de teste e assinatura...</section></main>
     if (!accessStatus.is_allowed) return <main className="company-auth"><section className="company-auth-card">
       <div className="company-auth-brand"><ShieldCheck size={25}/><div><b>EDERTEC <i>OS PRO</i></b><small>ASSINATURA DA EMPRESA</small></div></div>
