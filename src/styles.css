@@ -7530,3 +7530,28 @@ html body .platform-page .platform-tabs {
   .company-help-categories { grid-template-columns:minmax(0,1fr); }
   .company-help-section-heading { flex-direction:column; }
 }
+
+
+/* Pequenos componentes de busca e ações do estoque */
+.company-finance-search {
+  width:min(260px,100%); min-width:160px; min-height:40px; padding:8px 11px;
+  border:1px solid #51404a; border-radius:9px; background:#100f13; color:#fff;
+}
+.company-finance-search::placeholder { color:#988b91; }
+.company-product-image-edit {
+  display:flex; align-items:center; gap:14px; padding:13px;
+  border:1px dashed #68434b; border-radius:12px; background:#151216;
+}
+.company-product-image-edit > img,.company-product-image-edit > .company-product-placeholder {
+  flex:0 0 76px; width:76px; height:76px; object-fit:contain;
+  border:1px solid #49363d; border-radius:10px; background:#0f0e11;
+}
+.company-product-image-edit label { display:flex; flex:1; flex-direction:column; gap:7px; min-width:0; color:#eee2df; font-size:12px; }
+.company-product-image-edit input { width:100%; max-width:100%; color:#cdbfc0; font-size:11px; }
+.company-product-image-edit small { color:#b9a9ac; font-size:10px; line-height:1.45; }
+.company-product-actions { display:flex; flex-wrap:wrap; gap:6px; min-width:140px; }
+@media(max-width:760px) {
+  .company-finance-search { flex:1 1 100%; width:100%; min-width:0; }
+  .company-product-image-edit { align-items:flex-start; }
+  .company-product-actions { min-width:0; }
+}
