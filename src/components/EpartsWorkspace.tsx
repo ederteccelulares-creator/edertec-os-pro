@@ -1269,6 +1269,72 @@ export default function EpartsWorkspace({companyId,companyName,email,role,onSign
         background:#080808!important;border-top:1px solid #ff1738!important;
       }
       .eparts-workspace .eparts-mobile-bottom-nav button.active{color:#ff4059!important}
+
+      /* Desktop dashboard: readable KPI cards and full-width workspace */
+      @media(min-width:761px){
+        .eparts-workspace.eparts-dashboard-view>.company-main{
+          width:auto!important;max-width:none!important;min-width:0!important;
+          flex:1 1 0!important;margin:0!important;
+          padding:18px 22px 24px!important;box-sizing:border-box!important;
+        }
+        .eparts-workspace.eparts-dashboard-view .eparts-dashboard{
+          width:100%!important;max-width:none!important;min-width:0!important;
+          grid-template-columns:minmax(0,1fr)!important;
+          gap:14px!important;
+        }
+        .eparts-workspace.eparts-dashboard-view .eparts-overview-panel{
+          width:100%!important;min-width:0!important;padding:16px!important;
+        }
+        .eparts-workspace.eparts-dashboard-view .eparts-overview-panel .company-stats-grid{
+          display:grid!important;
+          grid-template-columns:repeat(3,minmax(0,1fr))!important;
+          gap:10px!important;margin-top:12px!important;
+        }
+        .eparts-workspace.eparts-dashboard-view .eparts-overview-panel .company-stat-card{
+          display:flex!important;flex-direction:column!important;justify-content:space-between!important;
+          min-width:0!important;min-height:88px!important;padding:12px 14px!important;
+          gap:8px!important;box-sizing:border-box!important;
+        }
+        .eparts-workspace.eparts-dashboard-view .eparts-overview-panel .company-stat-card>div{
+          display:flex!important;align-items:center!important;gap:9px!important;min-width:0!important;
+        }
+        .eparts-workspace.eparts-dashboard-view .eparts-overview-panel .company-stat-card svg{
+          width:21px!important;height:21px!important;flex:none!important;
+        }
+        .eparts-workspace.eparts-dashboard-view .eparts-overview-panel .company-stat-card span{
+          font-size:12px!important;line-height:1.3!important;overflow-wrap:anywhere!important;
+        }
+        .eparts-workspace.eparts-dashboard-view .eparts-overview-panel .company-stat-card strong{
+          font-size:22px!important;line-height:1.15!important;margin:0!important;
+        }
+        .eparts-workspace.eparts-dashboard-view .eparts-desktop-shortcuts{
+          width:100%!important;min-width:0!important;padding:14px!important;
+        }
+        .eparts-workspace.eparts-dashboard-view .eparts-desktop-shortcut-grid{
+          display:grid!important;width:100%!important;
+          grid-template-columns:repeat(5,minmax(0,1fr))!important;
+          grid-template-rows:repeat(2,minmax(90px,auto))!important;
+          grid-auto-rows:auto!important;gap:10px!important;
+        }
+        .eparts-workspace.eparts-dashboard-view .eparts-desktop-shortcut-grid button{
+          min-width:0!important;min-height:90px!important;height:auto!important;
+          padding:10px 8px!important;font-size:12px!important;line-height:1.25!important;
+          white-space:normal!important;overflow-wrap:anywhere!important;
+        }
+        .eparts-workspace.eparts-dashboard-view .eparts-desktop-registration-grid{
+          display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;
+          gap:9px!important;margin-top:11px!important;
+        }
+        .eparts-workspace.eparts-dashboard-view .eparts-desktop-registration-grid button{
+          min-width:0!important;min-height:43px!important;padding:8px!important;
+          justify-content:center!important;font-size:11px!important;white-space:normal!important;
+        }
+      }
+      @media(min-width:1600px){
+        .eparts-workspace.eparts-dashboard-view .eparts-overview-panel .company-stats-grid{
+          grid-template-columns:repeat(6,minmax(0,1fr))!important;
+        }
+      }
       `}
       </style>
     <aside className={menuOpen?"company-sidebar drawer-open":"company-sidebar"}>
