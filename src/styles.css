@@ -7555,3 +7555,27 @@ html body .platform-page .platform-tabs {
   .company-product-image-edit { align-items:flex-start; }
   .company-product-actions { min-width:0; }
 }
+
+
+/* Acabamento final de estados, navegação e componentes auxiliares */
+.company-nav-section-label {
+  display:block; padding:13px 12px 6px; color:#a99a9d; font-size:9px;
+  font-weight:850; letter-spacing:1.35px;
+}
+.company-finance-create-orbit-one { width:150px; height:150px; border:1px solid #e45b6a55; border-radius:50%; }
+.company-billing-modes { display:grid; gap:9px; padding:13px; border:1px solid #46343b; border-radius:11px; background:#151216; }
+.company-billing-modes label { display:flex; align-items:flex-start; gap:8px; color:#eee2df; font-size:12px; line-height:1.45; }
+.company-billing-modes input { flex:0 0 auto; accent-color:#e3293b; }
+.company-billing-modes small { color:#b7a8aa; font-size:10px; line-height:1.5; }
+.company-dashboard-clean-stats .clean-stat-red { border-color:#71313b; background:linear-gradient(145deg,#31171e,#171216); }
+.company-cash-status-card.is-closed { border-color:#51404a; background:linear-gradient(145deg,#1b171c,#111014); }
+.company-cash-status-card.is-closed .company-cash-status-dot { background:#9b8990; box-shadow:0 0 0 4px #9b899022; }
+.platform-muted { color:#b9aeb0; font-size:11px; }
+.sf-alert { margin:8px 0; }
+.sf-account-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; }
+.sf-card-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; }
+.sf-account-grid > *, .sf-card-grid > * { min-width:0; }
+@media(max-width:760px) {
+  .company-nav-section-label { padding-top:10px; }
+  .sf-account-grid,.sf-card-grid { grid-template-columns:minmax(0,1fr); }
+}
