@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useState, type FormEvent } from 'react'
-import { BadgePlus, Boxes, Package, RefreshCw, Truck, Wallet } from 'lucide-react'
+import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
+import { BadgePlus, Boxes, Package, RefreshCw, Truck, Wallet, Volume2, VolumeX } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 
 type Customer = { id:string; name:string; email:string|null; phone:string|null; document:string|null; address:Record<string,unknown> }
@@ -57,6 +57,39 @@ export default function EpartsCatalogAdminPanel({companyId,initialTab='products'
   const [brandName,setBrandName]=useState('')
   const [brandSupplierIds,setBrandSupplierIds]=useState<string[]>([])
   const [editingBrandId,setEditingBrandId]=useState<string|null>(null)
+  const [orderSoundEnabled,setOrderSoundEnabled]=useState(false)
+  const soundEnabledRef=useRef(false)
+  const audioContextRef=useRef<AudioContext|null>(null)
+
+  function playOrderSound(){
+    try{
+      const AudioContextConstructor=window.AudioContext||(window as Window & {webkitAudioContext?:typeof AudioContext}).webkitAudioContext
+      if(!AudioContextConstructor)return
+      const context=audioContextRef.current||(audioContextRef.current=new AudioContextConstructor())
+      if(context.state==='suspended')void context.resume()
+      const now=context.currentTime
+      ;[880,1174,1480].forEach((frequency,index)=>{
+        const oscillator=context.createOscillator()
+        const gain=context.createGain()
+        const start=now+index*0.18
+        oscillator.type='sine'
+        oscillator.frequency.setValueAtTime(frequency,start)
+        gain.gain.setValueAtTime(0.0001,start)
+        gain.gain.exponentialRampToValueAtTime(0.22,start+0.025)
+        gain.gain.exponentialRampToValueAtTime(0.0001,start+0.16)
+        oscillator.connect(gain);gain.connect(context.destination)
+        oscillator.start(start);oscillator.stop(start+0.17)
+      })
+    }catch(error){console.warn('Não foi possível reproduzir o alerta sonoro de pedido.',error)}
+  }
+
+  function toggleOrderSound(){
+    const next=!soundEnabledRef.current
+    soundEnabledRef.current=next
+    setOrderSoundEnabled(next)
+    if(next){playOrderSound();setNotice('Alerta sonoro ativado. Você ouvirá um aviso quando chegar um novo pedido do catálogo.')}
+    else setNotice('Alerta sonoro desativado.')
+  }
 
   const load=useCallback(async()=>{
     if(!supabase)return
@@ -82,6 +115,19 @@ export default function EpartsCatalogAdminPanel({companyId,initialTab='products'
     finally{setLoading(false)}
   },[companyId,salesSource])
   useEffect(()=>{void load()},[load])
+  useEffect(()=>{
+    if(!supabase||salesSource!=='catalog')return
+    const channel=supabase.channel(`eparts-catalog-orders-${companyId}`)
+      .on('postgres_changes',{event:'INSERT',schema:'public',table:'eparts_sales',filter:`company_id=eq.${companyId}`},payload=>{
+        const incoming=payload.new as Sale
+        if(incoming.source!=='catalog')return
+        setSales(current=>current.some(order=>order.id===incoming.id)?current:[incoming,...current].slice(0,100))
+        setNotice(`Novo pedido #${incoming.order_number||''} recebido pelo catálogo online.`)
+        if(soundEnabledRef.current)playOrderSound()
+      })
+      .subscribe()
+    return()=>{void supabase.removeChannel(channel)}
+  },[companyId,salesSource])
   useEffect(()=>{if(initialCreate){setTab(initialTab);setShowForm(true)}},[initialCreate,initialTab])
 
   async function saveCustomer(event:FormEvent){
@@ -590,7 +636,7 @@ export default function EpartsCatalogAdminPanel({companyId,initialTab='products'
       <button className={tab==='sales'?'company-primary':'company-secondary'} onClick={()=>{setTab('sales');setShowForm(false)}}><Truck size={15}/> {salesSource==='catalog'?'Pedidos do catálogo':'Vendas'} ({sales.length})</button>
       <button className={tab==='payouts'?'company-primary':'company-secondary'} onClick={()=>{setTab('payouts');setShowForm(false)}}><Wallet size={15}/> Repasses ({payouts.length})</button>
     </div>
-    <div className="company-panel-head eparts-list-head"><div><b>{tab==='customers'?'Clientes cadastrados':tab==='products'?'Produtos do catálogo':tab==='suppliers'?'Fornecedores cadastrados':tab==='brands'?'Marcas cadastradas':tab==='payouts'?'Repasses aos fornecedores':salesSource==='catalog'?'Pedidos recebidos pelo catálogo online':'Pedidos e vendas'}</b><small>{tab==='customers'?'Cadastre e consulte os clientes da sua empresa':tab==='products'?'Gerencie preço, custo, estoque e publicação no catálogo':tab==='suppliers'?'Cadastre parceiros que acompanham suas vendas':tab==='brands'?'Organize os produtos por marca':tab==='payouts'?'Registre e consulte valores já repassados':salesSource==='catalog'?'Gerencie solicitações enviadas pelos clientes no catálogo, acompanhe pagamento e andamento':'Acompanhe pedidos, comissão da Eparts e valores dos fornecedores'}</small></div>{tab!=='sales'&&tab!=='payouts'&&<button type="button" className="company-primary" onClick={startNew}><BadgePlus size={16}/> {tab==='customers'?'Cadastrar cliente':tab==='suppliers'?'Cadastrar fornecedor':tab==='brands'?'Cadastrar marca':'Novo produto'}</button>}</div>
+    <div className="company-panel-head eparts-list-head"><div><b>{tab==='customers'?'Clientes cadastrados':tab==='products'?'Produtos do catálogo':tab==='suppliers'?'Fornecedores cadastrados':tab==='brands'?'Marcas cadastradas':tab==='payouts'?'Repasses aos fornecedores':salesSource==='catalog'?'Pedidos recebidos pelo catálogo online':'Pedidos e vendas'}</b><small>{tab==='customers'?'Cadastre e consulte os clientes da sua empresa':tab==='products'?'Gerencie preço, custo, estoque e publicação no catálogo':tab==='suppliers'?'Cadastre parceiros que acompanham suas vendas':tab==='brands'?'Organize os produtos por marca':tab==='payouts'?'Registre e consulte valores já repassados':salesSource==='catalog'?'Gerencie solicitações enviadas pelos clientes no catálogo, acompanhe pagamento e andamento':'Acompanhe pedidos, comissão da Eparts e valores dos fornecedores'}</small></div>{salesSource==='catalog'&&tab==='sales'&&<button type="button" className="company-secondary" onClick={toggleOrderSound} title={orderSoundEnabled?'Desativar alerta sonoro':'Ativar alerta sonoro'}>{orderSoundEnabled?<Volume2 size={16}/>:<VolumeX size={16}/>} {orderSoundEnabled?'Som ativado':'Ativar som'}</button>}{tab!=='sales'&&tab!=='payouts'&&<button type="button" className="company-primary" onClick={startNew}><BadgePlus size={16}/> {tab==='customers'?'Cadastrar cliente':tab==='suppliers'?'Cadastrar fornecedor':tab==='brands'?'Cadastrar marca':'Novo produto'}</button>}</div>
     {error&&<div className="company-error-banner">{error}</div>}{notice&&<div className="company-success-banner">{notice}</div>}
     {showForm&&tab==='customers'&&<form className="company-form" onSubmit={saveCustomer}>
       <div className="company-form-grid"><label>Nome completo<input required value={customerForm.name} onChange={e=>setCustomerForm(v=>({...v,name:e.target.value}))}/></label><label>Telefone / WhatsApp<input value={customerForm.phone} onChange={e=>setCustomerForm(v=>({...v,phone:e.target.value}))}/></label><label>E-mail<input type="email" value={customerForm.email} onChange={e=>setCustomerForm(v=>({...v,email:e.target.value}))}/></label><label>CPF / CNPJ<input value={customerForm.document} onChange={e=>setCustomerForm(v=>({...v,document:e.target.value}))}/></label><label>CEP<input value={customerForm.zip} onChange={e=>setCustomerForm(v=>({...v,zip:e.target.value}))}/></label><label>Rua<input value={customerForm.street} onChange={e=>setCustomerForm(v=>({...v,street:e.target.value}))}/></label><label>Número<input value={customerForm.number} onChange={e=>setCustomerForm(v=>({...v,number:e.target.value}))}/></label><label>Complemento<input value={customerForm.complement} onChange={e=>setCustomerForm(v=>({...v,complement:e.target.value}))}/></label><label>Bairro<input value={customerForm.neighborhood} onChange={e=>setCustomerForm(v=>({...v,neighborhood:e.target.value}))}/></label><label>Cidade<input value={customerForm.city} onChange={e=>setCustomerForm(v=>({...v,city:e.target.value}))}/></label><label>Estado<input maxLength={2} value={customerForm.state} onChange={e=>setCustomerForm(v=>({...v,state:e.target.value.toUpperCase()}))}/></label></div>
