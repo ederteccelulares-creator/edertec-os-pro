@@ -61,12 +61,12 @@ export default function EpartsCatalogAdminPanel({companyId,initialTab='products'
   const soundEnabledRef=useRef(false)
   const audioContextRef=useRef<AudioContext|null>(null)
 
-  function playOrderSound(){
+  async function playOrderSound(){
     try{
       const AudioContextConstructor=window.AudioContext||(window as Window & {webkitAudioContext?:typeof AudioContext}).webkitAudioContext
-      if(!AudioContextConstructor)return
+      if(!AudioContextConstructor)throw new Error('Este navegador não oferece suporte a áudio.')
       const context=audioContextRef.current||(audioContextRef.current=new AudioContextConstructor())
-      if(context.state==='suspended')void context.resume()
+      if(context.state==='suspended')await context.resume()
       const now=context.currentTime
       ;[880,1174,1480].forEach((frequency,index)=>{
         const oscillator=context.createOscillator()
@@ -80,15 +80,20 @@ export default function EpartsCatalogAdminPanel({companyId,initialTab='products'
         oscillator.connect(gain);gain.connect(context.destination)
         oscillator.start(start);oscillator.stop(start+0.17)
       })
-    }catch(error){console.warn('Não foi possível reproduzir o alerta sonoro de pedido.',error)}
+    }catch(error){
+      console.warn('Não foi possível reproduzir o alerta sonoro de pedido.',error)
+      setError('O navegador bloqueou o som. Confira o volume e a permissão de áudio desta página e tente ativar novamente.')
+    }
   }
 
-  function toggleOrderSound(){
+  async function toggleOrderSound(){
     const next=!soundEnabledRef.current
     soundEnabledRef.current=next
     setOrderSoundEnabled(next)
-    if(next){playOrderSound();setNotice('Alerta sonoro ativado. Você ouvirá um aviso quando chegar um novo pedido do catálogo.')}
-    else setNotice('Alerta sonoro desativado.')
+    if(next){
+      await playOrderSound()
+      setNotice('Teste de som reproduzido. Os próximos pedidos do catálogo gerarão um alerta sonoro enquanto esta tela estiver aberta.')
+    }else setNotice('Alerta sonoro desativado.')
   }
 
   const load=useCallback(async()=>{
@@ -465,7 +470,9 @@ export default function EpartsCatalogAdminPanel({companyId,initialTab='products'
     if(!confirmed)return
     setUpdatingSale(sale.id);setError('');setNotice('')
     try{
-      const {error}=await supabase.rpc('eparts_update_sale',{p_company_id:companyId,p_sale_id:sale.id,p_status:'cancelled',p_payment_status:'refunded'})
+      // Pedido ainda não pago mantém pagamento pendente; pagos/parciais ficam marcados para estorno.
+      const cancellationPaymentStatus=sale.payment_status==='paid'||sale.payment_status==='partially_paid'?'refunded':sale.payment_status
+      const {error}=await supabase.rpc('eparts_update_sale',{p_company_id:companyId,p_sale_id:sale.id,p_status:'cancelled',p_payment_status:cancellationPaymentStatus})
       if(error)throw error
       setNotice('Pedido do catálogo cancelado e estoque devolvido. O histórico foi preservado.')
       if(selectedSale?.id===sale.id)setSelectedSale({...sale,status:'cancelled',payment_status:'refunded'})
