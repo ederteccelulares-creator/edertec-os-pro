@@ -1335,6 +1335,14 @@ export default function EpartsWorkspace({companyId,companyName,email,role,onSign
           grid-template-columns:repeat(6,minmax(0,1fr))!important;
         }
       }
+
+      /* Hide quick-access shortcut panels on mobile only; keep desktop dashboard unchanged */
+      @media(max-width:760px){
+        .eparts-workspace .eparts-desktop-shortcuts,
+        .eparts-workspace .eparts-quick-panel{
+          display:none!important;
+        }
+      }
       `}
       </style>
     <aside className={menuOpen?"company-sidebar drawer-open":"company-sidebar"}>
