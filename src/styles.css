@@ -6945,7 +6945,7 @@ html body .company-app:not(.eparts-workspace) .company-dashboard-clean-lower > *
     position:fixed !important;
     inset: max(12px, env(safe-area-inset-top)) auto max(12px, env(safe-area-inset-bottom)) 3vw !important;
     width:82vw !important;
-    max-width:420px !important;
+    max-width:560px !important;
     min-width:0 !important;
     height:auto !important;
     max-height:calc(100dvh - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom)) !important;
