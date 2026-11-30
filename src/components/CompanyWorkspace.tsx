@@ -39,7 +39,7 @@ export default function CompanyWorkspace({company,role,email,onSignOut}:Props) {
     try {
       const saved = window.localStorage.getItem(tabStorageKey)
       const commonTabs: WorkspaceTab[] = role==='finance' ? financeOnlyTabs : ['dashboard','orders','customers','cash','support','help']
-      const managerTabs: WorkspaceTab[] = ['inventory','suppliers','purchases','receipts','partPurchases','cash','pos','posHistory','posReports','customerPortal']
+      const managerTabs: WorkspaceTab[] = ['inventory','suppliers','purchases','receipts','partPurchases','cash','pos','posHistory','posReports','customerPortal','entries','expenseReport','accounts','creditCards','cardInvoices','branches']
       const adminTabs: WorkspaceTab[] = ['backup','settings','team','plans']
       const allowedTabs = [...commonTabs, ...(['owner','admin','manager'].includes(role) ? managerTabs : []), ...(['owner','admin'].includes(role) ? adminTabs : [])]
       return saved && (role==='finance' ? financeOnlyTabs : allowedTabs).includes(saved as WorkspaceTab) ? saved as WorkspaceTab : 'dashboard'
@@ -381,7 +381,7 @@ export default function CompanyWorkspace({company,role,email,onSignOut}:Props) {
   const canAdmin = role==='owner'||role==='admin'
   const financialTabs: WorkspaceTab[] = ['entries','expenseReport','accounts','creditCards','cardInvoices','branches'];
   const navigate = (next: typeof tab) => {
-    if(financialTabs.includes(next)&&role!=='finance'){setFinanceAccessNotice(true);setMenuOpen(false);return}
+    if(financialTabs.includes(next)&&!['finance','owner','manager'].includes(role)){setFinanceAccessNotice(true);setMenuOpen(false);return}
     if(isFinance&&!financeOnlyTabs.includes(next))return
     if(next==='plans'&&!canAdmin)return
     const managementTabs = ['pos','posHistory','posReports','customerPortal','inventory','suppliers','purchases','entries','accounts']
