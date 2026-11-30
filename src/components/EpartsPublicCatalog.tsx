@@ -27,7 +27,7 @@ export default function EpartsPublicCatalog(){
  async function load(){
   if(!supabase){setError('Catálogo indisponível no momento.');setLoading(false);return}
   setLoading(true);setError('')
-  const [{data,error},{data:settingsData},{data:categoryRows}]=await Promise.all([supabase.rpc('eparts_public_catalog',{p_company_id:COMPANY_ID}),supabase.from('eparts_catalog_settings').select('header_image_url,hero_image_url,banner_image_url,category_images').eq('company_id',COMPANY_ID).maybeSingle(),supabase.from('eparts_categories').select('name').eq('company_id',COMPANY_ID).eq('is_active',true).order('name')])
+  const [{data,error},{data:settingsData},{data:categoryRows}]=await Promise.all([supabase.rpc('eparts_public_catalog',{p_company_id:COMPANY_ID}),supabase.from('eparts_catalog_settings').select('header_image_url,hero_image_url,banner_image_url,category_images').eq('company_id',COMPANY_ID).maybeSingle(),supabase.rpc('eparts_public_categories',{p_company_id:COMPANY_ID})])
   if(error)setError('Não foi possível carregar os produtos. Tente novamente.')
   else setProducts((data||[]) as Product[])
   setCatalogCategoryNames((categoryRows||[]).map((row:any)=>row.name))
