@@ -147,6 +147,9 @@ INSERT INTO public.employees(company_id,user_id,name,email,username,is_active)
 SELECT c.id,'50000000-0000-4000-8000-000000000005','Titular Tenant A','admin-a@example.invalid','admin-primary',true
 FROM public.companies c WHERE c.name='Tenant A';
 
+UPDATE public.companies c SET primary_user_id='50000000-0000-4000-8000-000000000005'
+WHERE c.name='Tenant A';
+
 DO $primary_email$
 DECLARE company_a uuid;
 BEGIN
