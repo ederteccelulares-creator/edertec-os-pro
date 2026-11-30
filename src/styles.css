@@ -7345,3 +7345,188 @@ html body .platform-page .platform-tabs {
     padding:11px !important;
   }
 }
+
+
+/* EDERTEC OS PRO — finalização dos módulos sem acabamento dedicado */
+.company-help {
+  width:100%; max-width:1480px; margin:0 auto; padding:18px;
+  display:flex; flex-direction:column; gap:18px; box-sizing:border-box;
+  color:#f7f1e9;
+}
+.company-help-hero {
+  display:flex; align-items:center; gap:18px; padding:24px;
+  border:1px solid #63313a; border-radius:18px;
+  background:radial-gradient(circle at 90% 10%,#6d202c66,transparent 42%),linear-gradient(135deg,#211318,#101014);
+}
+.company-help-hero-icon {
+  flex:0 0 58px; width:58px; height:58px; display:grid; place-items:center;
+  border-radius:16px; color:#fff; background:linear-gradient(145deg,#e3293b,#811421);
+}
+.company-help-hero span,.company-help-section-heading small {
+  color:#e7a6a5; font-size:10px; font-weight:800; letter-spacing:1.2px;
+}
+.company-help-hero h2 { margin:5px 0; color:#fff; font-size:clamp(20px,3vw,28px); }
+.company-help-hero p { margin:0; color:#c7b9b7; font-size:13px; line-height:1.55; }
+.company-help-search {
+  display:flex; align-items:center; gap:10px; min-height:48px; padding:0 14px;
+  border:1px solid #49343a; border-radius:12px; background:#141216; color:#d7c6c3;
+}
+.company-help-search input { flex:1; min-width:0; border:0!important; outline:0; background:transparent!important; color:#fff!important; box-shadow:none!important; }
+.company-help-search button { border:0; background:transparent; color:#f18b91; font-weight:700; }
+.company-help-layout { display:grid; grid-template-columns:minmax(210px,270px) minmax(0,1fr); gap:16px; align-items:start; }
+.company-help-categories,.company-help-content {
+  min-width:0; border:1px solid #3d3034; border-radius:15px; background:linear-gradient(145deg,#191519,#101014);
+}
+.company-help-categories { display:flex; flex-direction:column; gap:6px; padding:12px; }
+.company-help-categories > b { padding:8px 10px; color:#bda7a5; font-size:10px; letter-spacing:1.3px; }
+.company-help-categories button {
+  display:flex; align-items:center; gap:9px; width:100%; min-height:44px; padding:8px 10px;
+  border:1px solid transparent; border-radius:9px; background:transparent; color:#ded4d2;
+  text-align:left; cursor:pointer;
+}
+.company-help-categories button span { flex:1; min-width:0; font-size:12px; }
+.company-help-categories button small { color:#b8a6a4; font-size:10px; }
+.company-help-categories button.active { border-color:#71323a; background:#4b1b25; color:#fff; }
+.company-help-categories button.disabled { opacity:.38; cursor:not-allowed; }
+.company-help-content { padding:18px; }
+.company-help-section-heading { display:flex; justify-content:space-between; align-items:flex-start; gap:12px; margin-bottom:15px; }
+.company-help-section-heading h3 { margin:4px 0; color:#fff; font-size:21px; }
+.company-help-section-heading p { margin:0; color:#bdb0ae; font-size:12px; line-height:1.5; }
+.company-help-section-heading > span { flex:0 0 auto; padding:6px 9px; border-radius:20px; background:#302026; color:#efb7b4; font-size:10px; }
+.company-help-guide { margin:9px 0; overflow:hidden; border:1px solid #403239; border-radius:11px; background:#151317; }
+.company-help-guide.open { border-color:#87414a; }
+.company-help-guide-trigger { display:flex; align-items:center; gap:12px; width:100%; padding:13px; border:0; background:transparent; color:#fff; text-align:left; cursor:pointer; }
+.company-help-guide-number { display:grid; place-items:center; flex:0 0 34px; height:34px; border-radius:9px; background:#3b1b22; color:#f2a2a4; font-size:11px; font-weight:800; }
+.company-help-guide-title { flex:1; min-width:0; display:flex; flex-direction:column; gap:4px; }
+.company-help-guide-title b { font-size:13px; }
+.company-help-guide-title small { color:#b9acab; font-size:11px; line-height:1.4; }
+.company-help-guide-body { padding:0 16px 16px 59px; color:#e2d8d5; font-size:12px; line-height:1.65; }
+.company-help-guide-body ol,.company-help-guide-body ul { padding-left:19px; }
+.company-help-guide-body li { margin:5px 0; }
+.company-help-tips { margin-top:12px; padding:12px; border:1px solid #5a4730; border-radius:10px; background:#2b2118; }
+.company-help-tips > b { display:flex; align-items:center; gap:7px; color:#efc77f; }
+.company-help-empty { display:flex; flex-direction:column; align-items:center; gap:8px; padding:36px 15px; color:#bdb0ae; text-align:center; }
+.company-help-empty b { color:#fff; }
+.company-help-footer { display:flex; align-items:center; justify-content:space-between; gap:14px; padding:16px 18px; border:1px solid #57343b; border-radius:13px; background:#1c1418; }
+.company-help-footer > div { display:flex; align-items:center; gap:11px; color:#e6a0a2; }
+.company-help-footer span { display:flex; flex-direction:column; gap:3px; }
+.company-help-footer b { color:#fff; font-size:12px; }
+.company-help-footer small { color:#bbaeb0; font-size:11px; }
+.company-help-footer button { display:flex; align-items:center; gap:7px; min-height:40px; padding:0 13px; border:1px solid #9b3440; border-radius:9px; background:#571a24; color:#fff; font-size:12px; font-weight:700; }
+.company-support-messages { display:flex; flex-direction:column; gap:9px; max-height:420px; overflow-y:auto; padding:12px; border:1px solid #403239; border-radius:11px; background:#100f12; }
+.company-support-messages article { padding:11px 12px; border:1px solid #40343a; border-radius:10px; background:#1b171b; }
+.company-support-messages article small { color:#e3a4a6; font-size:10px; }
+.company-support-messages article p { margin:6px 0 0; color:#eee4e0; font-size:12px; line-height:1.55; white-space:pre-wrap; overflow-wrap:anywhere; }
+.company-pos-customer-results { position:absolute; z-index:30; top:100%; left:0; right:0; max-height:230px; overflow:auto; border:1px solid #67404a; border-radius:10px; background:#171317; box-shadow:0 14px 35px #0009; }
+.company-pos-customer-result { display:flex; flex-direction:column; gap:3px; width:100%; padding:10px 12px; border:0; border-bottom:1px solid #382a30; background:transparent; color:#fff; text-align:left; cursor:pointer; }
+.company-pos-customer-result:hover { background:#3b1923; }
+.company-pos-customer-result small { color:#bbaeb0; font-size:10px; }
+.company-pos-customer-results:empty { display:none; }
+
+/* EDERTEC FINANCE — identidade e componentes responsivos */
+.sf-page,.sf-app {
+  min-height:100dvh; width:100%; box-sizing:border-box; color:#f7f1e9;
+  background:radial-gradient(ellipse at 10% 0%,#4b172455,transparent 35%),#09090c;
+}
+.sf-page { display:grid; place-items:center; padding:22px; }
+.sf-card,.sf-panel,.sf-modal {
+  border:1px solid #49323a; border-radius:16px;
+  background:linear-gradient(145deg,#1b171c,#101014);
+  box-shadow:0 14px 38px #0005;
+}
+.sf-auth { width:min(100%,440px); padding:28px; }
+.sf-brand { display:flex; align-items:center; gap:11px; }
+.sf-brand > span { display:grid; place-items:center; width:42px; height:42px; border-radius:12px; background:linear-gradient(145deg,#e3293b,#74131f); color:#fff; }
+.sf-brand b { display:block; color:#fff; font-size:16px; letter-spacing:.5px; }
+.sf-brand i { color:#ef727c; font-style:normal; }
+.sf-brand small { color:#b7a7aa; font-size:9px; letter-spacing:1px; }
+.sf-auth h1 { margin:24px 0 18px; color:#fff; font-size:25px; }
+.sf-auth form,.sf-form { display:flex; flex-direction:column; gap:13px; }
+.sf-auth label,.sf-form label { display:flex; flex-direction:column; gap:6px; min-width:0; color:#e8deda; font-size:12px; font-weight:650; }
+.sf-auth input,.sf-form input,.sf-form select,.sf-top-actions select {
+  width:100%; min-width:0; min-height:43px; box-sizing:border-box; padding:9px 11px;
+  border:1px solid #51404a; border-radius:9px; outline:0; background:#100f13; color:#fff;
+}
+.sf-auth input:focus,.sf-form input:focus,.sf-form select:focus { border-color:#d74c5a; box-shadow:0 0 0 3px #d74c5a22; }
+.sf-app { padding-bottom:30px; }
+.sf-top { display:flex; align-items:center; justify-content:space-between; gap:18px; padding:16px clamp(16px,3vw,38px); border-bottom:1px solid #392a30; background:#111014; }
+.sf-top-actions { display:flex; align-items:center; flex-wrap:wrap; gap:9px; }
+.sf-top-actions select { width:auto; min-width:180px; }
+.sf-content { width:min(1480px,calc(100% - 48px)); margin:0 auto; padding:25px 0; }
+.sf-heading { display:flex; justify-content:space-between; align-items:center; gap:14px; margin-bottom:18px; }
+.sf-heading span { color:#e7a0a4; font-size:10px; font-weight:800; letter-spacing:1.2px; }
+.sf-heading h1 { margin:5px 0; color:#fff; font-size:27px; }
+.sf-heading p { margin:0; color:#b9abad; font-size:12px; }
+.sf-tabs { display:flex; gap:7px; margin-bottom:16px; padding:6px; overflow-x:auto; border:1px solid #423039; border-radius:12px; background:#151217; }
+.sf-tabs button { flex:0 0 auto; min-height:40px; padding:0 15px; border:1px solid transparent; border-radius:8px; background:transparent; color:#cdbfc0; font-size:12px; font-weight:700; }
+.sf-tabs button.active { border-color:#8d3541; background:#501b25; color:#fff; }
+.sf-kpis { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:12px; margin-bottom:16px; }
+.sf-kpis article { display:flex; flex-direction:column; gap:7px; min-width:0; padding:16px; border:1px solid #453039; border-radius:13px; background:linear-gradient(145deg,#20171d,#121115); }
+.sf-kpis article span { color:#ef858c; }
+.sf-kpis article small { color:#bdaeb0; font-size:11px; }
+.sf-kpis article strong { color:#fff; font-size:clamp(17px,2vw,23px); overflow-wrap:anywhere; }
+.sf-panel { min-width:0; margin-bottom:16px; padding:18px; }
+.sf-panel-head { display:flex; justify-content:space-between; align-items:center; gap:12px; margin-bottom:14px; }
+.sf-panel-head b { display:block; color:#fff; font-size:14px; }
+.sf-panel-head small,.sf-muted { color:#b8aaad; font-size:11px; }
+.sf-form { margin:14px 0; padding:16px; border:1px solid #46343b; border-radius:12px; background:#141216; }
+.sf-form h3 { margin:0; color:#fff; font-size:15px; }
+.sf-form-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; }
+.sf-actions,.sf-actions-inline { display:flex; align-items:center; flex-wrap:wrap; gap:9px; }
+.sf-primary,.sf-ghost,.sf-link,.sf-back {
+  display:inline-flex; align-items:center; justify-content:center; gap:7px; min-height:41px;
+  padding:0 14px; border:1px solid #87313e; border-radius:9px; background:#5b1a26; color:#fff;
+  font-size:12px; font-weight:750; cursor:pointer;
+}
+.sf-primary:disabled { opacity:.5; cursor:not-allowed; }
+.sf-ghost { border-color:#51404a; background:#201a20; color:#e8d9d9; }
+.sf-link,.sf-back { border:0; background:transparent; color:#f18b91; }
+.sf-small { min-height:35px; padding:0 11px; }
+.sf-empty { width:min(100% - 40px,620px); margin:40px auto; padding:28px; text-align:center; }
+.sf-empty h1 { color:#fff; }
+.sf-empty p { color:#bdb0b2; line-height:1.6; }
+.sf-table-wrap,.sf-table-wrap table { width:100%; }
+.sf-table-wrap { overflow-x:auto; -webkit-overflow-scrolling:touch; }
+.sf-table-wrap table { min-width:620px; border-collapse:collapse; }
+.sf-table-wrap th,.sf-table-wrap td { padding:11px 10px; border-bottom:1px solid #3b3035; color:#e9dfdc; text-align:left; font-size:11px; }
+.sf-table-wrap th { color:#efb1b2; background:#21171c; font-size:10px; letter-spacing:.5px; }
+.sf-modal-backdrop { position:fixed; inset:0; z-index:1000; display:grid; place-items:center; overflow-y:auto; padding:18px; background:#000b; }
+.sf-modal { width:min(100%,520px); max-height:calc(100dvh - 36px); overflow-y:auto; padding:22px; }
+.sf-modal h2 { margin:0 0 16px; color:#fff; }
+.sf-modal label { display:flex; flex-direction:column; gap:6px; margin:12px 0; color:#e8deda; font-size:12px; }
+.sf-error,.sf-notice { padding:10px 12px; border-radius:9px; font-size:12px; }
+.sf-error { border:1px solid #8f3a43; background:#3b171d; color:#ffb4b8; }
+.sf-notice { border:1px solid #38684b; background:#15291e; color:#b7e9c4; }
+.sf-footer { padding:20px; color:#988b90; text-align:center; font-size:10px; }
+@media(max-width:900px) {
+  .sf-kpis { grid-template-columns:repeat(2,minmax(0,1fr)); }
+}
+@media(max-width:760px) {
+  .company-help { padding:10px 0; gap:12px; }
+  .company-help-hero { align-items:flex-start; padding:16px; }
+  .company-help-hero-icon { flex-basis:44px; width:44px; height:44px; }
+  .company-help-layout { grid-template-columns:minmax(0,1fr); }
+  .company-help-categories { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .company-help-categories > b { grid-column:1/-1; }
+  .company-help-categories button { min-width:0; padding:8px; }
+  .company-help-categories button span { font-size:10px; }
+  .company-help-content { padding:13px; }
+  .company-help-guide-body { padding-left:14px; }
+  .company-help-footer { align-items:flex-start; flex-direction:column; }
+  .sf-top { align-items:flex-start; flex-direction:column; padding:13px 14px; }
+  .sf-top-actions { width:100%; }
+  .sf-top-actions select { flex:1 1 100%; width:100%; }
+  .sf-content { width:calc(100% - 24px); padding:17px 0; }
+  .sf-heading { align-items:flex-start; flex-direction:column; }
+  .sf-kpis { gap:8px; }
+  .sf-kpis article { padding:12px; }
+  .sf-panel { padding:13px; }
+  .sf-panel-head { align-items:flex-start; flex-direction:column; }
+  .sf-form-grid { grid-template-columns:minmax(0,1fr); }
+  .sf-modal { padding:16px; }
+}
+@media(max-width:390px) {
+  .sf-kpis { grid-template-columns:minmax(0,1fr); }
+  .company-help-categories { grid-template-columns:minmax(0,1fr); }
+  .company-help-section-heading { flex-direction:column; }
+}
