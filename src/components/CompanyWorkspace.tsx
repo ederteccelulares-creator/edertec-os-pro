@@ -26,13 +26,13 @@ import { downloadCompanyBackup, restoreCompanyBackup } from '../lib/company-back
 import { supabase } from '../lib/supabase'
 import { usePersistentDraft } from '../lib/use-persistent-draft'
 
-type Props = { company: Company; role: CompanyRole; email: string; onSignOut: () => void }
+type Props = { company: Company; role: CompanyRole; email: string; isPrimaryEmail?: boolean; onSignOut: () => void }
 const statusLabels: Record<string,string> = {received:'Recebido',diagnosis:'Em diagnóstico',waiting_approval:'Aguardando aprovação',approved:'Aprovado',in_repair:'Em conserto',waiting_parts:'Aguardando peça',ready:'Pronto',delivered:'Entregue',cancelled:'Cancelado',rejected:'Serviço recusado'}
 const statusFlow = ['received','diagnosis','waiting_approval','approved','waiting_parts','in_repair','ready','delivered','cancelled','rejected']
 type WorkspaceTab = 'dashboard'|'orders'|'customers'|'inventory'|'suppliers'|'purchases'|'receipts'|'partPurchases'|'cash'|'entries'|'expenseReport'|'accounts'|'creditCards'|'cardInvoices'|'branches'|'pos'|'posHistory'|'posReports'|'backup'|'settings'|'customerPortal'|'support'|'help'|'team'|'plans'
 const money = (n:number) => Number(n||0).toLocaleString('pt-BR',{style:'currency',currency:'BRL'})
 
-export default function CompanyWorkspace({company,role,email,onSignOut}:Props) {
+export default function CompanyWorkspace({company,role,email,isPrimaryEmail=false,onSignOut}:Props) {
   const tabStorageKey = `edertec-os-pro-active-tab:${company.id}`
   const financeOnlyTabs: WorkspaceTab[] = ['dashboard','entries','expenseReport','accounts','creditCards','cardInvoices','branches','support','help'];
   const [tab,setTab] = useState<WorkspaceTab>(() => {
@@ -377,7 +377,7 @@ export default function CompanyWorkspace({company,role,email,onSignOut}:Props) {
   const pendingOrders = orders.filter(o=>o.status==='waiting_approval')
   const orderRevenue = orders.reduce((sum,o)=>sum+Number(o.final_price||o.estimated_price||0),0)
   const isFinance = role==='finance'
-  const canAccessFinance = ['owner','admin','manager','finance'].includes(role)
+  const canAccessFinance = isPrimaryEmail || ['owner','admin','manager','finance'].includes(role)
   const canManage = role==='owner'||role==='admin'||role==='manager'
   const canAdmin = role==='owner'||role==='admin'
   const financialTabs: WorkspaceTab[] = ['entries','expenseReport','accounts','creditCards','cardInvoices','branches'];
