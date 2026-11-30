@@ -6120,3 +6120,123 @@ td b { font-weight:650; }
     padding:8px !important;
   }
 }
+
+
+/* Dashboard mobile — layout aprovado: indicadores em linha, ações 2x2 e cards compactos.
+   Escopo exclusivo do Edertec OS Pro em telas pequenas; desktop e EPARTS permanecem intactos. */
+@media screen and (max-width:760px) {
+  html body .company-app:not(.eparts-workspace) .company-dashboard-clean {
+    gap:14px !important;
+    padding:8px 0 20px !important;
+  }
+  html body .company-app:not(.eparts-workspace) .company-dashboard-clean-stats {
+    grid-template-columns:repeat(3,minmax(0,1fr)) !important;
+    gap:8px !important;
+  }
+  html body .company-app:not(.eparts-workspace) .company-dashboard-clean-stats article {
+    min-height:116px !important;
+    padding:12px 8px !important;
+    display:flex !important;
+    flex-direction:column !important;
+    align-items:flex-start !important;
+    justify-content:space-between !important;
+    gap:8px !important;
+    border-radius:16px !important;
+    background:linear-gradient(155deg,#171113 0%,#0b0b0d 78%) !important;
+    border-color:#4b292e !important;
+  }
+  html body .company-app:not(.eparts-workspace) .company-dashboard-clean-stats article>span {
+    width:38px !important;
+    height:38px !important;
+    flex:0 0 38px !important;
+    border-radius:11px !important;
+  }
+  html body .company-app:not(.eparts-workspace) .company-dashboard-clean-stats article>span svg {
+    width:22px !important;
+    height:22px !important;
+  }
+  html body .company-app:not(.eparts-workspace) .company-dashboard-clean-stats article>div {
+    gap:3px !important;
+  }
+  html body .company-app:not(.eparts-workspace) .company-dashboard-clean-stats b {
+    font-size:11px !important;
+    line-height:1.2 !important;
+    overflow-wrap:anywhere !important;
+  }
+  html body .company-app:not(.eparts-workspace) .company-dashboard-clean-stats strong {
+    font-size:25px !important;
+    line-height:1 !important;
+  }
+  html body .company-app:not(.eparts-workspace) .company-dashboard-clean-actions {
+    position:relative !important;
+    margin-top:2px !important;
+    padding:42px 12px 12px !important;
+    grid-template-columns:repeat(2,minmax(0,1fr)) !important;
+    gap:10px !important;
+    border:1px solid #403238 !important;
+    border-radius:18px !important;
+    background:linear-gradient(160deg,#121012,#09090b) !important;
+  }
+  html body .company-app:not(.eparts-workspace) .company-dashboard-clean-actions::before {
+    content:"Ações rápidas" !important;
+    position:absolute !important;
+    top:13px !important;
+    left:14px !important;
+    color:#f5f2f2 !important;
+    font-size:17px !important;
+    font-weight:750 !important;
+  }
+  html body .company-app:not(.eparts-workspace) .company-dashboard-clean-actions button {
+    min-width:0 !important;
+    min-height:88px !important;
+    padding:12px 7px !important;
+    gap:8px !important;
+    border:1px solid #8e202b !important;
+    border-radius:15px !important;
+    background:linear-gradient(145deg,#251114,#100d0f 78%) !important;
+  }
+  html body .company-app:not(.eparts-workspace) .company-dashboard-clean-actions button svg {
+    width:29px !important;
+    height:29px !important;
+  }
+  html body .company-app:not(.eparts-workspace) .company-dashboard-clean-actions button b {
+    font-size:13px !important;
+    line-height:1.2 !important;
+    text-align:center !important;
+  }
+  html body .company-app:not(.eparts-workspace) .company-dashboard-clean-lower {
+    gap:12px !important;
+  }
+  html body .company-app:not(.eparts-workspace) .company-dashboard-clean-lower>.company-panel,
+  html body .company-app:not(.eparts-workspace) .company-dashboard-clean-lower>.company-finance-dashboard {
+    padding:15px !important;
+    border-radius:16px !important;
+    background:linear-gradient(155deg,#151214,#0b0b0d 85%) !important;
+    border-color:#493338 !important;
+  }
+  html body .company-app:not(.eparts-workspace) .company-dashboard-clean .company-panel-head b {
+    font-size:16px !important;
+  }
+  html body .company-app:not(.eparts-workspace) .company-dashboard-clean .company-dashboard-order {
+    gap:9px !important;
+    padding:12px 0 !important;
+  }
+  html body .company-app:not(.eparts-workspace) .company-dashboard-clean .company-dashboard-order b {
+    font-size:13px !important;
+  }
+  html body .company-app:not(.eparts-workspace) .company-dashboard-clean .company-dashboard-order em {
+    font-size:10px !important;
+    white-space:nowrap !important;
+  }
+}
+@media screen and (max-width:360px) {
+  html body .company-app:not(.eparts-workspace) .company-dashboard-clean-stats {
+    gap:5px !important;
+  }
+  html body .company-app:not(.eparts-workspace) .company-dashboard-clean-stats article {
+    padding:9px 6px !important;
+  }
+  html body .company-app:not(.eparts-workspace) .company-dashboard-clean-stats b {
+    font-size:10px !important;
+  }
+}
