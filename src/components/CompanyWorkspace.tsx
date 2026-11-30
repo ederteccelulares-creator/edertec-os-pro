@@ -533,24 +533,25 @@ export default function CompanyWorkspace({company,role,email,onSignOut}:Props) {
         <p className="company-subscription-note">Ao contratar ou renovar, você será direcionado ao checkout seguro do Mercado Pago. O plano será atualizado após a confirmação do pagamento.</p>
       </section>}
 
-      {tab==='dashboard'&&(isFinance?<section className="company-dashboard"><p className="company-dashboard-subtitle">Área financeira da empresa</p><CompanyFinanceDashboardPanel companyId={company.id} branchId={branchId||null}/></section>:<section className="company-dashboard">
-        <p className="company-dashboard-subtitle">Visão geral da assistência técnica</p>
-        <div className="company-dashboard-quick">
-          <button onClick={()=>navigate('orders')}><span><Plus size={18}/></span><b>Nova ordem de serviço</b><small>Registrar atendimento</small></button>
-          {canManage&&<button onClick={()=>navigate('pos')}><span><ShoppingCart size={18}/></span><b>Abrir PDV</b><small>Registrar uma venda</small></button>}
-          {canManage&&<button onClick={()=>navigate('inventory')}><span><Package size={18}/></span><b>Estoque</b><small>Consultar produtos</small></button>}
-          {canManage&&<button onClick={()=>navigate('cash')}><span><Wallet size={18}/></span><b>Caixa</b><small>Abertura e fechamento</small></button>}
+      {tab==='dashboard'&&(isFinance?<section className="company-dashboard"><p className="company-dashboard-subtitle">Área financeira da empresa</p><CompanyFinanceDashboardPanel companyId={company.id} branchId={branchId||null}/></section>:<section className="company-dashboard company-dashboard-clean">
+        <p className="company-dashboard-subtitle">Visão geral da sua assistência técnica</p>
+        <div className="company-dashboard-clean-stats">
+          <article className="clean-stat-red"><span><ClipboardList/></span><div><b>OS em andamento</b><strong>{activeOrders.length}</strong></div></article>
+          <article className="clean-stat-green"><span><ShieldCheck/></span><div><b>OS concluídas</b><strong>{orders.filter(o=>o.status==='delivered').length}</strong></div></article>
+          <article className="clean-stat-blue"><span><ShoppingCart/></span><div><b>Clientes cadastrados</b><strong>{customers.length}</strong></div></article>
         </div>
-        <div className="company-dashboard-stats">
-          <article className="pink"><span><ClipboardList/></span><div><b>OS Ativas</b><strong>{activeOrders.length}</strong><small>ordens em andamento</small></div></article>
-          <article className="blue"><span><Users/></span><div><b>Clientes</b><strong>{customers.length}</strong><small>cadastrados</small></div></article>
-          <article className="green"><span><Package/></span><div><b>Aguardando aprovação</b><strong>{pendingOrders.length}</strong><small>aguardando retorno do cliente</small></div></article>
-          {canManage&&<article className="orange"><span><Wallet/></span><div><b>Valores em OS</b><strong>{money(orderRevenue)}</strong><small>valor total registrado</small></div></article>}
+        <div className="company-dashboard-clean-actions">
+          <button onClick={()=>{setEditingOrder(null);setShowOrder(true);navigate('orders')}}><Plus/><b>Nova OS</b></button>
+          {canManage&&<button onClick={()=>navigate('pos')}><ShoppingCart/><b>Nova venda</b></button>}
+          {canManage&&<button onClick={()=>navigate('inventory')}><Package/><b>Cadastrar produto</b></button>}
+          <button onClick={()=>{setShowCustomer(true);navigate('customers')}}><Users/><b>Cadastrar cliente</b></button>
         </div>
-        {canManage&&<CompanyFinanceDashboardPanel companyId={company.id} branchId={branchId}/>}
-        <section className="company-panel company-dashboard-recent"><div className="company-panel-head"><div><b>Últimas ordens de serviço</b><small>Acompanhe os atendimentos recentes</small></div><button className="company-text-link" onClick={()=>navigate('orders')}>Ver todas →</button></div>
-          {loading?<p className="company-empty">Carregando...</p>:orders.length===0?<p className="company-empty">Nenhuma OS registrada</p>:orders.slice(0,5).map(o=><div className="company-dashboard-order" key={o.id}><span>#{o.order_number}</span><div><b>{o.customers?.name||'Cliente não informado'}</b><small>{[o.device_brand,o.device_model].filter(Boolean).join(' ')}</small></div><em>{statusLabels[o.status]||o.status}</em></div>)}
-        </section>
+        <div className="company-dashboard-clean-lower">
+          <section className="company-panel company-dashboard-recent"><div className="company-panel-head"><div><b>Últimas ordens de serviço</b><small>Atendimentos recentes</small></div><button className="company-text-link" onClick={()=>navigate('orders')}>Ver todas →</button></div>
+            {loading?<p className="company-empty">Carregando...</p>:orders.length===0?<p className="company-empty">Nenhuma OS registrada</p>:orders.slice(0,4).map(o=><div className="company-dashboard-order" key={o.id}><span>#{o.order_number}</span><div><b>{o.customers?.name||'Cliente não informado'}</b><small>{[o.device_brand,o.device_model].filter(Boolean).join(' ')}</small></div><em>{statusLabels[o.status]||o.status}</em></div>)}
+          </section>
+          {canManage&&<CompanyFinanceDashboardPanel companyId={company.id} branchId={branchId} compact/>}
+        </div>
       </section>)}
       {tab==='branches'&&(isFinance||canManage)&&<section className="company-panel">
         <div className="company-panel-head"><div><b>Cadastro de filiais</b><small>Cadastre uma unidade para organizar as contas e os relatórios financeiros.</small></div><Building2 size={22}/></div>
