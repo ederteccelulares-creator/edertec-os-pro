@@ -49,6 +49,13 @@ export default function EpartsPublicCatalog(){
   return matchesSearch&&matchesCategory
  }),[products,search,category])
  useEffect(()=>{
+  const term=normalized(search)
+  if(!term){setCategory('Todas');return}
+  if(!products.length)return
+  const firstMatch=products.find(p=>normalized([p.name,p.description||'',p.sku||'',p.brand_name||''].join(' ')).includes(term))
+  if(firstMatch?.category_name)setCategory(firstMatch.category_name)
+ },[search,products])
+ useEffect(()=>{
   if(normalized(search).length<2||loading||visible.length===0)return
   const frame=window.requestAnimationFrame(()=>{
    document.getElementById('eparts-product-'+visible[0].product_id)?.scrollIntoView({behavior:'smooth',block:'center'})
