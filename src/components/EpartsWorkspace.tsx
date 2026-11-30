@@ -7,12 +7,12 @@ import EpartsRegistrations from './EpartsRegistrations'
 import EpartsCatalogAppearancePanel from './EpartsCatalogAppearancePanel'
 
 type Props = { companyId:string; companyName:string; email:string; role:string; onSignOut:()=>void }
-type Tab = 'dashboard'|'products'|'brands'|'suppliers'|'customers'|'categories'|'sales'|'payouts'|'pos'|'appearance'
+type Tab = 'dashboard'|'products'|'brands'|'suppliers'|'customers'|'categories'|'sales'|'catalogOrders'|'payouts'|'pos'|'appearance'
 const money=(n:number)=>Number(n||0).toLocaleString('pt-BR',{style:'currency',currency:'BRL'})
 
 export default function EpartsWorkspace({companyId,companyName,email,role,onSignOut}:Props) {
   const [tab,setTab]=useState<Tab>(() => {
-    const validTabs:Tab[]=['dashboard','products','brands','suppliers','customers','categories','sales','payouts','pos','appearance']
+    const validTabs:Tab[]=['dashboard','products','brands','suppliers','customers','categories','sales','catalogOrders','payouts','pos','appearance']
     try {
       const saved=window.localStorage.getItem('eparts-active-tab:'+companyId)
       return saved && validTabs.includes(saved as Tab) ? saved as Tab : 'dashboard'
@@ -65,7 +65,7 @@ export default function EpartsWorkspace({companyId,companyName,email,role,onSign
     setMenuOpen(false)
   },[tab])
   const nav=(value:Tab)=>{setMenuOpen(false);setQuickCreate(null);setTab(value)}
-  const title=menuOpen?'Menu':tab==='dashboard'?'Visão geral':tab==='products'?'Produtos e estoque':tab==='brands'?'Marcas':tab==='suppliers'?'Fornecedores':tab==='customers'?'Clientes':tab==='categories'?'Categorias':tab==='sales'?'Vendas e pedidos':tab==='pos'?'Ponto de venda':tab==='appearance'?'Personalizar catálogo':'Comissões e repasses'
+  const title=menuOpen?'Menu':tab==='dashboard'?'Visão geral':tab==='products'?'Produtos e estoque':tab==='brands'?'Marcas':tab==='suppliers'?'Fornecedores':tab==='customers'?'Clientes':tab==='categories'?'Categorias':tab==='sales'?'Vendas e pedidos':tab==='catalogOrders'?'Pedidos do catálogo':tab==='pos'?'Ponto de venda':tab==='appearance'?'Personalizar catálogo':'Comissões e repasses'
   const navItems=[
     {section:'INÍCIO',items:[{id:'dashboard' as Tab,label:'Visão geral',icon:LayoutDashboard}]},
     {section:'VENDAS',items:[{id:'pos' as Tab,label:'PDV · Ponto de venda',icon:ShoppingCart},{id:'sales' as Tab,label:'Vendas e pedidos',icon:BarChart3}]},
@@ -73,7 +73,7 @@ export default function EpartsWorkspace({companyId,companyName,email,role,onSign
     {section:'RELACIONAMENTO',items:[{id:'customers' as Tab,label:'Clientes',icon:Users},{id:'suppliers' as Tab,label:'Fornecedores',icon:Truck}]},
     {section:'FINANCEIRO',items:[{id:'payouts' as Tab,label:'Comissões e repasses',icon:Wallet}]},
     {section:'CADASTRO RÁPIDO',items:[]},
-    {section:'CATÁLOGO ONLINE',items:[{id:'appearance' as Tab,label:'Personalizar catálogo',icon:ImagePlus}]},
+    {section:'CATÁLOGO ONLINE',items:[{id:'catalogOrders' as Tab,label:'Pedidos do catálogo',icon:ShoppingCart},{id:'appearance' as Tab,label:'Personalizar catálogo',icon:ImagePlus}]},
     {section:'PORTAL DO FORNECEDOR',items:[]}
   ]
   return <div className="company-app eparts-workspace">
@@ -844,7 +844,7 @@ export default function EpartsWorkspace({companyId,companyName,email,role,onSign
             {group.section==='PORTAL DO FORNECEDOR'&&<a href={`${import.meta.env.BASE_URL}fornecedor`} target="_blank" rel="noreferrer"><Users size={20}/><span>Acesso do fornecedor</span><ExternalLink size={17}/></a>}
           </div>
         </div>)}
-      </section>:['customers','suppliers','brands','categories'].includes(tab)?<EpartsRegistrations key={tab+'-'+createVersion} companyId={companyId} initialTab={tab as 'customers'|'suppliers'|'brands'|'categories'} initialCreate={quickCreate===tab}/>:tab==='pos'?<EpartsPOS companyId={companyId}/>:tab==='appearance'?<EpartsCatalogAppearancePanel companyId={companyId}/>:tab==='dashboard'?<div className="eparts-dashboard">
+      </section>:['customers','suppliers','brands','categories'].includes(tab)?<EpartsRegistrations key={tab+'-'+createVersion} companyId={companyId} initialTab={tab as 'customers'|'suppliers'|'brands'|'categories'} initialCreate={quickCreate===tab}/>:tab==='catalogOrders'?<EpartsCatalogAdminPanel key={tab} companyId={companyId} initialTab="sales" salesSource="catalog"/>:tab==='pos'?<EpartsPOS companyId={companyId}/>:tab==='appearance'?<EpartsCatalogAppearancePanel companyId={companyId}/>:tab==='dashboard'?<div className="eparts-dashboard">
         <section className="company-panel eparts-overview-panel">
           <div className="company-panel-head"><div style={{display:"flex",alignItems:"center",gap:13}}><BarChart3 size={35} color="#ed142c"/><div><b>Resumo da operação</b><small>Indicadores comerciais e de estoque da Eparts</small></div></div><button className="company-secondary" onClick={()=>void load()} disabled={loading}><RefreshCw size={15}/> Atualizar dados</button></div>
           {loading?<p className="company-empty">Carregando indicadores...</p>:<div className="company-stats-grid">
