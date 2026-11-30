@@ -272,3 +272,37 @@
     margin-top: 10px !important;
   }
 }
+
+
+/* Drawer compacto, ancorado à esquerda e sem ocupar a tela inteira. */
+@media (max-width: 760px) {
+  .company-sidebar {
+    position: fixed !important;
+    top: 7dvh !important;
+    bottom: auto !important;
+    left: 0 !important;
+    width: min(80vw, 390px) !important;
+    max-width: 390px !important;
+    height: 86dvh !important;
+    max-height: 86dvh !important;
+    padding: 14px 14px max(14px, env(safe-area-inset-bottom)) !important;
+    border: 1px solid rgba(255, 48, 68, .42) !important;
+    border-left: 0 !important;
+    border-radius: 0 18px 18px 0 !important;
+    overflow-x: hidden !important;
+    overflow-y: auto !important;
+    -webkit-overflow-scrolling: touch !important;
+    overscroll-behavior-y: contain !important;
+    touch-action: pan-y !important;
+    box-shadow: 16px 12px 48px rgba(0,0,0,.68) !important;
+  }
+  .company-sidebar .company-mobile-organized-nav {
+    flex: 0 0 auto !important;
+    min-height: max-content !important;
+    overflow: visible !important;
+  }
+  .company-sidebar .company-user {
+    flex: 0 0 auto !important;
+    margin-top: 8px !important;
+  }
+}
