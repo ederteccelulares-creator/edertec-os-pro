@@ -402,7 +402,7 @@ export default function EpartsCatalogAdminPanel({companyId,initialTab='products'
     }catch(e){setError(e instanceof Error?e.message:'Não foi possível atualizar o pedido.')}
     finally{setUpdatingSale(null)}
   }
-  const startNew=()=>{if(tab==='products'){setEditingProductId(null);setProductForm({name:'',sku:'',barcode:'',description:'',imageUrl:'',brandId:'',supplierId:'',costPrice:'0',salePrice:'0',stock:'0',showInCatalog:true})}if(tab==='brands'){setEditingBrandId(null);setBrandName('');setBrandSupplierIds([])}setShowForm(true);setError('');setNotice('')}
+  const startNew=()=>{if(tab==='products'){setEditingProductId(null);setProductForm({name:'',sku:'',barcode:'',description:'',imageUrl:'',categoryId:'',brandId:'',supplierId:'',costPrice:'0',salePrice:'0',stock:'0',showInCatalog:true})}if(tab==='brands'){setEditingBrandId(null);setBrandName('');setBrandSupplierIds([])}setShowForm(true);setError('');setNotice('')}
   const editProduct=(product:Product)=>{
     setProductForm({name:product.name,sku:product.sku||'',categoryId:product.category_id||'',barcode:product.barcode||'',description:product.description||'',imageUrl:product.image_url||'',brandId:product.brand_id||'',supplierId:product.supplier_id||'',costPrice:String(product.cost_price??0),salePrice:String(product.sale_price??0),stock:String(product.stock_quantity??0),showInCatalog:product.show_in_catalog})
     setEditingProductId(product.id);setShowForm(true);setError('');setNotice('')
