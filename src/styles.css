@@ -6881,3 +6881,59 @@ td b { font-weight:650; }
   html body .company-app:not(.eparts-workspace) .company-dashboard-clean-stats b {font-size:8px !important}
   html body .company-app:not(.eparts-workspace) .company-dashboard-clean-stats strong {font-size:21px !important}
 }
+
+
+/* Dashboard alinhado ao centro e aproveitando a largura útil disponível.
+   Não altera os demais módulos nem o workspace EPARTS. */
+html body .company-app:not(.eparts-workspace) .company-main > .company-dashboard,
+html body .company-app:not(.eparts-workspace) .company-main > section.company-dashboard {
+  box-sizing: border-box !important;
+  width: 100% !important;
+  max-width: 1540px !important;
+  margin-left: auto !important;
+  margin-right: auto !important;
+}
+html body .company-app:not(.eparts-workspace) .company-dashboard-clean {
+  box-sizing: border-box !important;
+  width: 100% !important;
+  max-width: 1540px !important;
+  margin-inline: auto !important;
+  align-self: stretch !important;
+}
+html body .company-app:not(.eparts-workspace) .company-dashboard-clean-stats,
+html body .company-app:not(.eparts-workspace) .company-dashboard-clean-actions,
+html body .company-app:not(.eparts-workspace) .company-dashboard-clean-lower {
+  width: 100% !important;
+  min-width: 0 !important;
+  box-sizing: border-box !important;
+}
+html body .company-app:not(.eparts-workspace) .company-dashboard-clean-lower > * {
+  min-width: 0 !important;
+}
+@media (min-width: 761px) {
+  html body .company-app:not(.eparts-workspace) .company-dashboard-clean {
+    padding: 18px clamp(20px, 2.4vw, 38px) 32px !important;
+    gap: 20px !important;
+  }
+  html body .company-app:not(.eparts-workspace) .company-dashboard-clean-stats {
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+    gap: 18px !important;
+  }
+  html body .company-app:not(.eparts-workspace) .company-dashboard-clean-actions {
+    grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+    gap: 16px !important;
+  }
+  html body .company-app:not(.eparts-workspace) .company-dashboard-clean-lower {
+    grid-template-columns: minmax(0, 1.7fr) minmax(300px, .9fr) !important;
+    gap: 18px !important;
+  }
+}
+@media (max-width: 760px) {
+  html body .company-app:not(.eparts-workspace) .company-dashboard-clean {
+    width: 100% !important;
+    max-width: none !important;
+    padding-left: 13px !important;
+    padding-right: 13px !important;
+    margin-inline: auto !important;
+  }
+}
