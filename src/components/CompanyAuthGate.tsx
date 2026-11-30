@@ -311,7 +311,7 @@ export default function CompanyAuthGate() {
   if (selected) {
     const selectedMembership = memberships.find(m=>m.company_id===selected.id)
     const selectedCompanyRecord = selectedMembership ? (Array.isArray(selectedMembership.companies)?selectedMembership.companies[0]:selectedMembership.companies) : null
-    const isPrimaryEmail = primaryEmailCompanyIds.includes(selected.id) || (!!session.user.email && !!selectedCompanyRecord?.email && selectedCompanyRecord.email.trim().toLowerCase()===session.user.email.trim().toLowerCase())
+    const isPrimaryEmail = selectedCompanyRecord?.primary_user_id === session.user.id || primaryEmailCompanyIds.includes(selected.id) || (!!session.user.email && !!selectedCompanyRecord?.email && selectedCompanyRecord.email.trim().toLowerCase()===session.user.email.trim().toLowerCase())
     if (checkingAccess || !accessStatus) return <main className="company-auth"><section className="company-auth-card"><LoaderCircle className="spin"/> Verificando período de teste e assinatura...</section></main>
     if (!accessStatus.is_allowed) return <main className="company-auth"><section className="company-auth-card">
       <div className="company-auth-brand"><ShieldCheck size={25}/><div><b>EDERTEC <i>OS PRO</i></b><small>ASSINATURA DA EMPRESA</small></div></div>
