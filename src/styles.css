@@ -6240,3 +6240,54 @@ td b { font-weight:650; }
     font-size:10px !important;
   }
 }
+
+
+/* Mobile navigation drawer: use the full viewport width and stretch every menu row.
+   Scoped to Edertec OS Pro; EPARTS and desktop remain unchanged. */
+@media screen and (max-width:760px) {
+  html body .company-app:not(.eparts-workspace) > .company-sidebar {
+    left:0 !important;
+    right:0 !important;
+    width:100vw !important;
+    max-width:100vw !important;
+    min-width:0 !important;
+    align-items:stretch !important;
+    padding-left:16px !important;
+    padding-right:16px !important;
+    box-sizing:border-box !important;
+  }
+  html body .company-app:not(.eparts-workspace) > .company-sidebar > nav {
+    display:flex !important;
+    flex:1 1 auto !important;
+    flex-direction:column !important;
+    align-items:stretch !important;
+    justify-content:flex-start !important;
+    width:100% !important;
+    max-width:none !important;
+    min-width:0 !important;
+    gap:8px !important;
+  }
+  html body .company-app:not(.eparts-workspace) > .company-sidebar > nav > button {
+    display:flex !important;
+    align-self:stretch !important;
+    width:100% !important;
+    max-width:none !important;
+    min-width:0 !important;
+    min-height:58px !important;
+    flex:0 0 auto !important;
+    justify-content:flex-start !important;
+    padding:0 16px !important;
+    box-sizing:border-box !important;
+    text-align:left !important;
+  }
+  html body .company-app:not(.eparts-workspace) > .company-sidebar .company-branch-switch {
+    width:100% !important;
+    max-width:none !important;
+    box-sizing:border-box !important;
+  }
+  html body .company-app:not(.eparts-workspace) > .company-sidebar .company-user {
+    width:100% !important;
+    align-self:stretch !important;
+    box-sizing:border-box !important;
+  }
+}
