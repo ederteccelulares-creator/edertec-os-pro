@@ -8,6 +8,8 @@ export default function PWAInstallPrompt() {
   const [visible, setVisible] = useState(false);
   const [ios, setIos] = useState(false);
   const [helpOpen, setHelpOpen] = useState(false);
+  const isEparts = window.location.pathname.replace(/\\/+$/, '') === '/eparts' || window.location.pathname.startsWith('/eparts/');
+  const appName = isEparts ? 'EPARTS' : 'Edertec OS Pro';
 
   useEffect(() => {
     const standalone = window.matchMedia('(display-mode: standalone)').matches || (navigator as Navigator & { standalone?: boolean }).standalone === true;
@@ -39,9 +41,9 @@ export default function PWAInstallPrompt() {
     setInstallEvent(null);
   };
 
-  return <aside className="pwa-install-card" role="dialog" aria-label="Instalar Edertec OS Pro">
+  return <aside className="pwa-install-card" role="dialog" aria-label={`Instalar ${appName}`}>
     <div className="pwa-install-icon"><Download size={21}/></div>
-    <div className="pwa-install-copy"><b>Instale o Edertec OS Pro</b><span>Adicione à tela inicial ou à área de trabalho para acessar como aplicativo.</span>
+    <div className="pwa-install-copy"><b>Instale o {appName}</b><span>Adicione à tela inicial ou à área de trabalho para acessar como aplicativo.</span>
       {helpOpen && <small>{ios ? 'No Safari, toque em Compartilhar e depois em “Adicionar à Tela de Início”.' : 'No navegador, abra o menu ⋮ e escolha “Instalar aplicativo” ou “Adicionar à tela inicial”.'}</small>}
     </div>
     <button className="pwa-install-action" onClick={() => void install()}>{ios ? <Share size={17}/> : <Download size={17}/>}<span>{ios ? 'Como instalar' : 'Instalar'}</span></button>
