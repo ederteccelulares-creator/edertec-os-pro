@@ -7579,3 +7579,14 @@ html body .platform-page .platform-tabs {
   .company-nav-section-label { padding-top:10px; }
   .sf-account-grid,.sf-card-grid { grid-template-columns:minmax(0,1fr); }
 }
+
+
+/* Resumo consolidado de saldos bancários — Matriz + Filiais */
+.company-account-totals{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:16px 0 20px}
+.company-account-totals article{min-width:0;padding:16px 18px;border:1px solid var(--company-border,#34313b);border-radius:14px;background:linear-gradient(145deg,#211e27,#17151b);display:flex;flex-direction:column;gap:8px}
+.company-account-totals article small{font-size:11px;font-weight:800;letter-spacing:.08em;color:#aaa3b3}
+.company-account-totals article strong{font-size:clamp(18px,2.2vw,25px);line-height:1.2;color:#f7f5fa;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.company-account-totals .company-account-grand-total{border-color:#8b2738;background:linear-gradient(145deg,#351820,#1b151b)}
+.company-account-totals .company-account-grand-total small{color:#f0a5b2}
+.company-account-totals .company-account-grand-total strong{color:#fff}
+@media(max-width:640px){.company-account-totals{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:12px 0 16px}.company-account-totals article{padding:12px 10px;border-radius:11px}.company-account-totals article:last-child{grid-column:1/-1}.company-account-totals article small{font-size:9px}.company-account-totals article strong{font-size:20px}}
