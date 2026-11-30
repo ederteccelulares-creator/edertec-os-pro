@@ -404,11 +404,7 @@ export default function EpartsPublicCatalog(){
   </div>
   {mobileMenu&&<div className="ep-store-mobile-menu"><button onClick={()=>{setCategory('Todas');setMobileMenu(false);window.scrollTo({top:0,behavior:'smooth'})}}>Início</button><button onClick={()=>{document.getElementById('eparts-products')?.scrollIntoView({behavior:'smooth'});setMobileMenu(false)}}>Categorias e produtos</button><button onClick={()=>{setCheckout(true);setMobileMenu(false)}}>Meu carrinho ({quantity})</button></div>}
   {mobileSearch&&<div className="ep-store-mobile-search-overlay"><div className="ep-store-searchbar"><Search size={18}/><input autoFocus value={search} onChange={e=>setSearch(e.target.value)} placeholder="Buscar produtos, marcas ou modelos..."/><button onClick={()=>setSearch('')}>Limpar</button><button onClick={()=>setMobileSearch(false)} aria-label="Fechar busca"><X size={18}/></button></div></div>}
-  <nav className="ep-store-nav" aria-label="Categorias rápidas">
-   <button className={`ep-store-nav-all ${category==='Todas'?'active':''}`} onClick={()=>setCategory('Todas')}><Package size={17}/> Todas as categorias</button>
-   <div className="ep-store-nav-links">{categories.filter(item=>item.name!=='Todas'&&item.name!=='Outros').map(item=><button key={item.name} className={category===item.name?'active':''} onClick={()=>setCategory(item.name)}>{item.name}</button>)}</div>
-   <button className="ep-store-nav-refresh" onClick={()=>void load()}><RefreshCw size={16}/> Atualizar</button>
-  </nav></header>
+</header>
   <section className="ep-store-hero"><div className="ep-store-hero-box">
    <div className="ep-store-hero-copy">
     <div className="ep-store-kicker">ESTILO • PROTEÇÃO • TECNOLOGIA</div>
