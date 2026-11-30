@@ -978,8 +978,6 @@ export default function EpartsWorkspace({companyId,companyName,email,role,onSign
       }
       
 
-      `}
-
       /* Approved EPARTS reference layout — desktop only */
       @media(min-width:761px){
         .eparts-workspace{background:#050505!important;color:#fff!important}
@@ -1025,6 +1023,7 @@ export default function EpartsWorkspace({companyId,companyName,email,role,onSign
         .eparts-workspace.eparts-dashboard-view .eparts-financial-split,.eparts-workspace.eparts-dashboard-view .eparts-quick-panel{display:none!important}
         .eparts-workspace .company-footer{display:none!important}
       }
+      `}
       </style>
     <aside className={menuOpen?"company-sidebar drawer-open":"company-sidebar"}>
       <div className="eparts-brand-row">
