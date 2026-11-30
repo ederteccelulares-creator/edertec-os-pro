@@ -298,6 +298,9 @@ export default function CompanyAuthGate() {
 
 
   if (selected) {
+    const selectedMembership = memberships.find(m=>m.company_id===selected.id)
+    const selectedCompanyRecord = selectedMembership ? (Array.isArray(selectedMembership.companies)?selectedMembership.companies[0]:selectedMembership.companies) : null
+    const isPrimaryEmail = !!session.user.email && (selectedMembership?.role==='owner' || (!!selectedCompanyRecord?.email && selectedCompanyRecord.email.trim().toLowerCase()===session.user.email.trim().toLowerCase()))
     if (checkingAccess || !accessStatus) return <main className="company-auth"><section className="company-auth-card"><LoaderCircle className="spin"/> Verificando período de teste e assinatura...</section></main>
     if (!accessStatus.is_allowed) return <main className="company-auth"><section className="company-auth-card">
       <div className="company-auth-brand"><ShieldCheck size={25}/><div><b>EDERTEC <i>OS PRO</i></b><small>ASSINATURA DA EMPRESA</small></div></div>
@@ -325,7 +328,7 @@ export default function CompanyAuthGate() {
       <p><b>E-mail:</b> {registrationInfo.email}</p>
       <p>Entre com seu e-mail e senha. Para funcionários, use o código da empresa, usuário e PIN.</p>
       <button className="company-link" onClick={()=>setRegistrationInfo(null)}>Continuar</button>
-    </section>}</><CompanyWorkspace company={selected} role={memberships.find(m=>m.company_id===selected.id)?.role||'technician'} email={session.user.email||''} onSignOut={signOut}/></>
+    </section>}</><CompanyWorkspace company={selected} role={selectedMembership?.role||'technician'} email={session.user.email||''} isPrimaryEmail={isPrimaryEmail} onSignOut={signOut}/></>
   }
 
   if (memberships.length>1) return <main className="company-auth"><section className="company-auth-card"><h1>Selecione sua assistência</h1><div className="company-select-list">{memberships.map(m=>{const c=Array.isArray(m.companies)?m.companies[0]:m.companies;return c?<button key={m.company_id} onClick={()=>setSelected(c)}><Building2/><span><b>{c.name}</b><small>{m.role}</small></span></button>:null})}</div><button className="company-link" onClick={signOut}><LogOut size={15}/> Sair</button></section></main>
