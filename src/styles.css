@@ -5856,3 +5856,64 @@ td b { font-weight:650; }
     max-height:calc(100dvh - 28px) !important;
   }
 }
+
+
+/* Dashboard simplificado aprovado: foco nas ações e nos dados essenciais */
+@media (min-width:761px) {
+  .company-main > .company-dashboard-clean { display:flex !important; flex-direction:column !important; gap:16px !important; padding:8px 24px 28px !important; }
+  .company-dashboard-clean .company-dashboard-subtitle { margin:0 !important; color:#c5c5c9 !important; font-size:15px !important; }
+  .company-dashboard-clean-stats { display:grid !important; grid-template-columns:repeat(3,minmax(0,1fr)) !important; gap:12px !important; }
+  .company-dashboard-clean-stats article { min-width:0 !important; min-height:112px !important; display:flex !important; align-items:center !important; gap:16px !important; padding:18px !important; border:1px solid #493638 !important; border-radius:16px !important; background:linear-gradient(145deg,#171719,#09090b 82%) !important; box-shadow:0 8px 22px #0006 !important; }
+  .company-dashboard-clean-stats article>span { width:52px !important; height:52px !important; flex:0 0 52px !important; display:grid !important; place-items:center !important; border-radius:13px !important; color:#ff454d !important; background:#2a1115 !important; }
+  .company-dashboard-clean-stats article>span svg { width:27px !important; height:27px !important; }
+  .company-dashboard-clean-stats article>div { display:grid !important; gap:5px !important; min-width:0 !important; }
+  .company-dashboard-clean-stats b { color:#eee !important; font-size:15px !important; }
+  .company-dashboard-clean-stats strong { color:#fff !important; font-size:30px !important; line-height:1.1 !important; }
+  .company-dashboard-clean-stats .clean-stat-green>span { color:#31d58b !important; background:#0d261b !important; }
+  .company-dashboard-clean-stats .clean-stat-blue>span { color:#53baff !important; background:#102233 !important; }
+  .company-dashboard-clean-actions { display:grid !important; grid-template-columns:repeat(4,minmax(0,1fr)) !important; gap:12px !important; }
+  .company-dashboard-clean-actions button { min-width:0 !important; min-height:118px !important; display:flex !important; flex-direction:column !important; align-items:center !important; justify-content:center !important; gap:10px !important; padding:16px 10px !important; border:1px solid #6b252a !important; border-radius:16px !important; background:linear-gradient(145deg,#211416,#0b0b0d 78%) !important; color:#f4f4f4 !important; box-shadow:0 8px 20px #0006 !important; }
+  .company-dashboard-clean-actions button:hover { border-color:#ff303b !important; background:linear-gradient(145deg,#351316,#111) !important; }
+  .company-dashboard-clean-actions button svg { width:31px !important; height:31px !important; color:#ff303b !important; }
+  .company-dashboard-clean-actions button b { font-size:15px !important; text-align:center !important; }
+  .company-dashboard-clean-lower { display:grid !important; grid-template-columns:minmax(0,1.55fr) minmax(280px,1fr) !important; gap:14px !important; align-items:stretch !important; }
+  .company-dashboard-clean-lower>.company-panel,
+  .company-dashboard-clean-lower>.company-finance-dashboard { min-width:0 !important; margin:0 !important; padding:18px !important; border:1px solid #44383a !important; border-radius:16px !important; background:linear-gradient(145deg,#151517,#09090b 85%) !important; }
+  .company-dashboard-clean .company-panel-head b { color:#f5f5f5 !important; font-size:18px !important; }
+  .company-dashboard-clean .company-panel-head small { color:#aaa !important; }
+  .company-dashboard-clean .company-dashboard-order { padding:12px 0 !important; border-bottom:1px solid #292326 !important; }
+  .company-dashboard-clean .company-dashboard-order>span { color:#ff555d !important; font-size:14px !important; }
+  .company-dashboard-clean .company-dashboard-order b { color:#f5f5f5 !important; font-size:14px !important; }
+  .company-dashboard-clean .company-dashboard-order small { color:#aaa !important; font-size:12px !important; }
+  .company-dashboard-clean .company-dashboard-order em { color:#ffd27b !important; background:#382812 !important; font-size:11px !important; }
+  .company-finance-dashboard-compact { display:flex !important; flex-direction:column !important; gap:14px !important; }
+  .company-finance-dashboard-compact .company-panel-head { margin:0 !important; }
+  .company-finance-compact-rows { display:grid !important; gap:10px !important; }
+  .company-finance-compact-rows>div { min-width:0 !important; display:flex !important; align-items:center !important; justify-content:space-between !important; gap:12px !important; padding:14px 12px !important; border:1px solid #333 !important; border-radius:11px !important; background:#111113 !important; }
+  .company-finance-compact-rows span { display:flex !important; align-items:center !important; gap:9px !important; color:#ddd !important; font-size:14px !important; }
+  .company-finance-compact-rows span svg { color:#ff454d !important; }
+  .company-finance-compact-rows b { color:#f5f5f5 !important; font-size:16px !important; white-space:nowrap !important; }
+  .company-finance-compact-rows .result b { color:#37d98c !important; }
+}
+@media (max-width:760px) {
+  .company-dashboard-clean { display:flex !important; flex-direction:column !important; gap:12px !important; }
+  .company-dashboard-clean-stats { display:grid !important; grid-template-columns:repeat(2,minmax(0,1fr)) !important; gap:9px !important; }
+  .company-dashboard-clean-stats article { min-width:0 !important; min-height:92px !important; display:flex !important; align-items:center !important; gap:9px !important; padding:10px !important; border:1px solid #493638 !important; border-radius:13px !important; background:#101012 !important; }
+  .company-dashboard-clean-stats article>span { width:36px !important; height:36px !important; flex:0 0 36px !important; display:grid !important; place-items:center !important; border-radius:9px !important; color:#ff454d !important; background:#2a1115 !important; }
+  .company-dashboard-clean-stats article>span svg { width:20px !important; height:20px !important; }
+  .company-dashboard-clean-stats article>div { min-width:0 !important; display:grid !important; gap:4px !important; }
+  .company-dashboard-clean-stats b { font-size:11px !important; color:#eee !important; }
+  .company-dashboard-clean-stats strong { font-size:23px !important; color:#fff !important; }
+  .company-dashboard-clean-actions { display:grid !important; grid-template-columns:repeat(2,minmax(0,1fr)) !important; gap:9px !important; }
+  .company-dashboard-clean-actions button { min-height:82px !important; display:flex !important; flex-direction:column !important; align-items:center !important; justify-content:center !important; gap:7px !important; border:1px solid #6b252a !important; border-radius:13px !important; background:#111 !important; color:#fff !important; }
+  .company-dashboard-clean-actions button svg { color:#ff454d !important; width:24px !important; height:24px !important; }
+  .company-dashboard-clean-actions button b { font-size:12px !important; }
+  .company-dashboard-clean-lower { display:grid !important; grid-template-columns:minmax(0,1fr) !important; gap:10px !important; }
+  .company-dashboard-clean-lower>.company-panel,.company-dashboard-clean-lower>.company-finance-dashboard { min-width:0 !important; margin:0 !important; padding:13px !important; background:#101012 !important; border:1px solid #493638 !important; border-radius:13px !important; }
+  .company-finance-compact-rows { display:grid !important; gap:8px !important; }
+  .company-finance-compact-rows>div { display:flex !important; justify-content:space-between !important; gap:8px !important; padding:11px !important; border:1px solid #333 !important; border-radius:9px !important; background:#111 !important; }
+  .company-finance-compact-rows span { display:flex !important; align-items:center !important; gap:7px !important; color:#ddd !important; font-size:12px !important; }
+  .company-finance-compact-rows span svg { color:#ff454d !important; }
+  .company-finance-compact-rows b { color:#fff !important; font-size:13px !important; white-space:nowrap !important; }
+  .company-finance-compact-rows .result b { color:#37d98c !important; }
+}
