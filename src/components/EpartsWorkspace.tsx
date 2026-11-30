@@ -1373,6 +1373,38 @@ export default function EpartsWorkspace({companyId,companyName,email,role,onSign
       .eparts-workspace .eparts-financial-grid>div{
         background:linear-gradient(145deg,#111216 0%,#07080a 100%)!important;
       }
+
+      /* EPARTS desktop: darker card interiors, keeping outlines and indicator colors */
+      @media(min-width:761px){
+        .eparts-workspace .eparts-overview-panel.company-panel,
+        .eparts-workspace .eparts-quick-panel.company-panel{
+          background:linear-gradient(145deg,#090909 0%,#030303 100%)!important;
+        }
+        .eparts-workspace .eparts-overview-panel .company-stat-card{
+          background:linear-gradient(145deg,#10090a 0%,#050505 100%)!important;
+          box-shadow:inset 0 1px rgba(255,255,255,.025),0 8px 22px rgba(0,0,0,.28)!important;
+        }
+        .eparts-workspace .eparts-overview-panel .company-stat-card:nth-child(2){
+          background:linear-gradient(145deg,#061609 0%,#030604 100%)!important;
+        }
+        .eparts-workspace .eparts-overview-panel .company-stat-card:nth-child(3){
+          background:linear-gradient(145deg,#06111c 0%,#030509 100%)!important;
+        }
+        .eparts-workspace .eparts-overview-panel .company-stat-card:nth-child(4){
+          background:linear-gradient(145deg,#15071c 0%,#050307 100%)!important;
+        }
+        .eparts-workspace .eparts-quick-grid button{
+          background:linear-gradient(145deg,#100809 0%,#040404 100%)!important;
+          box-shadow:inset 0 1px rgba(255,255,255,.025),0 8px 20px rgba(0,0,0,.25)!important;
+        }
+        .eparts-workspace .eparts-quick-grid button:hover{
+          background:linear-gradient(145deg,#19090d 0%,#070506 100%)!important;
+        }
+        .eparts-workspace .eparts-overview-panel .company-stat-card span,
+        .eparts-workspace .eparts-quick-grid button b{
+          color:#f1eeee!important;
+        }
+      }
       `}
       </style>
     <aside className={menuOpen?"company-sidebar drawer-open":"company-sidebar"}>
