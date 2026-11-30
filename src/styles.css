@@ -6518,3 +6518,366 @@ td b { font-weight:650; }
     font-size:9px !important;
   }
 }
+
+
+/* Dashboard premium mobile — inspirado no layout desktop aprovado.
+   Escopo exclusivo do Edertec OS Pro; EPARTS e desktop ficam intactos. */
+@media screen and (max-width:760px) {
+  html body .company-app:not(.eparts-workspace) {
+    background:#070709 !important;
+    color:#f7f7f7 !important;
+  }
+  html body .company-app:not(.eparts-workspace) > .company-main {
+    padding:0 0 calc(108px + env(safe-area-inset-bottom)) !important;
+    background:#070709 !important;
+  }
+  html body .company-app:not(.eparts-workspace) .company-mobilebar {
+    min-height:66px !important;
+    padding:8px 13px !important;
+    display:flex !important;
+    align-items:center !important;
+    gap:11px !important;
+    background:linear-gradient(180deg,#141012,#09090b) !important;
+    border-bottom:1px solid #572027 !important;
+    box-shadow:0 5px 20px #0008 !important;
+  }
+  html body .company-app:not(.eparts-workspace) .company-mobilebar>button {
+    display:grid !important;
+    place-items:center !important;
+    width:38px !important;
+    height:38px !important;
+    flex:0 0 38px !important;
+    border:1px solid #70232c !important;
+    border-radius:10px !important;
+    background:#170e11 !important;
+    color:#ff424d !important;
+  }
+  html body .company-app:not(.eparts-workspace) .company-mobilebar>div {
+    min-width:0 !important;
+    flex:1 1 auto !important;
+  }
+  html body .company-app:not(.eparts-workspace) .company-mobilebar>div>b {
+    display:block !important;
+    color:#fff !important;
+    font-size:15px !important;
+    line-height:1.1 !important;
+    letter-spacing:.25px !important;
+  }
+  html body .company-app:not(.eparts-workspace) .company-mobilebar>div>small {
+    display:block !important;
+    margin-top:4px !important;
+    color:#b9aeb0 !important;
+    font-size:9px !important;
+    line-height:1.25 !important;
+    overflow:hidden !important;
+    text-overflow:ellipsis !important;
+    white-space:nowrap !important;
+  }
+  html body .company-app:not(.eparts-workspace) .company-mobile-avatar {
+    width:34px !important;
+    height:34px !important;
+    flex:0 0 34px !important;
+    display:grid !important;
+    place-items:center !important;
+    border:1px solid #a32a35 !important;
+    border-radius:50% !important;
+    background:#241014 !important;
+    color:#ff626b !important;
+  }
+  html body .company-app:not(.eparts-workspace) .company-top {
+    display:flex !important;
+    flex-direction:column !important;
+    align-items:stretch !important;
+    gap:10px !important;
+    margin:0 !important;
+    padding:17px 14px 13px !important;
+    border:0 !important;
+  }
+  html body .company-app:not(.eparts-workspace) .company-top>div:first-child {
+    min-width:0 !important;
+  }
+  html body .company-app:not(.eparts-workspace) .company-top>div:first-child>small {
+    color:#f04a54 !important;
+    font-size:9px !important;
+    letter-spacing:1.25px !important;
+    line-height:1.4 !important;
+  }
+  html body .company-app:not(.eparts-workspace) .company-top h1 {
+    margin:3px 0 2px !important;
+    color:#fff !important;
+    font-size:29px !important;
+    line-height:1.08 !important;
+    letter-spacing:-.8px !important;
+  }
+  html body .company-app:not(.eparts-workspace) .company-top-actions {
+    display:flex !important;
+    flex-wrap:wrap !important;
+    align-items:stretch !important;
+    gap:8px !important;
+    width:100% !important;
+  }
+  html body .company-app:not(.eparts-workspace) .company-brasilia-clock {
+    display:flex !important;
+    flex:1 1 100% !important;
+    flex-wrap:wrap !important;
+    align-items:center !important;
+    gap:4px 9px !important;
+    padding:0 2px 4px !important;
+  }
+  html body .company-app:not(.eparts-workspace) .company-brasilia-clock b {
+    font-size:18px !important;
+  }
+  html body .company-app:not(.eparts-workspace) .company-brasilia-clock span,
+  html body .company-app:not(.eparts-workspace) .company-brasilia-clock small {
+    font-size:10px !important;
+  }
+  html body .company-app:not(.eparts-workspace) .company-plan-period {
+    flex:1 1 calc(100% - 56px) !important;
+    min-width:0 !important;
+    margin:0 !important;
+    padding:10px 12px !important;
+    border:1px solid #72232c !important;
+    border-radius:12px !important;
+    background:linear-gradient(135deg,#241014,#100d10) !important;
+  }
+  html body .company-app:not(.eparts-workspace) .company-plan-period b {
+    color:#ff6971 !important;
+    font-size:13px !important;
+  }
+  html body .company-app:not(.eparts-workspace) .company-plan-period span,
+  html body .company-app:not(.eparts-workspace) .company-plan-period small {
+    color:#c9bfc0 !important;
+    font-size:10px !important;
+  }
+  html body .company-app:not(.eparts-workspace) .company-top-actions>.company-icon-button {
+    width:46px !important;
+    min-width:46px !important;
+    min-height:46px !important;
+    flex:0 0 46px !important;
+    align-self:stretch !important;
+  }
+  html body .company-app:not(.eparts-workspace) .company-dashboard-clean {
+    display:flex !important;
+    flex-direction:column !important;
+    gap:12px !important;
+    padding:8px 13px 18px !important;
+  }
+  html body .company-app:not(.eparts-workspace) .company-dashboard-subtitle {
+    margin:0 !important;
+    color:#c7bfc0 !important;
+    font-size:12px !important;
+    line-height:1.4 !important;
+  }
+  html body .company-app:not(.eparts-workspace) .company-dashboard-clean-stats {
+    display:grid !important;
+    grid-template-columns:repeat(3,minmax(0,1fr)) !important;
+    gap:7px !important;
+  }
+  html body .company-app:not(.eparts-workspace) .company-dashboard-clean-stats article {
+    display:flex !important;
+    flex-direction:column !important;
+    align-items:flex-start !important;
+    justify-content:space-between !important;
+    gap:7px !important;
+    min-width:0 !important;
+    min-height:116px !important;
+    padding:10px 8px !important;
+    border:1px solid #b72b35 !important;
+    border-radius:13px !important;
+    background:linear-gradient(145deg,#311014,#110d0f 75%) !important;
+    box-shadow:0 0 12px #f0182420 !important;
+  }
+  html body .company-app:not(.eparts-workspace) .company-dashboard-clean-stats .clean-stat-green {
+    border-color:#16b84d !important;
+    background:linear-gradient(145deg,#0b351b,#07130c 78%) !important;
+    box-shadow:0 0 12px #00e34a20 !important;
+  }
+  html body .company-app:not(.eparts-workspace) .company-dashboard-clean-stats .clean-stat-blue {
+    border-color:#159ee5 !important;
+    background:linear-gradient(145deg,#092a43,#080f18 78%) !important;
+    box-shadow:0 0 12px #00aaff20 !important;
+  }
+  html body .company-app:not(.eparts-workspace) .company-dashboard-clean-stats article>span {
+    display:grid !important;
+    place-items:center !important;
+    width:34px !important;
+    height:34px !important;
+    flex:0 0 34px !important;
+    border-radius:9px !important;
+    background:#ffffff10 !important;
+    color:#ff5963 !important;
+  }
+  html body .company-app:not(.eparts-workspace) .company-dashboard-clean-stats .clean-stat-green>span {color:#36e77a !important}
+  html body .company-app:not(.eparts-workspace) .company-dashboard-clean-stats .clean-stat-blue>span {color:#35c5ff !important}
+  html body .company-app:not(.eparts-workspace) .company-dashboard-clean-stats article>span svg {
+    width:23px !important;
+    height:23px !important;
+  }
+  html body .company-app:not(.eparts-workspace) .company-dashboard-clean-stats article>div {
+    display:grid !important;
+    gap:4px !important;
+    min-width:0 !important;
+  }
+  html body .company-app:not(.eparts-workspace) .company-dashboard-clean-stats b {
+    color:#f4eeee !important;
+    font-size:9px !important;
+    line-height:1.2 !important;
+    overflow-wrap:anywhere !important;
+  }
+  html body .company-app:not(.eparts-workspace) .company-dashboard-clean-stats strong {
+    color:#fff !important;
+    font-size:24px !important;
+    line-height:1 !important;
+    overflow-wrap:anywhere !important;
+  }
+  html body .company-app:not(.eparts-workspace) .company-dashboard-clean-actions {
+    display:grid !important;
+    grid-template-columns:repeat(2,minmax(0,1fr)) !important;
+    gap:8px !important;
+    margin:0 !important;
+    padding:10px !important;
+    border:1px solid #8e252e !important;
+    border-radius:14px !important;
+    background:#100d0f !important;
+  }
+  html body .company-app:not(.eparts-workspace) .company-dashboard-clean-actions::before {
+    content:"Ações rápidas" !important;
+    grid-column:1/-1 !important;
+    color:#fff !important;
+    font-size:15px !important;
+    font-weight:800 !important;
+  }
+  html body .company-app:not(.eparts-workspace) .company-dashboard-clean-actions button {
+    display:flex !important;
+    flex-direction:column !important;
+    align-items:center !important;
+    justify-content:center !important;
+    gap:7px !important;
+    min-width:0 !important;
+    min-height:86px !important;
+    padding:10px 6px !important;
+    border:1px solid #e12a36 !important;
+    border-radius:12px !important;
+    background:linear-gradient(145deg,#2a1014,#100d0f) !important;
+    color:#fff !important;
+  }
+  html body .company-app:not(.eparts-workspace) .company-dashboard-clean-actions button svg {
+    width:27px !important;
+    height:27px !important;
+    color:#ff3946 !important;
+  }
+  html body .company-app:not(.eparts-workspace) .company-dashboard-clean-actions button b {
+    font-size:11px !important;
+    line-height:1.2 !important;
+    text-align:center !important;
+  }
+  html body .company-app:not(.eparts-workspace) .company-dashboard-clean-lower {
+    display:grid !important;
+    grid-template-columns:minmax(0,1fr) !important;
+    gap:11px !important;
+  }
+  html body .company-app:not(.eparts-workspace) .company-dashboard-clean-lower>.company-panel,
+  html body .company-app:not(.eparts-workspace) .company-dashboard-clean-lower>.company-finance-dashboard {
+    min-width:0 !important;
+    margin:0 !important;
+    padding:13px !important;
+    border:1px solid #a72a34 !important;
+    border-radius:14px !important;
+    background:linear-gradient(145deg,#171315,#0c0b0d) !important;
+  }
+  html body .company-app:not(.eparts-workspace) .company-dashboard-clean .company-panel-head {
+    display:flex !important;
+    align-items:center !important;
+    gap:8px !important;
+    flex-wrap:wrap !important;
+  }
+  html body .company-app:not(.eparts-workspace) .company-dashboard-clean .company-panel-head b {
+    color:#fff !important;
+    font-size:15px !important;
+  }
+  html body .company-app:not(.eparts-workspace) .company-dashboard-clean .company-panel-head small {
+    color:#aaa !important;
+  }
+  html body .company-app:not(.eparts-workspace) .company-dashboard-clean .company-dashboard-order {
+    display:grid !important;
+    grid-template-columns:auto minmax(0,1fr) !important;
+    gap:5px 9px !important;
+    padding:11px 0 !important;
+    border-bottom:1px solid #38292b !important;
+  }
+  html body .company-app:not(.eparts-workspace) .company-dashboard-clean .company-dashboard-order>span {
+    color:#ff414c !important;
+    font-weight:800 !important;
+  }
+  html body .company-app:not(.eparts-workspace) .company-dashboard-clean .company-dashboard-order b {
+    color:#fff !important;
+    font-size:12px !important;
+  }
+  html body .company-app:not(.eparts-workspace) .company-dashboard-clean .company-dashboard-order small {
+    color:#aaa !important;
+    font-size:10px !important;
+  }
+  html body .company-app:not(.eparts-workspace) .company-dashboard-clean .company-dashboard-order em {
+    grid-column:2 !important;
+    justify-self:start !important;
+    color:#ffd36a !important;
+    font-size:10px !important;
+  }
+  html body .company-app:not(.eparts-workspace) .company-bottom-nav {
+    position:fixed !important;
+    left:9px !important;
+    right:9px !important;
+    bottom:max(7px,env(safe-area-inset-bottom)) !important;
+    width:auto !important;
+    height:72px !important;
+    min-height:72px !important;
+    max-height:72px !important;
+    display:grid !important;
+    grid-template-columns:repeat(5,minmax(0,1fr)) !important;
+    align-items:center !important;
+    padding:5px !important;
+    border:1px solid #a82a35 !important;
+    border-radius:17px !important;
+    background:linear-gradient(100deg,#171114,#0b0b0d) !important;
+    box-shadow:0 0 18px #ed26352a,0 8px 25px #000c !important;
+    z-index:120 !important;
+  }
+  html body .company-app:not(.eparts-workspace) .company-bottom-nav button {
+    display:flex !important;
+    flex-direction:column !important;
+    align-items:center !important;
+    justify-content:center !important;
+    gap:3px !important;
+    min-width:0 !important;
+    width:100% !important;
+    height:60px !important;
+    min-height:60px !important;
+    max-height:60px !important;
+    padding:4px 1px !important;
+    border-radius:11px !important;
+    color:#d7cfd0 !important;
+    font-size:9px !important;
+  }
+  html body .company-app:not(.eparts-workspace) .company-bottom-nav button svg {
+    width:21px !important;
+    height:21px !important;
+  }
+  html body .company-app:not(.eparts-workspace) .company-bottom-nav button span {
+    font-size:9px !important;
+    line-height:1.1 !important;
+  }
+  html body .company-app:not(.eparts-workspace) .company-bottom-nav button.active {
+    background:linear-gradient(145deg,#e51c2b,#78101b) !important;
+    color:#fff !important;
+    box-shadow:0 0 12px #ed263550 !important;
+  }
+  html body .company-app:not(.eparts-workspace) .company-main {
+    padding-bottom:calc(94px + env(safe-area-inset-bottom)) !important;
+  }
+}
+@media screen and (max-width:390px) {
+  html body .company-app:not(.eparts-workspace) .company-dashboard-clean-stats {gap:5px !important}
+  html body .company-app:not(.eparts-workspace) .company-dashboard-clean-stats article {padding:8px 6px !important}
+  html body .company-app:not(.eparts-workspace) .company-dashboard-clean-stats b {font-size:8px !important}
+  html body .company-app:not(.eparts-workspace) .company-dashboard-clean-stats strong {font-size:21px !important}
+}
