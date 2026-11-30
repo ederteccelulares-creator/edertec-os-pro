@@ -54,3 +54,196 @@
     font-size: 10px;
   }
 }
+
+
+/* Drawer mobile premium: referência aprovada pelo usuário.
+   Escopo exclusivo do menu mobile; desktop e conteúdo das telas permanecem intactos. */
+@media (max-width: 760px) {
+  .company-sidebar {
+    width: min(82vw, 560px) !important;
+    max-width: 560px !important;
+    height: 100dvh !important;
+    padding: calc(18px + env(safe-area-inset-top)) 18px max(18px, env(safe-area-inset-bottom)) !important;
+    gap: 14px !important;
+    background:
+      radial-gradient(ellipse at 8% 0%, rgba(196, 15, 35, .16), transparent 42%),
+      linear-gradient(180deg, #100d0f 0%, #090809 100%) !important;
+    border-right: 1px solid rgba(255, 48, 68, .38) !important;
+    border-radius: 0 20px 20px 0 !important;
+    box-shadow: 22px 0 65px rgba(0,0,0,.72) !important;
+    overflow: hidden !important;
+  }
+
+  .company-sidebar .company-logo {
+    flex: 0 0 auto;
+    min-height: 78px;
+    padding: 4px 3px 15px !important;
+    border-bottom: 1px solid rgba(255, 55, 70, .28) !important;
+  }
+  .company-sidebar .company-logo > span {
+    width: 52px !important;
+    height: 52px !important;
+    flex: 0 0 52px !important;
+    border-radius: 15px !important;
+    background: linear-gradient(145deg, #ff3448, #a90019) !important;
+    color: #fff !important;
+    box-shadow: 0 8px 24px rgba(235, 25, 48, .28) !important;
+  }
+  .company-sidebar .company-logo b {
+    color: #fff !important;
+    font-size: 17px !important;
+    letter-spacing: .7px !important;
+  }
+  .company-sidebar .company-logo i { color: #ff3549 !important; }
+  .company-sidebar .company-logo small {
+    color: #b9adb0 !important;
+    font-size: 9px !important;
+    letter-spacing: 1.8px !important;
+  }
+  .company-sidebar .company-drawer-close {
+    width: 40px !important;
+    height: 40px !important;
+    border: 1px solid rgba(255,255,255,.12) !important;
+    border-radius: 11px !important;
+    background: #171214 !important;
+    color: #fff !important;
+  }
+
+  .company-sidebar .company-current {
+    flex: 0 0 auto;
+    padding: 10px 12px !important;
+    border: 1px solid #38282b !important;
+    border-radius: 12px !important;
+    background: rgba(255,255,255,.025) !important;
+    color: #fff !important;
+  }
+  .company-sidebar .company-current b {
+    display: block;
+    color: #f5eeee !important;
+    font-size: 12px !important;
+  }
+  .company-sidebar .company-current small {
+    display: block;
+    margin-top: 5px;
+    color: #a99b9e !important;
+    font-size: 9px !important;
+  }
+  .company-sidebar .company-branch-switch {
+    flex: 0 0 auto;
+    padding: 11px 12px !important;
+    border: 1px solid #463237 !important;
+    border-radius: 12px !important;
+    background: #151113 !important;
+  }
+  .company-sidebar .company-branch-switch label {
+    display: block;
+    margin-bottom: 8px;
+    color: #b9aeb1 !important;
+    font-size: 10px !important;
+    font-weight: 800 !important;
+    letter-spacing: 1.5px !important;
+  }
+  .company-sidebar .company-branch-switch select {
+    width: 100%;
+    min-height: 48px;
+    border: 1px solid #554047 !important;
+    border-radius: 10px !important;
+    background: #0e0c0d !important;
+    color: #f5eff0 !important;
+    padding: 0 12px !important;
+    font-size: 14px !important;
+  }
+
+  .company-sidebar .company-mobile-organized-nav {
+    display: flex !important;
+    flex: 1 1 auto !important;
+    flex-direction: column !important;
+    min-height: 0 !important;
+    gap: 12px !important;
+    overflow-y: auto !important;
+    overscroll-behavior: contain;
+    padding: 2px 0 12px !important;
+    scrollbar-width: thin;
+    scrollbar-color: #7b3039 transparent;
+  }
+  .company-sidebar .company-nav-section {
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 8px !important;
+  }
+  .company-sidebar .company-nav-section-label {
+    padding: 4px 10px 3px !important;
+    color: #9d9297 !important;
+    font-size: 10px !important;
+    font-weight: 800 !important;
+    letter-spacing: 2px !important;
+  }
+  .company-sidebar .company-mobile-organized-nav > .company-nav-section + .company-nav-section {
+    border-top: 1px solid rgba(255,255,255,.10) !important;
+    padding-top: 12px !important;
+  }
+  .company-sidebar .company-mobile-organized-nav > button,
+  .company-sidebar .company-mobile-organized-nav .company-nav-section button {
+    position: relative;
+    display: flex !important;
+    flex-direction: row !important;
+    align-items: center !important;
+    justify-content: flex-start !important;
+    width: 100% !important;
+    min-height: 62px !important;
+    padding: 0 16px !important;
+    gap: 15px !important;
+    border: 1px solid #3b3032 !important;
+    border-radius: 14px !important;
+    background: linear-gradient(110deg, #171315, #100e0f) !important;
+    color: #eee8e9 !important;
+    font-size: 14px !important;
+    font-weight: 600 !important;
+    text-align: left !important;
+    box-shadow: inset 0 1px rgba(255,255,255,.025) !important;
+  }
+  .company-sidebar .company-mobile-organized-nav button svg {
+    width: 25px !important;
+    height: 25px !important;
+    flex: 0 0 25px !important;
+    color: #d94b57 !important;
+    stroke-width: 2 !important;
+  }
+  .company-sidebar .company-mobile-organized-nav button::after {
+    content: "›";
+    margin-left: auto;
+    color: #e9dfe1;
+    font-size: 28px;
+    font-weight: 300;
+    line-height: 1;
+  }
+  .company-sidebar .company-mobile-organized-nav button.active {
+    border: 1.5px solid #ff4052 !important;
+    background: linear-gradient(100deg, #c90e27, #ed1738) !important;
+    color: #fff !important;
+    box-shadow: 0 8px 24px rgba(222, 17, 44, .25), inset 0 1px rgba(255,255,255,.14) !important;
+  }
+  .company-sidebar .company-mobile-organized-nav button.active svg,
+  .company-sidebar .company-mobile-organized-nav button.active::after {
+    color: #fff !important;
+  }
+
+  .company-sidebar .company-user {
+    flex: 0 0 auto;
+    margin-top: 0 !important;
+    padding: 13px 4px max(8px, env(safe-area-inset-bottom)) !important;
+    border-top: 1px solid rgba(255,255,255,.14) !important;
+    background: #0b090a !important;
+  }
+  .company-sidebar .company-user b { color: #f1d18a !important; font-size: 12px !important; }
+  .company-sidebar .company-user small { color: #a99da0 !important; font-size: 10px !important; }
+  .company-sidebar .company-user button {
+    min-height: 38px;
+    color: #f5eeee !important;
+    font-size: 12px !important;
+  }
+  .company-drawer-scrim.visible {
+    background: rgba(0,0,0,.72) !important;
+    backdrop-filter: blur(3px);
+  }
+}
