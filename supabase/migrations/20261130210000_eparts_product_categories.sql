@@ -1,3 +1,4 @@
+create unique index if not exists eparts_categories_id_company_uidx on public.eparts_categories(id,company_id);
 alter table public.eparts_products add column if not exists category_id uuid;
 do $$ begin
  if not exists(select 1 from pg_constraint where conname='eparts_products_category_company_fk') then
