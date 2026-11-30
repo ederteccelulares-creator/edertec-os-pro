@@ -7257,3 +7257,91 @@ html body .sf-app .sf-table-wrap {
     width:calc(100% - 18px) !important;
   }
 }
+
+
+/* Navegação e formulários do workspace legado/tenant e Super Admin clássico */
+html body .tenant-page .tenant-content {
+  width:min(1480px,calc(100% - 40px));
+  max-width:1480px;
+  min-width:0;
+  box-sizing:border-box;
+  margin-inline:auto;
+}
+html body .tenant-page .tenant-panel,
+html body .tenant-page .tenant-form,
+html body .tenant-page .tenant-table-wrap {
+  min-width:0;
+  box-sizing:border-box;
+}
+html body .tenant-page .tenant-panel-head {
+  flex-wrap:wrap;
+  min-width:0;
+}
+html body .tenant-page .tenant-table-wrap {
+  max-width:100%;
+  overflow-x:auto;
+  overscroll-behavior-x:contain;
+  -webkit-overflow-scrolling:touch;
+}
+html body .tenant-page .tenant-tabs {
+  max-width:100%;
+  overflow-x:auto;
+  overscroll-behavior-x:contain;
+  -webkit-overflow-scrolling:touch;
+}
+html body .platform-page .platform-tabs {
+  max-width:100%;
+  overflow-x:auto;
+  overscroll-behavior-x:contain;
+  -webkit-overflow-scrolling:touch;
+}
+@media screen and (max-width:760px) {
+  html body .tenant-page .tenant-content {
+    width:calc(100% - 24px);
+    padding-top:16px;
+    padding-bottom:calc(28px + env(safe-area-inset-bottom));
+  }
+  html body .tenant-page .tenant-panel {
+    padding:14px !important;
+  }
+  html body .tenant-page .tenant-grid,
+  html body .tenant-page .tenant-form-grid {
+    grid-template-columns:minmax(0,1fr) !important;
+  }
+  html body .tenant-page .tenant-order-filters {
+    display:grid;
+    grid-template-columns:minmax(0,1fr);
+  }
+  html body .tenant-page .tenant-tabs {
+    display:flex;
+    flex-wrap:nowrap;
+    gap:7px;
+    padding-bottom:7px;
+  }
+  html body .tenant-page .tenant-tabs button {
+    flex:0 0 auto;
+    min-height:42px;
+    white-space:nowrap;
+  }
+  html body .tenant-page .tenant-table-wrap table {
+    min-width:640px;
+  }
+  html body .platform-page .platform-tabs {
+    display:flex;
+    flex-wrap:nowrap;
+    gap:8px;
+  }
+  html body .platform-page .platform-tabs button {
+    flex:0 0 auto;
+    min-height:42px;
+    white-space:nowrap;
+  }
+}
+@media screen and (max-width:390px) {
+  html body .tenant-page .tenant-content {
+    width:calc(100% - 18px);
+  }
+  html body .tenant-page .tenant-panel {
+    padding:11px !important;
+  }
+}
