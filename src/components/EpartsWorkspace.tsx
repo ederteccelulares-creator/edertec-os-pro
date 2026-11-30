@@ -28,8 +28,8 @@ export default function EpartsWorkspace({companyId,companyName,email,role,onSign
   const [error,setError]=useState('')
   const [notifications,setNotifications]=useState<EpartsNotification[]>([])
   const [notificationsOpen,setNotificationsOpen]=useState(false)
-  const [soundEnabled,setSoundEnabled]=useState(false)
-  const soundEnabledRef=useRef(false)
+  const [soundEnabled]=useState(true)
+  const soundEnabledRef=useRef(true)
   const audioContextRef=useRef<AudioContext|null>(null)
   const load=useCallback(async()=>{
     if(!supabase)return
@@ -94,12 +94,12 @@ export default function EpartsWorkspace({companyId,companyName,email,role,onSign
   useEffect(()=>{
     setMenuOpen(false)
   },[tab])
-  function playNotificationSound(){
+  async function playNotificationSound(){
     try{
       const C=window.AudioContext||(window as Window & {webkitAudioContext?:typeof AudioContext}).webkitAudioContext
-      if(!C)return
+      if(!C)throw new Error('Áudio não suportado neste navegador.')
       const context=audioContextRef.current||(audioContextRef.current=new C())
-      if(context.state==='suspended')void context.resume()
+      if(context.state==='suspended')await context.resume()
       const now=context.currentTime
       ;[740,980,1240].forEach((frequency,index)=>{
         const oscillator=context.createOscillator(),gain=context.createGain(),start=now+index*.16
@@ -107,12 +107,12 @@ export default function EpartsWorkspace({companyId,companyName,email,role,onSign
         gain.gain.setValueAtTime(.0001,start);gain.gain.exponentialRampToValueAtTime(.18,start+.025);gain.gain.exponentialRampToValueAtTime(.0001,start+.14)
         oscillator.connect(gain);gain.connect(context.destination);oscillator.start(start);oscillator.stop(start+.15)
       })
-    }catch(error){console.warn('Falha ao reproduzir notificação EPARTS.',error)}
+    }catch(error){console.warn('Falha ao reproduzir notificação EPARTS.',error);setError('O navegador bloqueou o áudio. Clique em “Testar som” novamente e confira o volume do computador.')}
   }
   function toggleNotificationSound(){
-    const next=!soundEnabledRef.current
-    soundEnabledRef.current=next;setSoundEnabled(next)
-    if(next)playNotificationSound()
+    // A preferência fica permanentemente ativa; o clique serve para liberar/testar o áudio no navegador.
+    soundEnabledRef.current=true
+    void playNotificationSound()
   }
   const nav=(value:Tab)=>{setMenuOpen(false);setQuickCreate(null);setTab(value)}
   const title=menuOpen?'Menu':tab==='dashboard'?'Visão geral':tab==='products'?'Produtos e estoque':tab==='brands'?'Marcas':tab==='suppliers'?'Fornecedores':tab==='customers'?'Clientes':tab==='categories'?'Categorias':tab==='sales'?'Vendas e pedidos':tab==='catalogOrders'?'Pedidos do catálogo':tab==='pos'?'Ponto de venda':tab==='appearance'?'Personalizar catálogo':'Comissões e repasses'
@@ -187,10 +187,10 @@ export default function EpartsWorkspace({companyId,companyName,email,role,onSign
       .eparts-workspace .company-stat-card:hover{transform:translateY(-2px);border-color:rgba(216,179,106,.35)}
       .eparts-workspace .company-stat-card span{color:#b9ad98;font-size:11px;line-height:1.45}
       .eparts-workspace .company-stat-card strong{display:block;margin-top:8px;color:#ff8793;font-size:clamp(22px,2.2vw,29px);letter-spacing:-.5px;overflow-wrap:anywhere}
-      .eparts-workspace .eparts-notification-wrap{position:relative}
+      .eparts-workspace .company-top{position:relative!important;z-index:10020!important;overflow:visible!important}.eparts-workspace .eparts-header-actions{position:relative!important;z-index:10021!important}.eparts-workspace .eparts-notification-wrap{position:relative;z-index:10022}
       .eparts-workspace .eparts-notification-button{position:relative;display:grid;place-items:center;width:42px;height:42px}
       .eparts-workspace .eparts-notification-count{position:absolute;top:-5px;right:-5px;min-width:19px;height:19px;padding:0 5px;display:grid;place-items:center;border-radius:20px;background:#ed142c;color:#fff;font-size:10px;font-weight:800;border:2px solid #090a0d}
-      .eparts-workspace .eparts-notification-popover{position:absolute;right:0;top:calc(100% + 10px);z-index:500;width:min(390px,calc(100vw - 28px));max-height:min(70vh,560px);overflow:hidden;border:1px solid #5a2830;border-radius:14px;background:linear-gradient(160deg,#151316,#070708 75%);box-shadow:0 18px 55px #000c}
+      .eparts-workspace .eparts-notification-popover{position:absolute;right:0;top:calc(100% + 10px);z-index:10023!important;width:min(390px,calc(100vw - 28px));max-height:min(70vh,560px);overflow:hidden;border:1px solid #5a2830;border-radius:14px;background:linear-gradient(160deg,#151316,#070708 75%);box-shadow:0 18px 55px #000c}
       .eparts-workspace .eparts-notification-head{display:flex;align-items:center;justify-content:space-between;padding:14px 15px;border-bottom:1px solid #382027;color:#fff}
       .eparts-workspace .eparts-notification-head button{display:flex;align-items:center;gap:7px;padding:7px 9px;border:1px solid #6e2632;border-radius:8px;background:#1b0b10;color:#ff9aa5;font-size:11px}
       .eparts-workspace .eparts-notification-list{max-height:430px;overflow-y:auto}
@@ -1531,7 +1531,7 @@ export default function EpartsWorkspace({companyId,companyName,email,role,onSign
         <div className="eparts-notification-wrap">
           <button type="button" className="company-icon-button eparts-notification-button" onClick={()=>setNotificationsOpen(value=>!value)} aria-label="Notificações" title="Notificações"><Bell size={18}/>{notifications.length>0&&<span className="eparts-notification-count">{notifications.length>99?'99+':notifications.length}</span>}</button>
           {notificationsOpen&&<div className="eparts-notification-popover">
-            <div className="eparts-notification-head"><b>Notificações</b><button type="button" onClick={toggleNotificationSound}>{soundEnabled?<Volume2 size={17}/>:<VolumeX size={17}/>}<span>{soundEnabled?'Som ativado':'Ativar som'}</span></button></div>
+            <div className="eparts-notification-head"><b>Notificações</b><button type="button" onClick={toggleNotificationSound}><Volume2 size={17}/><span>{soundEnabled?'Som ativado · Testar som':'Ativar som'}</span></button></div>
             {notifications.length===0?<p className="eparts-notification-empty">Nenhuma notificação nova. Avisaremos quando chegar um pedido do catálogo ou uma solicitação de pagamento.</p>:<div className="eparts-notification-list">{notifications.map(item=><button type="button" key={item.id} onClick={()=>{setNotificationsOpen(false);nav(item.kind==='catalog'?'catalogOrders':'payouts')}}><span className="eparts-notification-icon">{item.kind==='catalog'?<ShoppingCart size={17}/>:<Wallet size={17}/>}</span><span><b>{item.title}</b><small>{item.detail}</small><small>{new Date(item.createdAt).toLocaleString('pt-BR')}</small></span></button>)}</div>}
             {notifications.length>0&&<button type="button" className="eparts-notification-clear" onClick={()=>setNotifications([])}>Limpar notificações</button>}
           </div>}
