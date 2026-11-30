@@ -3,13 +3,14 @@ import {Search,ShoppingBag,Plus,Minus,ArrowLeft,RefreshCw,Store,Smartphone,Film,
 import {supabase} from '../lib/supabase'
 
 const COMPANY_ID='336c5941-6f23-418e-968e-730442650d98'
-type Product={product_id:string;name:string;description:string|null;sku:string|null;image_url:string|null;sale_price:number;brand_name:string|null;in_stock:boolean}
+type Product={product_id:string;category_name:string|null;name:string;description:string|null;sku:string|null;image_url:string|null;sale_price:number;brand_name:string|null;in_stock:boolean}
 type CartItem={product:Product;quantity:number}
 type CatalogSettings={header_image_url:string|null;hero_image_url:string|null;banner_image_url:string|null;category_images:Record<string,string>}
 const money=(v:number)=>Number(v||0).toLocaleString('pt-BR',{style:'currency',currency:'BRL'})
 
 export default function EpartsPublicCatalog(){
  const [products,setProducts]=useState<Product[]>([])
+ const [catalogCategoryNames,setCatalogCategoryNames]=useState<string[]>([])
  const [catalogSettings,setCatalogSettings]=useState<CatalogSettings>({header_image_url:null,hero_image_url:null,banner_image_url:null,category_images:{}})
  const [cart,setCart]=useState<CartItem[]>([])
  const [search,setSearch]=useState('')
@@ -26,20 +27,21 @@ export default function EpartsPublicCatalog(){
  async function load(){
   if(!supabase){setError('Catálogo indisponível no momento.');setLoading(false);return}
   setLoading(true);setError('')
-  const [{data,error},{data:settingsData}]=await Promise.all([supabase.rpc('eparts_public_catalog',{p_company_id:COMPANY_ID}),supabase.from('eparts_catalog_settings').select('header_image_url,hero_image_url,banner_image_url,category_images').eq('company_id',COMPANY_ID).maybeSingle()])
+  const [{data,error},{data:settingsData},{data:categoryRows}]=await Promise.all([supabase.rpc('eparts_public_catalog',{p_company_id:COMPANY_ID}),supabase.from('eparts_catalog_settings').select('header_image_url,hero_image_url,banner_image_url,category_images').eq('company_id',COMPANY_ID).maybeSingle(),supabase.rpc('eparts_public_categories',{p_company_id:COMPANY_ID})])
   if(error)setError('Não foi possível carregar os produtos. Tente novamente.')
   else setProducts((data||[]) as Product[])
+  setCatalogCategoryNames((categoryRows||[]).map((row:any)=>row.name))
   if(settingsData)setCatalogSettings({header_image_url:settingsData.header_image_url||null,hero_image_url:settingsData.hero_image_url||null,banner_image_url:settingsData.banner_image_url||null,category_images:(settingsData.category_images||{}) as Record<string,string>})
   setLoading(false)
  }
  useEffect(()=>{void load()},[])
- const categories=[{name:'Todas',icon:Smartphone,terms:[]},{name:'Capas',icon:Smartphone,terms:['capa','case','cover']},{name:'Películas',icon:Film,terms:['pelicula','película','vidro','protetor']},{name:'Carregadores',icon:Plug,terms:['carregador','fonte','adaptador']},{name:'Cabos',icon:Cable,terms:['cabo','usb','lightning','type-c','tipo c']},{name:'Fones',icon:Headphones,terms:['fone','headphone','earbud']},{name:'Caixas de som',icon:Speaker,terms:['caixa de som','speaker']},{name:'Suportes',icon:Package,terms:['suporte','apoio','holder']},{name:'Outros',icon:Package,terms:[]}] as const
+ const categoryIcons:Record<string,any>={Capas:Smartphone,'Películas':Film,Carregadores:Plug,Cabos:Cable,Fones:Headphones,'Caixas de som':Speaker,Suportes:Package,Outros:Package}
+ const categories=[{name:'Todas',icon:Smartphone},...catalogCategoryNames.map(name=>({name,icon:categoryIcons[name]||Package}))]
  const normalized=(value:string)=>value.normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').toLocaleLowerCase('pt-BR')
  const visible=useMemo(()=>products.filter(p=>{
   const haystack=normalized([p.name,p.description||'',p.sku||'',p.brand_name||''].join(' '))
   const matchesSearch=haystack.includes(normalized(search))
-  const selected=categories.find(item=>item.name===category)
-  const matchesCategory=!selected||selected.name==='Todas'||(selected.name==='Outros'?!categories.slice(1,-1).some(item=>item.terms.some(term=>haystack.includes(normalized(term)))):selected.terms.some(term=>haystack.includes(normalized(term))))
+  const matchesCategory=category==='Todas'||normalized(p.category_name||'')===normalized(category)
   return matchesSearch&&matchesCategory
  }),[products,search,category])
  const total=cart.reduce((n,i)=>n+i.product.sale_price*i.quantity,0)
