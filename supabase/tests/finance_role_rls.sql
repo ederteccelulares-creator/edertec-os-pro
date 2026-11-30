@@ -147,8 +147,11 @@ INSERT INTO public.employees(company_id,user_id,name,email,username,is_active)
 SELECT c.id,'50000000-0000-4000-8000-000000000005','Titular Tenant A','admin-a@example.invalid','admin-primary',true
 FROM public.companies c WHERE c.name='Tenant A';
 
+RESET ROLE;
 UPDATE public.companies c SET primary_user_id='50000000-0000-4000-8000-000000000005'
 WHERE c.name='Tenant A';
+SET ROLE authenticated;
+SELECT set_config('request.jwt.claim.sub','50000000-0000-4000-8000-000000000005',false);
 
 DO $primary_email$
 DECLARE company_a uuid;
