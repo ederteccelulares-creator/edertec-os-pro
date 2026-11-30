@@ -5822,3 +5822,37 @@ td b { font-weight:650; }
     scroll-margin-bottom: calc(env(safe-area-inset-bottom, 0px) + 16px);
   }
 }
+
+
+/* Correção do aviso de acesso ao módulo Financeiro:
+   o overlay precisa sair do fluxo flex do workspace e cobrir a tela inteira. */
+.company-modal-overlay {
+  position:fixed !important;
+  inset:0 !important;
+  z-index:1200 !important;
+  display:grid !important;
+  place-items:center !important;
+  width:100vw !important;
+  height:100vh !important;
+  height:100dvh !important;
+  padding:24px !important;
+  margin:0 !important;
+  background:rgba(3,7,13,.82) !important;
+  backdrop-filter:blur(6px);
+  -webkit-backdrop-filter:blur(6px);
+}
+.company-modal-overlay > .company-finance-create-modal {
+  width:min(100%,440px) !important;
+  max-width:440px !important;
+  max-height:calc(100dvh - 48px) !important;
+  overflow-y:auto !important;
+  flex:none !important;
+  margin:0 !important;
+}
+@media(max-width:760px) {
+  .company-modal-overlay { padding:14px !important; }
+  .company-modal-overlay > .company-finance-create-modal {
+    width:min(100%,420px) !important;
+    max-height:calc(100dvh - 28px) !important;
+  }
+}
