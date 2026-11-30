@@ -23,6 +23,7 @@ export type Company = {
   phone: string | null
   status: string
   logo_url: string | null
+  primary_user_id?: string | null
 }
 
 export type CompanyMembership = {
@@ -82,7 +83,7 @@ export async function listMyCompanies(): Promise<CompanyMembership[]> {
 
   const { data, error } = await api
     .from('company_members')
-    .select('company_id, role, companies(id,login_code,name,legal_name,tax_id,email,phone,status,logo_url)')
+    .select('company_id, role, companies(id,login_code,name,legal_name,tax_id,email,phone,status,logo_url,primary_user_id)')
     .eq('user_id', auth.user.id)
     .eq('is_active', true)
   if (error) throw error
