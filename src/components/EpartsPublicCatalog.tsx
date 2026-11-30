@@ -38,11 +38,14 @@ export default function EpartsPublicCatalog(){
  const categoryIcons:Record<string,any>={Capas:Smartphone,'Películas':Film,Carregadores:Plug,Cabos:Cable,Fones:Headphones,'Caixas de som':Speaker,Suportes:Package,Outros:Package}
  const visibleCategoryNames=Array.from(new Set([...catalogCategoryNames,...Object.keys(catalogSettings.category_images||{})]));
  const categories=[{name:'Todas',icon:Smartphone},...visibleCategoryNames.map(name=>({name,icon:categoryIcons[name]||Package}))]
- const normalized=(value:string)=>value.normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').toLocaleLowerCase('pt-BR')
+ const normalized=(value:string)=>value.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLocaleLowerCase('pt-BR').trim().replace(/\s+/g,' ')
+ const categoryKeys=(value:string)=>{const key=normalized(value);return key==='cabo'||key==='cabos'?['cabo','cabos']:[key]}
  const visible=useMemo(()=>products.filter(p=>{
   const haystack=normalized([p.name,p.description||'',p.sku||'',p.brand_name||''].join(' '))
   const matchesSearch=haystack.includes(normalized(search))
-  const matchesCategory=category==='Todas'||normalized(p.category_name||'')===normalized(category)
+  const selectedCategoryKeys=categoryKeys(category)
+  const productCategoryKeys=categoryKeys(p.category_name||'')
+  const matchesCategory=category==='Todas'||selectedCategoryKeys.some(key=>productCategoryKeys.includes(key))
   return matchesSearch&&matchesCategory
  }),[products,search,category])
  const total=cart.reduce((n,i)=>n+i.product.sale_price*i.quantity,0)
