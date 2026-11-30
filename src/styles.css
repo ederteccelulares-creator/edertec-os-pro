@@ -5933,3 +5933,190 @@ td b { font-weight:650; }
   .company-dashboard-clean-lower>.company-finance-dashboard { padding:15px !important; }
   .company-dashboard-clean .company-dashboard-order { padding:10px 0 !important; }
 }
+
+
+/* EDERTEC OS PRO — experiência mobile refinada (não afeta EPARTS nem desktop) */
+@media screen and (max-width:760px) {
+  html body .company-app:not(.eparts-workspace) {
+    width:100% !important;
+    max-width:100% !important;
+    min-width:0 !important;
+    overflow-x:hidden !important;
+    background:#08090c !important;
+  }
+  html body .company-app:not(.eparts-workspace) > .company-sidebar {
+    width:100% !important;
+    max-width:100% !important;
+    min-width:0 !important;
+    padding:10px 12px 9px !important;
+    gap:9px !important;
+    background:linear-gradient(180deg,#151216 0%,#0b0b0e 100%) !important;
+    border-bottom:1px solid #54232b !important;
+    box-shadow:0 8px 22px #0007 !important;
+  }
+  html body .company-app:not(.eparts-workspace) .company-logo {
+    min-height:44px !important;
+    padding:0 2px !important;
+    display:flex !important;
+    align-items:center !important;
+    gap:10px !important;
+  }
+  html body .company-app:not(.eparts-workspace) .company-logo b {
+    font-size:16px !important;
+    letter-spacing:.6px !important;
+  }
+  html body .company-app:not(.eparts-workspace) .company-logo small {
+    font-size:9px !important;
+    letter-spacing:1.5px !important;
+  }
+  html body .company-app:not(.eparts-workspace) .company-sidebar nav {
+    display:flex !important;
+    flex-wrap:nowrap !important;
+    align-items:center !important;
+    gap:7px !important;
+    width:100% !important;
+    min-width:0 !important;
+    overflow-x:auto !important;
+    overflow-y:hidden !important;
+    padding:2px 1px 7px !important;
+    margin:0 !important;
+    scrollbar-width:thin !important;
+    scrollbar-color:#8e303c #171216 !important;
+    -webkit-overflow-scrolling:touch !important;
+  }
+  html body .company-app:not(.eparts-workspace) .company-sidebar nav button {
+    flex:0 0 auto !important;
+    min-width:max-content !important;
+    min-height:42px !important;
+    display:flex !important;
+    flex-direction:row !important;
+    align-items:center !important;
+    justify-content:center !important;
+    gap:7px !important;
+    padding:0 12px !important;
+    border:1px solid #38262b !important;
+    border-radius:11px !important;
+    background:#151216 !important;
+    color:#ded8d8 !important;
+    font-size:12px !important;
+    line-height:1 !important;
+    white-space:nowrap !important;
+  }
+  html body .company-app:not(.eparts-workspace) .company-sidebar nav button.active {
+    border-color:#ed3948 !important;
+    background:linear-gradient(135deg,#a70f25,#5c101d) !important;
+    color:#fff !important;
+    box-shadow:0 4px 13px #d91c3438 !important;
+  }
+  html body .company-app:not(.eparts-workspace) .company-sidebar nav button svg {
+    width:17px !important;
+    height:17px !important;
+  }
+  html body .company-app:not(.eparts-workspace) .company-user {
+    padding:7px 2px 0 !important;
+    gap:8px !important;
+  }
+  html body .company-app:not(.eparts-workspace) > .company-main {
+    width:100% !important;
+    max-width:100% !important;
+    min-width:0 !important;
+    padding:12px 12px calc(92px + env(safe-area-inset-bottom)) !important;
+    overflow-x:hidden !important;
+  }
+  html body .company-app:not(.eparts-workspace) .company-top {
+    gap:9px !important;
+    margin-bottom:12px !important;
+    padding:4px 2px 12px !important;
+  }
+  html body .company-app:not(.eparts-workspace) .company-top h1 {
+    font-size:23px !important;
+    line-height:1.15 !important;
+  }
+  html body .company-app:not(.eparts-workspace) .company-top-actions {
+    gap:8px !important;
+  }
+  html body .company-app:not(.eparts-workspace) .company-dashboard,
+  html body .company-app:not(.eparts-workspace) .company-dashboard-clean {
+    width:100% !important;
+    min-width:0 !important;
+    padding:10px 0 18px !important;
+    gap:11px !important;
+  }
+  html body .company-app:not(.eparts-workspace) .company-dashboard-clean-stats,
+  html body .company-app:not(.eparts-workspace) .company-dashboard-stats:not(.company-finance-kpis) {
+    grid-template-columns:repeat(2,minmax(0,1fr)) !important;
+    gap:8px !important;
+  }
+  html body .company-app:not(.eparts-workspace) .company-dashboard-clean-stats article,
+  html body .company-app:not(.eparts-workspace) .company-dashboard-stats:not(.company-finance-kpis) article {
+    min-width:0 !important;
+    min-height:90px !important;
+    padding:10px !important;
+    border-radius:13px !important;
+  }
+  html body .company-app:not(.eparts-workspace) .company-dashboard-clean-stats strong,
+  html body .company-app:not(.eparts-workspace) .company-dashboard-stats:not(.company-finance-kpis) article strong {
+    font-size:22px !important;
+  }
+  html body .company-app:not(.eparts-workspace) .company-dashboard-clean-actions {
+    grid-template-columns:repeat(2,minmax(0,1fr)) !important;
+    gap:8px !important;
+  }
+  html body .company-app:not(.eparts-workspace) .company-dashboard-clean-actions button {
+    min-height:76px !important;
+    padding:10px 7px !important;
+    border-radius:13px !important;
+  }
+  html body .company-app:not(.eparts-workspace) .company-dashboard-clean-actions button b {
+    font-size:12px !important;
+  }
+  html body .company-app:not(.eparts-workspace) .company-dashboard-clean-lower {
+    grid-template-columns:minmax(0,1fr) !important;
+    gap:10px !important;
+  }
+  html body .company-app:not(.eparts-workspace) .company-main .company-panel {
+    min-width:0 !important;
+    padding:13px !important;
+    border-radius:13px !important;
+  }
+  html body .company-app:not(.eparts-workspace) .company-main .company-panel-head {
+    gap:9px !important;
+  }
+  html body .company-app:not(.eparts-workspace) .company-main input:not([type=checkbox]):not([type=radio]):not([type=range]),
+  html body .company-app:not(.eparts-workspace) .company-main select,
+  html body .company-app:not(.eparts-workspace) .company-main textarea {
+    min-height:44px !important;
+    font-size:16px !important;
+    box-sizing:border-box !important;
+  }
+  html body .company-app:not(.eparts-workspace) .company-main button {
+    touch-action:manipulation !important;
+  }
+  html body .company-app:not(.eparts-workspace) .company-main .company-primary,
+  html body .company-app:not(.eparts-workspace) .company-main .company-secondary {
+    min-height:44px !important;
+  }
+  html body .company-app:not(.eparts-workspace) .company-main .company-table-wrap {
+    max-width:100% !important;
+    overflow-x:auto !important;
+    -webkit-overflow-scrolling:touch !important;
+  }
+  html body .company-app:not(.eparts-workspace) .company-main table {
+    min-width:620px !important;
+  }
+}
+@media screen and (max-width:390px) {
+  html body .company-app:not(.eparts-workspace) .company-sidebar nav button {
+    min-height:40px !important;
+    padding:0 10px !important;
+    font-size:11px !important;
+  }
+  html body .company-app:not(.eparts-workspace) > .company-main {
+    padding-left:9px !important;
+    padding-right:9px !important;
+  }
+  html body .company-app:not(.eparts-workspace) .company-dashboard-clean-stats article {
+    gap:7px !important;
+    padding:8px !important;
+  }
+}
