@@ -235,9 +235,51 @@ export default function EpartsWorkspace({companyId,companyName,email,role,onSign
         .eparts-workspace .eparts-mobile-bottom-nav button.active svg{color:#ffda83!important}
         .eparts-workspace>.company-main{padding-bottom:calc(100px + env(safe-area-inset-bottom))!important}
       }
+      /* EPARTS desktop shell isolation: prevent legacy shared workspace CSS from collapsing the desktop layout */
       @media(min-width:761px){
-        .eparts-workspace>.company-sidebar{display:flex!important;flex-direction:column!important;flex:none!important}
-        .eparts-workspace>.company-main{flex:1!important;min-width:0!important}
+        .eparts-workspace{
+          display:flex!important;
+          flex-direction:row!important;
+          align-items:stretch!important;
+          width:100%!important;
+          min-width:0!important;
+          min-height:100vh!important;
+          height:auto!important;
+          overflow:visible!important;
+          isolation:isolate!important;
+          background:#090a0d!important;
+        }
+        .eparts-workspace>.company-sidebar{
+          display:flex!important;
+          position:relative!important;
+          inset:auto!important;
+          top:auto!important;
+          align-self:stretch!important;
+          flex:0 0 258px!important;
+          width:258px!important;
+          min-width:258px!important;
+          height:auto!important;
+          min-height:100vh!important;
+          max-height:none!important;
+          overflow-x:hidden!important;
+          overflow-y:auto!important;
+          transform:none!important;
+        }
+        .eparts-workspace>.company-main{
+          display:block!important;
+          position:relative!important;
+          flex:1 1 0!important;
+          width:auto!important;
+          min-width:0!important;
+          max-width:none!important;
+          min-height:100vh!important;
+          height:auto!important;
+          max-height:none!important;
+          overflow:visible!important;
+          margin:0!important;
+        }
+        .eparts-workspace .eparts-mobile-bottom-nav{display:none!important}
+        .eparts-workspace .eparts-mobile-menu-button{display:none!important}
       }
 
       /* Header mobile EPARTS: compact, aligned and independent from legacy layout rules */
