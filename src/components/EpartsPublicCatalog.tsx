@@ -47,8 +47,25 @@ export default function EpartsPublicCatalog(){
  }),[products,search,category])
  const total=cart.reduce((n,i)=>n+i.product.sale_price*i.quantity,0)
  const quantity=cart.reduce((n,i)=>n+i.quantity,0)
- function add(product:Product){setCart(old=>{const found=old.find(i=>i.product.product_id===product.product_id);return found?old.map(i=>i.product.product_id===product.product_id?{...i,quantity:i.quantity+1}:i):[...old,{product,quantity:1}]})}
- function change(id:string,delta:number){setCart(old=>old.map(i=>i.product.product_id===id?{...i,quantity:i.quantity+delta}:i).filter(i=>i.quantity>0))}
+ function add(product:Product){
+  setError('')
+  setCart(old=>{
+   const found=old.find(i=>i.product.product_id===product.product_id)
+   const current=found?.quantity||0
+   const available=Math.max(0,Number(product.stock_quantity)||0)
+   if(current+1>available){setError(`Estoque insuficiente: ${product.name} tem apenas ${available} unidade(s) disponível(is).`);return old}
+   return found?old.map(i=>i.product.product_id===product.product_id?{...i,quantity:i.quantity+1}:i):[...old,{product,quantity:1}]
+  })
+ }
+ function change(id:string,delta:number){
+  setError('')
+  setCart(old=>old.flatMap(i=>{
+   if(i.product.product_id!==id)return[i]
+   const next=i.quantity+delta
+   if(next>Math.max(0,Number(i.product.stock_quantity)||0)){setError(`Estoque insuficiente: ${i.product.name} tem apenas ${i.product.stock_quantity} unidade(s) disponível(is).`);return[i]}
+   return next>0?[{...i,quantity:next}]:[]
+  }))
+ }
  async function submit(e:FormEvent){
   e.preventDefault();if(!supabase||!cart.length)return
   setBusy(true);setError('');setNotice('')
