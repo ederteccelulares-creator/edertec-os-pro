@@ -4,6 +4,8 @@
 
 -- Contas bancárias.
 drop policy if exists "Only finance role manages financial accounts" on public.company_financial_accounts;
+drop policy if exists "Company finance users can manage financial accounts" on public.company_financial_accounts;
+drop policy if exists "Company members can read financial accounts" on public.company_financial_accounts;
 create policy "Owner manager and finance manage financial accounts"
 on public.company_financial_accounts for all to authenticated
 using (public.has_company_role(company_id, array['owner','manager','finance']::text[]))
@@ -11,6 +13,8 @@ with check (public.has_company_role(company_id, array['owner','manager','finance
 
 -- Lançamentos a pagar/receber.
 drop policy if exists "Only finance role manages financial entries" on public.company_financial_entries;
+drop policy if exists "finance users manage company financial entries" on public.company_financial_entries;
+drop policy if exists "members can manage company financial entries" on public.company_financial_entries;
 create policy "Owner manager and finance manage financial entries"
 on public.company_financial_entries for all to authenticated
 using (public.has_company_role(company_id, array['owner','manager','finance']::text[]))
@@ -18,24 +22,32 @@ with check (public.has_company_role(company_id, array['owner','manager','finance
 
 -- Cartões, compras, faturas e parcelas.
 drop policy if exists "Only finance role manages credit cards" on public.company_credit_cards;
+drop policy if exists "company_credit_cards_manage_finance" on public.company_credit_cards;
+drop policy if exists "company_credit_cards_select_member" on public.company_credit_cards;
 create policy "Owner manager and finance manage credit cards"
 on public.company_credit_cards for all to authenticated
 using (public.has_company_role(company_id, array['owner','manager','finance']::text[]))
 with check (public.has_company_role(company_id, array['owner','manager','finance']::text[]));
 
 drop policy if exists "Only finance role manages card purchases" on public.company_credit_card_purchases;
+drop policy if exists "company_credit_card_purchases_manage_finance" on public.company_credit_card_purchases;
+drop policy if exists "company_credit_card_purchases_select_member" on public.company_credit_card_purchases;
 create policy "Owner manager and finance manage card purchases"
 on public.company_credit_card_purchases for all to authenticated
 using (public.has_company_role(company_id, array['owner','manager','finance']::text[]))
 with check (public.has_company_role(company_id, array['owner','manager','finance']::text[]));
 
 drop policy if exists "Only finance role manages card invoices" on public.company_credit_card_invoices;
+drop policy if exists "company_credit_card_invoices_manage_finance" on public.company_credit_card_invoices;
+drop policy if exists "company_credit_card_invoices_select_member" on public.company_credit_card_invoices;
 create policy "Owner manager and finance manage card invoices"
 on public.company_credit_card_invoices for all to authenticated
 using (public.has_company_role(company_id, array['owner','manager','finance']::text[]))
 with check (public.has_company_role(company_id, array['owner','manager','finance']::text[]));
 
 drop policy if exists "Only finance role manages card installments" on public.company_credit_card_installments;
+drop policy if exists "company_credit_card_installments_manage_finance" on public.company_credit_card_installments;
+drop policy if exists "company_credit_card_installments_select_member" on public.company_credit_card_installments;
 create policy "Owner manager and finance manage card installments"
 on public.company_credit_card_installments for all to authenticated
 using (public.has_company_role(company_id, array['owner','manager','finance']::text[]))
@@ -66,7 +78,7 @@ begin
     definition := pg_get_functiondef(fn.oid);
     updated := regexp_replace(
       definition,
-      'array[[:space:]]*\[[[:space:]]*''finance''[[:space:]]*\]',
+      'array[[:space:]]*\[[^]]*\]',
       'array[''owner'',''manager'',''finance'']',
       'gi'
     );
