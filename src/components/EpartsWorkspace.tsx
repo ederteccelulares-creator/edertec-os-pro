@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { LayoutDashboard, Package, Boxes, Tags, Truck, ShoppingCart, Wallet, Users, LogOut, RefreshCw, ExternalLink, Menu, X, ChevronRight, Store, BarChart3, FileText, Zap, ImagePlus, Bell, Volume2, VolumeX } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import EpartsCatalogAdminPanel from './EpartsCatalogAdminPanel'
@@ -60,12 +60,12 @@ export default function EpartsWorkspace({companyId,companyName,email,role,onSign
       .on('postgres_changes',{event:'INSERT',schema:'public',table:'eparts_sales',filter:'company_id=eq.'+companyId},payload=>{
         const sale=payload.new as {id:string;source?:string;order_number?:number;total_amount?:number;customer_name?:string|null;created_at?:string}
         if(sale.source!=='catalog')return
-        setNotifications(current=>[{id:sale.id,kind:'catalog',title:'Novo pedido do catálogo #'+(sale.order_number||''),detail:(sale.customer_name||'Cliente')+' · '+money(Number(sale.total_amount||0)),createdAt:sale.created_at||new Date().toISOString()},...current].slice(0,30))
+        setNotifications(current=>[{id:sale.id,kind:'catalog' as const,title:'Novo pedido do catálogo #'+(sale.order_number||''),detail:(sale.customer_name||'Cliente')+' · '+money(Number(sale.total_amount||0)),createdAt:sale.created_at||new Date().toISOString()},...current].slice(0,30))
         if(soundEnabledRef.current)playNotificationSound()
       })
       .on('postgres_changes',{event:'INSERT',schema:'public',table:'eparts_supplier_payment_requests',filter:'company_id=eq.'+companyId},payload=>{
         const request=payload.new as {id:string;amount?:number;requested_at?:string}
-        setNotifications(current=>[{id:request.id,kind:'payment',title:'Solicitação de pagamento do fornecedor',detail:'Valor solicitado: '+money(Number(request.amount||0)),createdAt:request.requested_at||new Date().toISOString()},...current].slice(0,30))
+        setNotifications(current=>[{id:request.id,kind:'payment' as const,title:'Solicitação de pagamento do fornecedor',detail:'Valor solicitado: '+money(Number(request.amount||0)),createdAt:request.requested_at||new Date().toISOString()},...current].slice(0,30))
         if(soundEnabledRef.current)playNotificationSound()
       })
       .subscribe()
