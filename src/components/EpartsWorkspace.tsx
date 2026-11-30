@@ -61,7 +61,7 @@ export default function EpartsWorkspace({companyId,companyName,email,role,onSign
         const sale=payload.new as {id:string;source?:string;order_number?:number;total_amount?:number;customer_name?:string|null;created_at?:string}
         if(sale.source!=='catalog')return
         setNotifications(current=>[{id:sale.id,kind:'catalog' as const,title:'Novo pedido do catálogo #'+(sale.order_number||''),detail:(sale.customer_name||'Cliente')+' · '+money(Number(sale.total_amount||0)),createdAt:sale.created_at||new Date().toISOString()},...current].slice(0,30))
-        if(soundEnabledRef.current)playNotificationSound()
+        if(soundEnabledRef.current)playCatalogOrderSound()
       })
       .on('postgres_changes',{event:'INSERT',schema:'public',table:'eparts_supplier_payment_requests',filter:'company_id=eq.'+companyId},payload=>{
         const request=payload.new as {id:string;amount?:number;requested_at?:string}
@@ -109,10 +109,26 @@ export default function EpartsWorkspace({companyId,companyName,email,role,onSign
       })
     }catch(error){console.warn('Falha ao reproduzir notificação EPARTS.',error);setError('O navegador bloqueou o áudio. Clique em “Testar som” novamente e confira o volume do computador.')}
   }
+  async function playCatalogOrderSound(){
+    try{
+      const C=window.AudioContext||(window as Window & {webkitAudioContext?:typeof AudioContext}).webkitAudioContext
+      if(!C)throw new Error('Áudio não suportado neste navegador.')
+      const context=audioContextRef.current||(audioContextRef.current=new C())
+      if(context.state==='suspended')await context.resume()
+      const now=context.currentTime
+      // Campainha eletrônica mais forte e exclusiva para novos pedidos do catálogo.
+      ;[880,1175,1568].forEach((frequency,index)=>{
+        const oscillator=context.createOscillator(),gain=context.createGain(),start=now+index*.19
+        oscillator.type='triangle';oscillator.frequency.setValueAtTime(frequency,start)
+        gain.gain.setValueAtTime(.0001,start);gain.gain.exponentialRampToValueAtTime(.48,start+.025);gain.gain.exponentialRampToValueAtTime(.0001,start+.24)
+        oscillator.connect(gain);gain.connect(context.destination);oscillator.start(start);oscillator.stop(start+.25)
+      })
+    }catch(error){console.warn('Falha ao reproduzir alerta de pedido EPARTS.',error);setError('O navegador bloqueou o áudio. Clique em “Testar som” e confira o volume do aparelho.')}
+  }
   function toggleNotificationSound(){
-    // A preferência fica permanentemente ativa; o clique serve para liberar/testar o áudio no navegador.
+    // O clique libera o áudio no navegador e permite testar o alerta mais forte de pedido.
     soundEnabledRef.current=true
-    void playNotificationSound()
+    void playCatalogOrderSound()
   }
   const nav=(value:Tab)=>{setMenuOpen(false);setQuickCreate(null);setTab(value)}
   const title=menuOpen?'Menu':tab==='dashboard'?'Visão geral':tab==='products'?'Produtos e estoque':tab==='brands'?'Marcas':tab==='suppliers'?'Fornecedores':tab==='customers'?'Clientes':tab==='categories'?'Categorias':tab==='sales'?'Vendas e pedidos':tab==='catalogOrders'?'Pedidos do catálogo':tab==='pos'?'Ponto de venda':tab==='appearance'?'Personalizar catálogo':'Comissões e repasses'
