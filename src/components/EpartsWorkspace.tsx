@@ -831,7 +831,6 @@ export default function EpartsWorkspace({companyId,companyName,email,role,onSign
       .eparts-workspace .company-empty,.eparts-workspace .company-footer{color:#aeb4c0!important}
       .eparts-workspace .eparts-mobile-bottom-nav{background:#111319!important;border-color:#454b57!important}
       .eparts-workspace .eparts-mobile-bottom-nav button.active{background:#b90024!important;color:#fff!important}
-      `}
       
       /* EPARTS desktop compact layout only — mobile rules and Edertec OS Pro remain untouched */
       @media(min-width:1100px){
@@ -910,6 +909,7 @@ export default function EpartsWorkspace({companyId,companyName,email,role,onSign
       }
       
 
+      `}
       </style>
     <aside className={menuOpen?"company-sidebar drawer-open":"company-sidebar"}>
       <div className="eparts-brand-row">
