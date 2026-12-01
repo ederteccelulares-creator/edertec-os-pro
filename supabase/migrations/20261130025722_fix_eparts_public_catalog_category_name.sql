@@ -1,5 +1,6 @@
 -- Align the public catalog category label and stock quantity projection.
-CREATE OR REPLACE FUNCTION public.eparts_public_catalog(p_company_id uuid)
+DROP FUNCTION IF EXISTS public.eparts_public_catalog(uuid);
+CREATE FUNCTION public.eparts_public_catalog(p_company_id uuid)
  RETURNS TABLE(product_id uuid, name text, description text, sku text, image_url text, sale_price numeric, brand_name text, in_stock boolean, category_name text, stock_quantity integer)
  LANGUAGE sql
  STABLE SECURITY DEFINER
