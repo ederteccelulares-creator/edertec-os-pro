@@ -7846,3 +7846,182 @@ html body .platform-page .platform-tabs {
  .company-financial-toolbar .company-financial-new-btn{width:100%!important;min-width:0!important;padding:0 12px!important}
  .company-main .company-panel-head .company-financial-report-btn{width:100%!important}
 }
+
+
+
+/* EDERTEC OS PRO — acabamento visual unificado (exclui Eparts) */
+html body .company-app:not(.eparts-workspace) {
+  --ed-bg:#0b0b0e;
+  --ed-surface:#151417;
+  --ed-surface-raised:#1c191b;
+  --ed-border:#493a32;
+  --ed-gold:#e5c27e;
+  --ed-muted:#b6adb0;
+  --ed-red:#c52b38;
+  color:#f4f0ec;
+  color-scheme:dark;
+}
+html body .company-app:not(.eparts-workspace) .company-main {
+  background:
+    radial-gradient(ellipse at 50% -12%,rgba(166,38,48,.075),transparent 42%),
+    #0b0b0e !important;
+}
+html body .company-app:not(.eparts-workspace) .company-main .company-top {
+  border-bottom:1px solid rgba(190,145,95,.22) !important;
+}
+html body .company-app:not(.eparts-workspace) .company-main .company-top h1 {
+  color:#f7f1e9 !important;
+  letter-spacing:-.035em;
+  line-height:1.15;
+}
+html body .company-app:not(.eparts-workspace) .company-main .company-top small {
+  color:#d65a63 !important;
+  letter-spacing:.13em;
+}
+html body .company-app:not(.eparts-workspace) .company-main .company-panel,
+html body .company-app:not(.eparts-workspace) .company-main .company-form,
+html body .company-app:not(.eparts-workspace) .company-main .company-dashboard-recent {
+  background:linear-gradient(145deg,#1b191b 0%,#121216 100%) !important;
+  border:1px solid var(--ed-border) !important;
+  border-radius:15px !important;
+  box-shadow:0 8px 24px rgba(0,0,0,.18) !important;
+}
+html body .company-app:not(.eparts-workspace) .company-main .company-panel-head {
+  padding-bottom:12px;
+  border-bottom:1px solid rgba(190,145,95,.13);
+}
+html body .company-app:not(.eparts-workspace) .company-main .company-panel-head b,
+html body .company-app:not(.eparts-workspace) .company-main .company-panel h2,
+html body .company-app:not(.eparts-workspace) .company-main .company-panel h3 {
+  color:#f0d49a !important;
+  letter-spacing:-.015em;
+}
+html body .company-app:not(.eparts-workspace) .company-main .company-panel-head small,
+html body .company-app:not(.eparts-workspace) .company-main .company-empty,
+html body .company-app:not(.eparts-workspace) .company-main .company-muted {
+  color:var(--ed-muted) !important;
+  line-height:1.5;
+}
+html body .company-app:not(.eparts-workspace) .company-main .company-primary,
+html body .company-app:not(.eparts-workspace) .company-main .company-secondary,
+html body .company-app:not(.eparts-workspace) .company-main .company-danger,
+html body .company-app:not(.eparts-workspace) .company-main .company-icon-button {
+  min-height:42px;
+  border-radius:10px !important;
+  font-size:13px;
+  font-weight:700;
+  transition:background .16s ease,border-color .16s ease,transform .16s ease,box-shadow .16s ease;
+}
+html body .company-app:not(.eparts-workspace) .company-main button:focus-visible,
+html body .company-app:not(.eparts-workspace) .company-sidebar button:focus-visible,
+html body .company-app:not(.eparts-workspace) .company-main input:focus-visible,
+html body .company-app:not(.eparts-workspace) .company-main select:focus-visible,
+html body .company-app:not(.eparts-workspace) .company-main textarea:focus-visible {
+  outline:2px solid #e5c27e !important;
+  outline-offset:2px;
+}
+html body .company-app:not(.eparts-workspace) .company-main input,
+html body .company-app:not(.eparts-workspace) .company-main select,
+html body .company-app:not(.eparts-workspace) .company-main textarea {
+  min-height:43px;
+  border-radius:9px !important;
+  background:#101014 !important;
+  border:1px solid #514139 !important;
+  color:#f4eee8 !important;
+}
+html body .company-app:not(.eparts-workspace) .company-main input::placeholder,
+html body .company-app:not(.eparts-workspace) .company-main textarea::placeholder {
+  color:#81787a !important;
+}
+html body .company-app:not(.eparts-workspace) .company-main .company-form label {
+  color:#e5d9ce !important;
+  font-size:12px;
+  font-weight:650;
+  line-height:1.45;
+}
+html body .company-app:not(.eparts-workspace) .company-main .company-table-wrap {
+  border:1px solid rgba(190,145,95,.16);
+  border-radius:11px;
+  background:#111115;
+}
+html body .company-app:not(.eparts-workspace) .company-main .company-table-wrap table {
+  border-collapse:separate;
+  border-spacing:0;
+}
+html body .company-app:not(.eparts-workspace) .company-main .company-table-wrap thead th {
+  position:sticky;
+  top:0;
+  z-index:1;
+  background:#201b1c !important;
+  color:#e5c27e !important;
+  font-size:10px;
+  font-weight:800;
+  letter-spacing:.08em;
+}
+html body .company-app:not(.eparts-workspace) .company-main .company-table-wrap tbody td {
+  border-bottom:1px solid rgba(190,145,95,.12);
+  color:#e9e2dc;
+  vertical-align:middle;
+}
+html body .company-app:not(.eparts-workspace) .company-main .company-table-wrap tbody tr:last-child td {
+  border-bottom:0;
+}
+html body .company-app:not(.eparts-workspace) .company-main .company-table-wrap tbody tr:hover td {
+  background:rgba(255,255,255,.025);
+}
+html body .company-app:not(.eparts-workspace) .company-main .company-error-banner,
+html body .company-app:not(.eparts-workspace) .company-main .company-notice-banner {
+  border-radius:10px;
+  line-height:1.5;
+}
+html body .company-app:not(.eparts-workspace) .company-main .company-modal-backdrop,
+html body .company-app:not(.eparts-workspace) .company-main .company-modal-overlay {
+  backdrop-filter:blur(5px);
+  background:rgba(0,0,0,.76) !important;
+}
+html body .company-app:not(.eparts-workspace) .company-main .company-bottom-nav {
+  border:1px solid rgba(201,75,76,.55) !important;
+  background:rgba(13,12,15,.96) !important;
+  box-shadow:0 -8px 32px rgba(0,0,0,.28) !important;
+  backdrop-filter:blur(18px);
+}
+html body .company-app:not(.eparts-workspace) .company-bottom-nav button.active {
+  border-radius:12px !important;
+  background:linear-gradient(145deg,#bd2634,#821923) !important;
+  box-shadow:inset 0 1px rgba(255,255,255,.14),0 5px 16px rgba(166,24,38,.22) !important;
+}
+html body .company-app:not(.eparts-workspace) .company-bottom-nav button {
+  transition:background .16s ease,color .16s ease;
+}
+@media(max-width:760px) {
+  html body .company-app:not(.eparts-workspace) .company-main .company-top {
+    padding-top:18px;
+  }
+  html body .company-app:not(.eparts-workspace) .company-main .company-top h1 {
+    font-size:clamp(23px,6vw,30px) !important;
+  }
+  html body .company-app:not(.eparts-workspace) .company-main .company-panel-head {
+    padding-bottom:10px;
+  }
+  html body .company-app:not(.eparts-workspace) .company-main .company-inline-actions {
+    width:100%;
+    gap:8px;
+  }
+  html body .company-app:not(.eparts-workspace) .company-main .company-inline-actions > button {
+    flex:1 1 auto;
+    min-width:0;
+  }
+  html body .company-app:not(.eparts-workspace) .company-main .company-table-wrap {
+    border-radius:9px;
+  }
+}
+@media(prefers-reduced-motion:reduce) {
+  html body .company-app:not(.eparts-workspace) *,
+  html body .company-app:not(.eparts-workspace) *::before,
+  html body .company-app:not(.eparts-workspace) *::after {
+    scroll-behavior:auto !important;
+    animation-duration:.01ms !important;
+    animation-iteration-count:1 !important;
+    transition-duration:.01ms !important;
+  }
+}
