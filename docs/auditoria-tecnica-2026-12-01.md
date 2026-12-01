@@ -113,13 +113,13 @@ Esses testes são uma boa base, mas o próprio checklist reconhece que não subs
 
 ### P1 — Histórico de migrações Eparts ausente no repositório
 
-A consulta de histórico do Supabase confirma que a produção aplicou as migrações Eparts entre 20261127105001 e 20261130031425 (núcleo comercial, vendas, validação de estoque, catálogo público, checkout, gestão de pedidos, histórico, repasses, PDV, usuários de fornecedor, marcas, solicitações de pagamento e categorias). Porém, a árvore main e a branch de auditoria não contêm os arquivos SQL dessas migrações-base. As tabelas e funções Eparts existem em produção, mas o banco descartável do CI não consegue reproduzi-las.
+A consulta de histórico do Supabase confirma que a produção aplicou migrações Eparts entre 20261127105001 e 20261130031425. Treze arquivos-base foram recuperados da branch antiga e restaurados no repositório com os números de versão correspondentes ao histórico de produção: núcleo comercial, vendas, validação de estoque, catálogo público, checkout, gestão de pedidos, histórico, repasses, PDV, código de barras, vínculos de marca e atribuição de vendas por fornecedor. Ainda faltam outras migrações Eparts posteriores (permissões, acesso por username, solicitações de repasse e categorias, entre outras), que precisam ser recuperadas antes de considerar o histórico do módulo integralmente versionado.
 
-O CI foi habilitado para a branch audit/corrections-dec-2026 e executou o run [#46571011126](https://github.com/ederteccelulares-creator/edertec-os-pro/actions/runs/46571011126):
-- Job build: **success** — build Vite, verificações Deno e teste unitário do helper de identidade Auth passaram.
-- Job PostgreSQL: **failure** — ao aplicar 20261201183000_eparts_inactive_supplier_read_lockdown.sql, o banco descartável não encontrou public.eparts_supplier_payouts. Os testes SQL seguintes foram ignorados; portanto, as correções SQL Eparts ainda não foram validadas.
+O primeiro run #46571011126 falhou porque o schema-base Eparts não estava no repositório. Após recuperar 13 migrações originais, o run [#46571468032](https://github.com/ederteccelulares-creator/edertec-os-pro/actions/runs/46571468032) concluiu com **success nos dois jobs**:
+- Job build: build Vite, verificações Deno e teste unitário do helper de identidade Auth passaram.
+- Job PostgreSQL: todas as migrações disponíveis foram aplicadas e passaram os testes de segurança do schema, ledger Eparts, RLS de fornecedores, isolamento entre empresas, perfil Financeiro e backup/restauração.
 
-**Ação necessária antes de validar ou publicar as correções SQL:** recuperar/versionar as migrações-base Eparts originais (ou reconstruir um baseline fiel a partir do schema de produção) e só então executar a suíte PostgreSQL. Não contornar o erro com um teste que apenas ignore as tabelas ausentes.
+A validação cobre o conjunto recuperado e as correções atuais, mas não significa que todas as migrações Eparts aplicadas em produção já estejam versionadas. Recuperar as migrações Eparts restantes antes de considerar o histórico do módulo completo.
 
 ### P2 — Expiração de pedidos públicos pendentes
 
@@ -135,7 +135,7 @@ A RPC eparts_create_sale validava cada linha isoladamente, permitindo que duas l
 
 - Migrações, testes de regressão e ajustes do workflow foram adicionados somente à branch `audit/corrections-dec-2026`.
 - O workflow agora também dispara em `push` para `audit/corrections-dec-2026`. O build e as verificações Deno passaram; o job PostgreSQL falhou porque o repositório não contém as migrações-base Eparts necessárias para criar as tabelas. Os testes SQL Eparts e as demais verificações posteriores foram ignorados. Consulte a análise do run #46571011126 acima.
-- As alterações de código estão preparadas, mas as correções SQL Eparts ainda **não foram validadas pelo CI** nem aplicadas ao Supabase. Não fazer merge ou deploy até recuperar o schema-base versionado e obter sucesso na suíte PostgreSQL.
+- As correções SQL Eparts passaram na suíte PostgreSQL descartável no CI. Ainda não foram aplicadas ao Supabase de produção. Não fazer merge ou deploy até revisar as migrações Eparts restantes e concluir a comparação com o schema de produção.
 
 ## Limites desta auditoria
 
