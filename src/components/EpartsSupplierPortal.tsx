@@ -128,7 +128,68 @@ export default function EpartsSupplierPortal(){
     const payoutRows=filteredPayouts.map(p=>`<tr><td>${escapeHtml(date(p.paid_at))}</td><td>${money(p.amount)}</td><td>${escapeHtml(p.payment_method)}</td><td>${escapeHtml([p.reference,p.notes].filter(Boolean).join(' · ')||'—')}</td></tr>`).join('')
     const html=`<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>Relatório do fornecedor - ${escapeHtml(supplier?.name)}</title><style>
       *{box-sizing:border-box}body{font:12px Arial,sans-serif;color:#171717;margin:24px}h1{font-size:22px;margin:0 0 5px}h2{font-size:15px;margin:24px 0 9px;border-bottom:2px solid #b90024;padding-bottom:6px}.muted{color:#555;margin:0 0 18px}.summary{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:16px 0}.stat{border:1px solid #bbb;padding:10px;border-radius:6px}.stat span{display:block;color:#555;font-size:10px}.stat b{display:block;font-size:15px;margin-top:6px}table{width:100%;border-collapse:collapse;margin:8px 0 18px}th,td{border:1px solid #ccc;padding:7px;text-align:left;font-size:10px}th{background:#f0e5e6;color:#68101a}tr{break-inside:avoid}.empty{padding:12px;color:#555;border:1px dashed #aaa}@media print{body{margin:12mm}.no-print{display:none}.summary{grid-template-columns:repeat(4,1fr)}}
-    </style></head><body><h1>Relatório do fornecedor — EPARTS</h1><p><b>Fornecedor:</b> ${escapeHtml(supplier?.name||'—')}<br><b>Emitido em:</b> ${escapeHtml(new Date().toLocaleString('pt-BR'))}<br><b>${escapeHtml(period)}</b></p>
+    
+      /* Redesign visual isolado do Portal do Fornecedor EPARTS */
+      .ep-supplier-root{background:radial-gradient(ellipse at 50% -8%,#35101a 0%,#101116 42%,#08090c 82%)!important;padding:24px 18px 42px!important}
+      .ep-supplier-root:before,.ep-supplier-root:after{opacity:.28!important}
+      .ep-supplier-wrap{width:min(1320px,100%)!important}
+      .ep-supplier-brand{justify-content:flex-start!important;margin:4px 0 26px!important}
+      .ep-supplier-brand-mark{width:54px;height:54px;border-radius:16px;background:linear-gradient(145deg,#261018,#111319)!important}
+      .ep-supplier-brand b{font-size:clamp(30px,4vw,42px)!important;letter-spacing:1.5px!important}
+      .ep-supplier-brand small{font-size:9px!important;letter-spacing:2.4px!important}
+      .ep-supplier-top{align-items:center!important;padding:22px 24px;margin-bottom:16px!important;border:1px solid #373c47;border-radius:20px;background:linear-gradient(115deg,#1a1c24,#111218 72%,#210d16);box-shadow:0 14px 36px #0007}
+      .ep-supplier-top>div:first-child{width:auto!important}
+      .ep-supplier-top small{display:inline-block;margin-bottom:7px;font-size:10px!important;letter-spacing:2px!important}
+      .ep-supplier-top h1{font-size:clamp(25px,3vw,34px)!important;letter-spacing:-.6px}
+      .ep-supplier-top p{margin:5px 0 0;font-size:14px}
+      .ep-supplier-top>div:last-child{width:auto!important;justify-content:flex-end}
+      .ep-supplier-top button{min-height:42px;padding:9px 13px!important;border-radius:12px!important;background:#21131a!important}
+      .ep-supplier-filters{display:flex!important;justify-content:flex-end;gap:10px!important;margin:0 0 16px!important}
+      .ep-supplier-filters label{max-width:210px!important;color:#cbd0da!important;font-size:12px!important}
+      .ep-supplier-filters input{min-height:42px!important;border-color:#3c424e!important;background:#11141b!important;border-radius:11px!important}
+      .ep-supplier-grid{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:13px!important;margin:14px 0 18px!important}
+      .ep-supplier-stat{position:relative;min-height:104px;padding:17px 18px!important;border:1px solid #3e4551!important;border-left:3px solid #ff2948!important;border-radius:16px!important;background:linear-gradient(145deg,#1b1e26,#111319)!important;box-shadow:0 10px 24px #0005!important}
+      .ep-supplier-stat span{font-size:12px!important;line-height:1.4;color:#bfc5d0!important}
+      .ep-supplier-stat strong{margin-top:9px!important;font-size:clamp(19px,2vw,25px)!important;letter-spacing:-.4px;color:#fff!important}
+      .ep-supplier-stat.ep-positive{border-left-color:#12c878!important}
+      .ep-supplier-stat.ep-positive strong{color:#8df0bd!important}
+      .ep-supplier-card{padding:21px!important;margin-bottom:15px!important;border:1px solid #3b414c!important;border-radius:18px!important;background:linear-gradient(145deg,#191c23,#101218)!important;box-shadow:0 12px 30px #0006!important}
+      .ep-supplier-section-title{display:flex;align-items:center;gap:9px;margin-bottom:16px!important;color:#fff!important;font-size:18px!important;font-weight:800}
+      .ep-supplier-table-wrap{border:1px solid #343a45!important;border-radius:14px!important;background:#0e1015}
+      .ep-supplier-root table{min-width:760px!important}
+      .ep-supplier-root th{padding:13px 14px!important;background:#32121c!important;color:#ff9aaa!important;font-size:10px!important;letter-spacing:.8px!important}
+      .ep-supplier-root td{padding:14px!important;color:#f1f2f5!important;font-size:12px!important}
+      .ep-supplier-root tbody tr:hover{background:#ffffff08}
+      .ep-supplier-product-cell{display:flex;align-items:center;gap:11px;min-width:220px;font-weight:650;line-height:1.4}
+      .ep-supplier-product-cell img{width:44px;height:44px;flex:0 0 44px;object-fit:contain;padding:3px;border:1px solid #424956;border-radius:9px;background:#fff}
+      .ep-supplier-empty{padding:30px 16px!important;color:#b9c0cc!important;font-size:14px!important}
+      .ep-supplier-card>p{font-size:14px;line-height:1.65}
+      .ep-supplier-card form{max-width:680px}
+      .ep-supplier-card form label{color:#d9dde5!important;font-size:13px!important}
+      .ep-supplier-card form input{min-height:48px!important;border-color:#424956!important;background:#0c0e13!important;border-radius:12px!important}
+      .ep-supplier-card form button[type=submit]{min-height:48px;padding:12px 22px!important;border-radius:12px!important;box-shadow:0 8px 22px #ed16352c}
+      .ep-supplier-card .ep-supplier-stat{min-height:auto}
+      .ep-supplier-card .ep-supplier-grid{grid-template-columns:repeat(3,minmax(0,1fr))!important}
+      .ep-supplier-root>div>p[style*="text-align"]{margin-top:18px!important}
+      .ep-supplier-root>div>p[style*="text-align"] button{background:#21131a!important}
+      @media(min-width:900px){.ep-supplier-grid{grid-template-columns:repeat(3,minmax(0,1fr))!important}.ep-supplier-card .ep-supplier-grid{grid-template-columns:repeat(3,minmax(0,1fr))!important}}
+      @media(max-width:720px){
+        .ep-supplier-root{padding:calc(15px + env(safe-area-inset-top,0px)) 13px calc(26px + env(safe-area-inset-bottom,0px))!important}
+        .ep-supplier-brand{margin:3px 0 17px!important}.ep-supplier-brand-mark{width:48px;height:48px;flex:0 0 48px}.ep-supplier-brand b{font-size:31px!important}
+        .ep-supplier-top{display:flex!important;flex-direction:column!important;align-items:stretch!important;gap:14px!important;padding:18px 16px!important}
+        .ep-supplier-top>div:first-child{width:100%!important}.ep-supplier-top>div:last-child{width:100%!important;display:grid!important;grid-template-columns:1fr 1fr;justify-content:stretch!important}
+        .ep-supplier-top button{width:100%;min-height:43px!important;font-size:12px}.ep-supplier-top h1{font-size:25px!important}.ep-supplier-top p{font-size:13px}
+        .ep-supplier-filters{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:9px!important}.ep-supplier-filters label{max-width:none!important;font-size:11px!important}.ep-supplier-filters input{font-size:13px!important}
+        .ep-supplier-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:9px!important;margin:12px 0 14px!important}
+        .ep-supplier-stat{min-height:92px;padding:13px!important;border-radius:14px!important}.ep-supplier-stat span{font-size:10px!important}.ep-supplier-stat strong{font-size:18px!important;margin-top:7px!important}
+        .ep-supplier-card{padding:15px!important;margin-bottom:12px!important;border-radius:16px!important}.ep-supplier-section-title{font-size:16px!important;margin-bottom:13px!important}
+        .ep-supplier-card .ep-supplier-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:9px!important}
+        .ep-supplier-root th{padding:11px 10px!important}.ep-supplier-root td{padding:11px 10px!important}
+        .ep-supplier-card form{max-width:none}.ep-supplier-card form button[type=submit]{width:100%}.ep-supplier-empty{padding:24px 12px!important}
+      }
+      @media(max-width:380px){.ep-supplier-grid,.ep-supplier-card .ep-supplier-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}.ep-supplier-stat{padding:11px!important}.ep-supplier-stat strong{font-size:16px!important}.ep-supplier-brand b{font-size:28px!important}}
+    
+      </style></head><body><h1>Relatório do fornecedor — EPARTS</h1><p><b>Fornecedor:</b> ${escapeHtml(supplier?.name||'—')}<br><b>Emitido em:</b> ${escapeHtml(new Date().toLocaleString('pt-BR'))}<br><b>${escapeHtml(period)}</b></p>
     <div class="summary"><div class="stat"><span>Valor vendido</span><b>${money(gross)}</b></div><div class="stat"><span>Comissão EPARTS</span><b>${money(epartsCommission)}</b></div><div class="stat"><span>Parte do fornecedor</span><b>${money(supplierTotal)}</b></div><div class="stat"><span>Repasses pagos no período</span><b>${money(totalPaid)}</b></div></div>
     <h2>Vendas dos produtos</h2>${saleRows?`<table><thead><tr><th>Pedido</th><th>Data</th><th>Produto</th><th>SKU</th><th>Qtd.</th><th>Venda</th><th>EPARTS</th><th>Fornecedor</th><th>Status</th></tr></thead><tbody>${saleRows}</tbody></table>`:'<div class="empty">Nenhuma venda encontrada no período.</div>'}
     <h2>Produtos e estoque atual</h2>${productRows?`<table><thead><tr><th>Produto</th><th>SKU</th><th>Estoque</th><th>Custo unitário</th><th>Valor em estoque</th><th>Preço de venda</th></tr></thead><tbody>${productRows}</tbody></table>`:'<div class="empty">Nenhum produto vinculado.</div>'}
@@ -292,7 +353,7 @@ export default function EpartsSupplierPortal(){
           <div className="ep-supplier-stat ep-positive"><span>Seu valor após comissão</span><strong>{money(supplierTotal)}</strong></div>
         </div>
         <section className="ep-supplier-card" style={{marginBottom:14}}><h2 className="ep-supplier-section-title">Produtos vinculados</h2>
-          {products.length===0?<div className="ep-supplier-empty">Nenhum produto vinculado ao seu cadastro.</div>:<div className="ep-supplier-table-wrap"><table><thead><tr><th>PRODUTO</th><th>CÓDIGO</th><th>ESTOQUE ATUAL</th><th>CUSTO UNITÁRIO</th><th>VALOR EM ESTOQUE</th><th>PREÇO DE VENDA</th></tr></thead><tbody>{products.map(p=><tr key={p.id}><td>{p.name}</td><td>{p.sku||'—'}</td><td>{p.stock_quantity}</td><td>{money(p.cost_price)}</td><td>{money(Number(p.stock_quantity)*Number(p.cost_price))}</td><td>{money(p.sale_price)}</td></tr>)}</tbody></table></div>}
+          {products.length===0?<div className="ep-supplier-empty">Nenhum produto vinculado ao seu cadastro.</div>:<div className="ep-supplier-table-wrap"><table><thead><tr><th>PRODUTO</th><th>CÓDIGO</th><th>ESTOQUE ATUAL</th><th>CUSTO UNITÁRIO</th><th>VALOR EM ESTOQUE</th><th>PREÇO DE VENDA</th></tr></thead><tbody>{products.map(p=><tr key={p.id}><td><span className="ep-supplier-product-cell">{p.image_url&&<img src={p.image_url} alt="" loading="lazy"/>}<span>{p.name}</span></span></td><td>{p.sku||'—'}</td><td>{p.stock_quantity}</td><td>{money(p.cost_price)}</td><td>{money(Number(p.stock_quantity)*Number(p.cost_price))}</td><td>{money(p.sale_price)}</td></tr>)}</tbody></table></div>}
         </section>
         <section className="ep-supplier-card" style={{marginBottom:14}}><h2 className="ep-supplier-section-title">Vendas dos seus produtos</h2>
           {visibleItems.length===0?<div className="ep-supplier-empty">Nenhuma venda encontrada neste período.</div>:<div className="ep-supplier-table-wrap"><table><thead><tr><th>PEDIDO</th><th>DATA</th><th>PRODUTO</th><th>QTD.</th><th>VALOR</th><th>EPARTS</th><th>SUA PARTE</th><th>STATUS</th></tr></thead><tbody>{visibleItems.map(item=>{const sale=sales.find(x=>x.id===item.sale_id);return <tr key={item.id}><td>#{sale?.order_number||'—'}</td><td>{sale?date(sale.created_at):date(item.created_at)}</td><td>{item.product_name}</td><td>{item.quantity}</td><td>{money(item.line_total)}</td><td>{money(item.eparts_commission_amount)}</td><td>{money(item.supplier_amount)}</td><td>{sale?.payment_status||sale?.status||'—'}</td></tr>})}</tbody></table></div>}
