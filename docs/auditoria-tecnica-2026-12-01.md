@@ -82,7 +82,7 @@ Pontos para teste/revisão antes de produção:
 - **Correção preparada na branch:** a migração `20261201190000_eparts_stock_ledger_consistency.sql` atualiza as três RPCs afetadas para registrar movimentos `sale` e `sale_reversal`, preservando validações, transações, cálculo de comissão e grants existentes. O teste `supabase/tests/eparts_stock_ledger.sql` verifica que os cinco caminhos de venda/estorno têm registro no ledger e que os cancelamentos mantêm proteção contra estorno duplicado. O workflow CI foi atualizado para executar o teste.
 - Testar duas compras concorrentes para o mesmo produto, carrinho com produto repetido, estoque exato, estoque insuficiente, empresa diferente e reenvio da mesma solicitação.
 
-As três funções SQL públicas `eparts_public_catalog`, `eparts_public_categories` e `eparts_public_checkout` continuam marcadas como `SECURITY DEFINER` com `search_path=public`. O checkout está concedido a `anon`; catálogo e categorias a `anon` e `authenticated`. Manter os grants públicos necessários, mas endurecer o `search_path` e qualificar referências numa migração revisada, com testes de regressão. Nenhuma dessas funções foi alterada nesta etapa.
+As três funções SQL públicas `eparts_public_catalog`, `eparts_public_categories` e `eparts_public_checkout` continuam marcadas como `SECURITY DEFINER` com `search_path=public`. O checkout está concedido a `anon`; catálogo e categorias a `anon` e `authenticated`. Manter os grants públicos necessários, mas endurecer o `search_path` e qualificar referências numa migração revisada, com testes de regressão. A função de checkout foi atualizada apenas para registrar os movimentos de estoque; seu `search_path` permanece pendente de endurecimento.
 
 ## Cobertura atual de testes observada
 
@@ -111,7 +111,7 @@ Esses testes são uma boa base, mas o próprio checklist reconhece que não subs
 
 ## Status da correção preparada
 
-- Migração e teste foram adicionados somente à branch `audit/corrections-dec-2026`.
+- Migrações, testes de regressão e ajustes do workflow foram adicionados somente à branch `audit/corrections-dec-2026`.
 - O workflow continua disparando em `push`/`pull_request` para `main`; portanto, não foi acionado por esta branch. Não foi possível executar PostgreSQL localmente neste ambiente (cliente `psql` e Docker indisponíveis).
 - A correção está preparada, mas ainda **não foi validada pelo CI** nem aplicada ao Supabase. Não fazer merge ou deploy até o teste passar.
 
