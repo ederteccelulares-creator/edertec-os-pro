@@ -20,17 +20,20 @@ Configurar essas duas variáveis no ambiente de build da hospedagem (por exemplo
 
 **Nunca** colocar `service_role`, secret key ou qualquer segredo privilegiado em variável `VITE_*`, arquivo versionado, navegador ou mensagem pública.
 
-## 3. Aplicar o banco
+## 3. Histórico e aplicação do banco
 
-Aplicar uma única vez, em ordem crescente, todos os arquivos `supabase/migrations/0001_*.sql` até `0018_*.sql` no SQL Editor do projeto Supabase.
+**Não execute migrações em produção apenas seguindo a numeração dos arquivos.** O histórico deste repositório evoluiu além da sequência antiga 0001–0018, e o estado real do banco de produção precisa ser reconciliado com os arquivos versionados antes de qualquer aplicação.
 
-- [ ] Conferir o nome do arquivo antes de executar cada migração.
-- [ ] Aguardar a conclusão sem erro antes de seguir para a próxima.
-- [ ] Não pular migrações intermediárias.
-- [ ] Em caso de erro, parar; não executar migrações seguintes por tentativa.
-- [ ] Guardar o resultado de cada execução no registro de implantação.
+- [ ] Listar todos os arquivos atuais em `supabase/migrations/` e ordená-los pelo prefixo/timestamp.
+- [ ] Comparar a lista com o histórico de migrações registrado no projeto Supabase de destino.
+- [ ] Identificar migrações já aplicadas, ausentes, renomeadas, divergentes ou executadas manualmente.
+- [ ] Revisar o SQL de cada migração pendente e suas dependências; não presumir que uma migração antiga possa ser reaplicada.
+- [ ] Validar a sequência completa em PostgreSQL descartável usando o workflow de CI.
+- [ ] Fazer backup verificável e registrar o plano de rollback antes de qualquer mudança real.
+- [ ] Aplicar somente um plano de migração reconciliado e aprovado, preferencialmente primeiro em homologação.
+- [ ] Interromper o processo ao primeiro erro; não continuar por tentativa.
 
-As migrações criam tabelas, funções, triggers, índices e políticas RLS. O arquivo `0018_transactional_backup_restore.sql` também cria os bloqueios por organização usados para evitar gravações concorrentes durante a restauração.
+O workflow de build aplica as migrações versionadas em um PostgreSQL descartável e executa testes de segurança e isolamento. Isso valida a sequência do repositório, mas não prova que ela corresponde ao histórico do banco de produção. O workflow de deploy atual não aplica migrações automaticamente.
 
 ## 4. Autenticação
 
@@ -47,22 +50,25 @@ Em **Authentication → Providers**:
 
 ## 5. Edge Functions
 
-Publicar no projeto vinculado:
+O workflow `.github/workflows/deploy-supabase.yml` é manual e atualmente publica estas seis funções:
 
-```bash
-supabase link --project-ref SEU_PROJECT_REF
-supabase functions deploy invite-team
-supabase functions deploy export-organization
-supabase functions deploy validate-organization-backup
-supabase functions deploy restore-organization-backup
-```
+- `company-login`
+- `company-team`
+- `send-company-welcome`
+- `restore-company-backup`
+- `whatsapp-webhook`
+- `mercadopago-billing`
 
-A configuração `supabase/config.toml` mantém `verify_jwt = true` nas quatro funções. O Supabase fornece as variáveis internas `SUPABASE_URL`, `SUPABASE_ANON_KEY` e `SUPABASE_SERVICE_ROLE_KEY) ao ambiente da Edge Function. A chave privilegiada deve permanecer exclusivamente no ambiente seguro do Supabase.
+A lista de funções ativas no projeto Supabase é maior que essa lista versionada no workflow. Portanto:
 
-Opcional para convites:
-```bash
-supabase secrets set APP_SITE_URL=https://SEU-DOMINIO
-```
+- [ ] Conferir o código versionado e a versão atualmente implantada de cada função necessária.
+- [ ] Conferir os secrets exigidos por cada função e configurá-los somente no ambiente seguro do Supabase/GitHub.
+- [ ] Conferir individualmente `verify_jwt` em `supabase/config.toml` e validar o comportamento de autenticação esperado.
+- [ ] Executar verificações estáticas e testes específicos antes de incluir uma função no workflow.
+- [ ] Fazer deploy somente por execução manual aprovada do workflow, após validar o ambiente e o Project Ref.
+- [ ] Não implantar em lote funções ativas que ainda não tenham código versionado revisado.
+
+O workflow sincroniza secrets do Resend e não executa migrações do banco. Não habilite deploy automático nem amplie a lista de funções sem revisão de segurança. Nunca exponha `SUPABASE_SERVICE_ROLE_KEY` no frontend, em variáveis `VITE_*` ou no repositório.
 
 ## 6. Primeiro administrador da plataforma
 
@@ -105,4 +111,4 @@ Os testes automatizados em `.github/workflows/build.yml` são executados em Post
 
 ## Critério de liberação
 
-Não liberar para clientes nem inserir dados reais até que as migrações estejam aplicadas sem erro, as quatro Edge Functions estejam publicadas, as variáveis e URLs estejam corretas, os testes de duas empresas tenham passado em Supabase real e a revisão de segurança tenha sido concluída.
+Não liberar para clientes nem aplicar alterações no banco até que o histórico de migrações esteja reconciliado, o plano tenha sido validado em ambiente descartável/homologação, as Edge Functions necessárias tenham sido revisadas e publicadas manualmente, as variáveis e URLs estejam corretas, os testes de duas empresas tenham passado e a revisão de segurança tenha sido concluída.
