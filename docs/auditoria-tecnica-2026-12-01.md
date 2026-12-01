@@ -5,7 +5,7 @@ Base: `main`
 
 ## Escopo e segurança da execução
 
-Esta auditoria inicial consultou o repositório GitHub e o projeto Supabase de produção em modo de leitura. Foi criada uma branch isolada para preparar correções. Nenhuma migração, política RLS, permissão, função, configuração de Auth ou dado de produção foi alterado.
+Esta auditoria consultou o repositório GitHub e o projeto Supabase de produção em modo de leitura. As correções preparadas estão exclusivamente na branch `audit/corrections-dec-2026`; nenhuma migração, política RLS, permissão, função, configuração de Auth ou dado foi aplicado/alterado no projeto Supabase de produção.
 
 O projeto Supabase consultado está `ACTIVE_HEALTHY`, PostgreSQL 17.12. O projeto contém uma empresa Eparts ativa com o UUID usado nas funções públicas do catálogo.
 
@@ -15,7 +15,7 @@ O projeto Supabase consultado está `ACTIVE_HEALTHY`, PostgreSQL 17.12. O projet
 - O relatório de avisos aponta 8 funções `SECURITY DEFINER` executáveis por `anon`, 39 funções executáveis por `authenticated`, 27 avisos de otimização de políticas RLS, 24 ocorrências de políticas permissivas sobrepostas, 125 FKs sem índice de cobertura, 14 índices sem uso reportado, 2 índices duplicados e 11 tabelas com RLS habilitado sem política.
 - A proteção contra senhas comprometidas está desativada.
 - A lista de funções Edge ativas é maior que a lista publicada pelo workflow manual de deploy.
-- O workflow CI cobre build e testes de PostgreSQL para isolamento entre empresas, permissões financeiras e backup/restauração, mas não executa testes de integração no Supabase real e não contém uma suíte específica de regressão Eparts.
+- O workflow CI cobre build e testes de PostgreSQL para isolamento entre empresas, permissões financeiras e backup/restauração. Na branch de auditoria foi incluído um teste de regressão específico para RLS de fornecedores Eparts; ainda não foi executado por CI.
 
 ## Achados e ações recomendadas
 
@@ -65,13 +65,12 @@ O checklist `supabase/docs/production-go-live-checklist.md` ainda descreve uma s
 
 A leitura das policies RLS atuais encontrou um ponto que merece correção antes da próxima publicação:
 
-- A policy `eparts_supplier_payouts_read` permite SELECT quando o `user_id` do fornecedor corresponde a `auth.uid()`, e confere `supplier_id` + `company_id`, mas **não exige `eparts_suppliers.is_active = true`**. Diferentemente das policies de leitura de vendas, itens, produtos, marcas e solicitações de pagamento, essa policy não bloqueia explicitamente fornecedor inativo. Recomenda-se acrescentar a condição de fornecedor ativo e criar teste de regressão para fornecedor ativo/inativo e tentativa de leitura entre empresas.
-- A policy `eparts_supplier_self_read` também não exige `is_active`, mas expõe apenas o próprio registro do fornecedor. Revisar se a sessão do fornecedor deve perder toda leitura após desativação; se sim, adicionar o filtro também nessa policy.
+- A policy `eparts_supplier_payouts_read` não exigia `eparts_suppliers.is_active = true`, permitindo que um fornecedor desativado ainda lesse seus repasses.
+- A policy `eparts_supplier_self_read` também não exigia `is_active`, mantendo a leitura do próprio cadastro após desativação.
+- **Correção preparada na branch:** a migração `20261201183000_eparts_inactive_supplier_read_lockdown.sql` atualiza as duas policies para exigir fornecedor ativo. O teste `supabase/tests/eparts_supplier_security.sql` verifica essas condições e a permanência de RLS habilitado. O workflow de CI foi atualizado para executar esse teste depois das migrações.
 - A Edge Function `eparts-supplier-access` atualiza a senha de `supplier.user_id` quando esse vínculo já existe. Antes de permitir essa atualização, a função deve validar que o usuário Auth vinculado é efetivamente a conta daquele fornecedor (metadados `eparts_supplier`, `supplier_id` e `company_id`) e não uma conta compartilhada ou vinculada a outro fornecedor. A consulta de duplicidade de username, por outro lado, é global e evita colisões entre empresas.
 
 
-
-**Achado adicional confirmado — policy de repasses:** a policy `eparts_supplier_payouts_read` não exige que o fornecedor esteja ativo, ao contrário das policies de vendas/itens/produtos. Recomenda-se condicionar a leitura a `s.is_active=true` e testar fornecedor desativado. A policy `eparts_supplier_self_read` também não exige atividade, embora permita apenas a leitura do próprio cadastro; decidir se o fornecedor desativado deve perder esse acesso.
 
 ### P1 — Checkout público Eparts e trilha de estoque
 
@@ -82,7 +81,7 @@ Pontos para teste/revisão antes de produção:
 - A função `eparts_public_checkout` atualiza `eparts_products.stock_quantity` diretamente e não grava um movimento em `eparts_stock_movements`. A RPC `eparts_update_sale` também devolve estoque ao cancelar, mas não grava movimento de estorno. O cancelamento do PDV (`eparts_cancel_pos_sale`) registra movimento `sale_reversal`. Padronizar o ledger para checkout público, venda administrativa e cancelamento, e criar testes que conciliem saldo do produto com a soma dos movimentos.
 - Testar duas compras concorrentes para o mesmo produto, carrinho com produto repetido, estoque exato, estoque insuficiente, empresa diferente e reenvio da mesma solicitação.
 
-As três funções SQL públicas `eparts_public_catalog`, `eparts_public_categories` e `eparts_public_checkout` continuam marcadas como `SECURITY DEFINER` com `search_path=public`. O checkout está concedido a `anon`; catálogo e categorias a `anon` e `authenticated`. Manter os grants públicos necessários, mas endurecer o `search_path` e qualificar referências numa migração revisada, com testes de regressão. Nenhuma dessas policies ou funções foi alterada nesta etapa.
+As três funções SQL públicas `eparts_public_catalog`, `eparts_public_categories` e `eparts_public_checkout` continuam marcadas como `SECURITY DEFINER` com `search_path=public`. O checkout está concedido a `anon`; catálogo e categorias a `anon` e `authenticated`. Manter os grants públicos necessários, mas endurecer o `search_path` e qualificar referências numa migração revisada, com testes de regressão. Nenhuma dessas funções foi alterada nesta etapa.
 
 ## Cobertura atual de testes observada
 
@@ -93,6 +92,7 @@ O workflow de build executa:
 - Testes de isolamento de duas empresas.
 - Testes de permissões do perfil financeiro.
 - Testes de segurança do schema da empresa.
+- Teste de regressão RLS dos fornecedores Eparts (adicionado nesta branch; execução pendente).
 - Testes transacionais de backup/restauração.
 
 Esses testes são uma boa base, mas o próprio checklist reconhece que não substituem smoke tests de integração no Supabase real. Não executar testes destrutivos em produção.
@@ -106,6 +106,12 @@ Esses testes são uma boa base, mas o próprio checklist reconhece que não subs
 5. Atualizar workflow e checklist de deploy após confirmar código, secrets e versões efetivamente publicadas.
 6. Otimizar políticas RLS e índices com testes de autorização e medições.
 7. Executar smoke tests com duas empresas fictícias em homologação; só então preparar mudanças de produção.
+
+## Status da correção preparada
+
+- Migração e teste foram adicionados somente à branch `audit/corrections-dec-2026`.
+- O workflow continua disparando em `push`/`pull_request` para `main`; portanto, não foi acionado por esta branch. Não foi possível executar PostgreSQL localmente neste ambiente (cliente `psql` e Docker indisponíveis).
+- A correção está preparada, mas ainda **não foi validada pelo CI** nem aplicada ao Supabase. Não fazer merge ou deploy até o teste passar.
 
 ## Limites desta auditoria
 
