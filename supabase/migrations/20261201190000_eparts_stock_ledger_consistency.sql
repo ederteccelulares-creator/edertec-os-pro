@@ -118,7 +118,13 @@ begin
     select * into v_product from public.eparts_products
     where id=(v_item->>'product_id')::uuid and company_id=p_company_id for update;
     if not found or not v_product.is_active then raise exception 'Produto não encontrado ou inativo.'; end if;
-    if v_product.stock_quantity < v_qty then raise exception 'Estoque insuficiente para o produto: %.',v_product.name; end if;
+    if v_product.stock_quantity < (
+      select coalesce(sum((cart_item->>'quantity')::numeric),0)
+      from jsonb_array_elements(p_items) as cart_item
+      where (cart_item->>'product_id')::uuid=v_product.id
+    ) then
+      raise exception 'Estoque insuficiente para o produto: %.',v_product.name;
+    end if;
 
     v_supplier_id := v_product.supplier_id;
     if v_supplier_id is null and v_product.brand_id is not null then
