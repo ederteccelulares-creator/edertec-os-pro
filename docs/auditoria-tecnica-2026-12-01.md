@@ -69,13 +69,17 @@ A leitura das policies RLS atuais encontrou um ponto que merece correção antes
 - A policy `eparts_supplier_self_read` também não exige `is_active`, mas expõe apenas o próprio registro do fornecedor. Revisar se a sessão do fornecedor deve perder toda leitura após desativação; se sim, adicionar o filtro também nessa policy.
 - A Edge Function `eparts-supplier-access` atualiza a senha de `supplier.user_id` quando esse vínculo já existe. Antes de permitir essa atualização, a função deve validar que o usuário Auth vinculado é efetivamente a conta daquele fornecedor (metadados `eparts_supplier`, `supplier_id` e `company_id`) e não uma conta compartilhada ou vinculada a outro fornecedor. A consulta de duplicidade de username, por outro lado, é global e evita colisões entre empresas.
 
+
+
+**Achado adicional confirmado — policy de repasses:** a policy `eparts_supplier_payouts_read` não exige que o fornecedor esteja ativo, ao contrário das policies de vendas/itens/produtos. Recomenda-se condicionar a leitura a `s.is_active=true` e testar fornecedor desativado. A policy `eparts_supplier_self_read` também não exige atividade, embora permita apenas a leitura do próprio cadastro; decidir se o fornecedor desativado deve perder esse acesso.
+
 ### P1 — Checkout público Eparts e trilha de estoque
 
 A função `eparts_public_checkout` bloqueia as linhas de produto com `FOR UPDATE`, agrega quantidades repetidas por produto, verifica disponibilidade e realiza a baixa dentro da mesma transação. O cálculo de comissão de 12% e a separação por fornecedor estão registrados nos itens da venda.
 
 Pontos para teste/revisão antes de produção:
-- A venda pública é criada com status `pending` e `payment_status='pending'`, mas o estoque é baixado imediatamente. Definir e testar o prazo de expiração/cancelamento e a restituição de estoque para pedidos não pagos, evitando reserva indefinida.
-- Confirmar que toda baixa pública gera movimento correspondente em `eparts_stock_movements`; a função observada atualiza `eparts_products.stock_quantity` diretamente e não insere movimento de estoque no próprio corpo da função.
+- A venda pública é criada com status `pending` e `payment_status='pending'`, mas o estoque é baixado imediatamente. Foi localizada a RPC administrativa `eparts_update_sale`, que devolve o estoque ao cancelar um pedido ainda não cancelado; não foi localizada rotina de expiração automática para pedidos públicos pendentes. Definir prazo e processo operacional para pedidos não pagos, evitando reserva indefinida.
+- A função `eparts_public_checkout` atualiza `eparts_products.stock_quantity` diretamente e não grava um movimento em `eparts_stock_movements`. A RPC `eparts_update_sale` também devolve estoque ao cancelar, mas não grava movimento de estorno. O cancelamento do PDV (`eparts_cancel_pos_sale`) registra movimento `sale_reversal`. Padronizar o ledger para checkout público, venda administrativa e cancelamento, e criar testes que conciliem saldo do produto com a soma dos movimentos.
 - Testar duas compras concorrentes para o mesmo produto, carrinho com produto repetido, estoque exato, estoque insuficiente, empresa diferente e reenvio da mesma solicitação.
 
 As três funções SQL públicas `eparts_public_catalog`, `eparts_public_categories` e `eparts_public_checkout` continuam marcadas como `SECURITY DEFINER` com `search_path=public`. O checkout está concedido a `anon`; catálogo e categorias a `anon` e `authenticated`. Manter os grants públicos necessários, mas endurecer o `search_path` e qualificar referências numa migração revisada, com testes de regressão. Nenhuma dessas policies ou funções foi alterada nesta etapa.
