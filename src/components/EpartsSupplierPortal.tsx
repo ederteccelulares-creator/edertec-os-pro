@@ -405,7 +405,7 @@ export default function EpartsSupplierPortal(){
         <section className="ep-supplier-card ep-supplier-products-card" style={{marginBottom:14}}>
           <div className="ep-supplier-products-heading">
             <h2 className="ep-supplier-section-title">Produtos vinculados <span className="ep-supplier-products-count">{products.length}</span></h2>
-            {products.length>3&&<button type="button" className="ep-supplier-view-all" onClick={()=>setShowAllProducts(v=>!v)}>{showAllProducts?'Mostrar menos':'Ver todos os produtos'} <span aria-hidden="true">{showAllProducts?'↑':'→'}</span></button>}
+            <button type="button" className="ep-supplier-view-all" onClick={()=>setShowAllProducts(v=>!v)}>{showAllProducts?'Mostrar menos':'Ver todos os produtos'} <span aria-hidden="true">{showAllProducts?'↑':'→'}</span></button>
           </div>
           {products.length===0?<div className="ep-supplier-empty">Nenhum produto vinculado ao seu cadastro.</div>:<div className="ep-supplier-table-wrap"><table><thead><tr><th>PRODUTO</th><th>CÓDIGO / SKU</th><th>ESTOQUE</th><th>CUSTO UNITÁRIO</th><th>VALOR EM ESTOQUE</th><th>PREÇO DE VENDA</th></tr></thead><tbody>{(showAllProducts?products:products.slice(0,3)).map(p=><tr key={p.id}><td><span className="ep-supplier-product-cell">{p.image_url&&<img src={p.image_url} alt="" loading="lazy" style={{width:44,height:44,minWidth:44,maxWidth:44,minHeight:44,maxHeight:44,objectFit:'contain',display:'block',flex:'0 0 44px'}}/>}<span>{p.name}</span></span></td><td>{p.sku||'—'}</td><td>{p.stock_quantity}</td><td>{money(p.cost_price)}</td><td>{money(Number(p.stock_quantity)*Number(p.cost_price))}</td><td>{money(p.sale_price)}</td></tr>)}</tbody></table></div>}
         </section>
