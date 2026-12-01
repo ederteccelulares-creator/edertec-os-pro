@@ -111,15 +111,15 @@ Esses testes são uma boa base, mas o próprio checklist reconhece que não subs
 7. Executar smoke tests com duas empresas fictícias em homologação; só então preparar mudanças de produção.
 
 
-### P1 — Histórico de migrações Eparts ausente no repositório
+### P1 — Recuperação do histórico de migrações Eparts
 
-A consulta de histórico do Supabase confirma que a produção aplicou migrações Eparts entre 20261127105001 e 20261130031425. Treze arquivos-base foram recuperados da branch antiga e restaurados no repositório com os números de versão correspondentes ao histórico de produção: núcleo comercial, vendas, validação de estoque, catálogo público, checkout, gestão de pedidos, histórico, repasses, PDV, código de barras, vínculos de marca e atribuição de vendas por fornecedor. Ainda faltam outras migrações Eparts posteriores (permissões, acesso por username, solicitações de repasse e categorias, entre outras), que precisam ser recuperadas antes de considerar o histórico do módulo integralmente versionado.
+A consulta de histórico do Supabase confirma 28 migrações Eparts aplicadas em produção entre 20261127105001 e 20261130031425. Dezoito arquivos foram recuperados de branches antigas do GitHub; os outros dez, cujos fontes não estavam nessas branches, foram reconstruídos a partir do schema, grants, policies e definições atuais das funções em produção. Todos foram adicionados à branch de auditoria com os números de versão correspondentes ao histórico remoto. Os arquivos reconstruídos estão identificados pelo conteúdo e devem ser revisados antes de qualquer publicação.
 
-O primeiro run #46571011126 falhou porque o schema-base Eparts não estava no repositório. Após recuperar 13 migrações originais, o run [#46571468032](https://github.com/ederteccelulares-creator/edertec-os-pro/actions/runs/46571468032) concluiu com **success nos dois jobs**:
+O primeiro run #46571011126 falhou porque o schema-base Eparts não estava no repositório. Após recuperar e reconstruir as 28 migrações, o run [#46572145218](https://github.com/ederteccelulares-creator/edertec-os-pro/actions/runs/46572145218) concluiu com **success nos dois jobs**:
 - Job build: build Vite, verificações Deno e teste unitário do helper de identidade Auth passaram.
-- Job PostgreSQL: todas as migrações disponíveis foram aplicadas e passaram os testes de segurança do schema, ledger Eparts, RLS de fornecedores, isolamento entre empresas, perfil Financeiro e backup/restauração.
+- Job PostgreSQL: as 28 migrações Eparts e as demais migrações do repositório foram aplicadas no banco descartável. Passaram os testes de segurança do schema, ledger Eparts, RLS de fornecedores e solicitações de repasse, categorias, isolamento entre empresas, perfil Financeiro e backup/restauração.
 
-A validação cobre o conjunto recuperado e as correções atuais, mas não significa que todas as migrações Eparts aplicadas em produção já estejam versionadas. Recuperar as migrações Eparts restantes antes de considerar o histórico do módulo completo.
+O CI agora consegue reconstruir o schema Eparts e validar as correções SQL em ambiente descartável. As dez migrações reconstruídas a partir do estado de produção ainda precisam de revisão manual de conteúdo antes de qualquer publicação.
 
 ### P2 — Expiração de pedidos públicos pendentes
 
@@ -133,8 +133,8 @@ A RPC eparts_create_sale validava cada linha isoladamente, permitindo que duas l
 
 ## Status da correção preparada
 
-- Treze migrações-base Eparts recuperadas, migrações de correção, Edge Function recuperada e endurecida, helper de identidade, testes de regressão e ajustes do workflow foram adicionados somente à branch `audit/corrections-dec-2026`.
-- O workflow foi habilitado temporariamente para a branch de auditoria para validar as correções e voltou a disparar em `push` somente para `main`. O run #46571468032 concluiu com sucesso nos jobs de build e PostgreSQL.
+- Vinte e oito migrações Eparts (18 recuperadas de branches antigas e 10 reconstruídas a partir do schema de produção), migrações de correção, Edge Function recuperada e endurecida, helper de identidade, testes de regressão e ajustes do workflow foram adicionados somente à branch `audit/corrections-dec-2026`.
+- O workflow foi habilitado temporariamente para a branch de auditoria para validar o conjunto completo e voltou a disparar em `push` somente para `main`. O run #46572145218 concluiu com sucesso nos jobs de build e PostgreSQL.
 - As correções SQL Eparts passaram na suíte PostgreSQL descartável no CI. Ainda não foram aplicadas ao Supabase de produção. Não fazer merge ou deploy até revisar as migrações Eparts restantes e concluir a comparação com o schema de produção.
 
 ## Limites desta auditoria
