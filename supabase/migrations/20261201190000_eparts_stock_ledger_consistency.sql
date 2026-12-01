@@ -102,6 +102,7 @@ declare
   v_discount numeric(12,2) := coalesce(p_discount,0);
   v_total numeric(12,2);
   v_before numeric(12,3);
+  v_group record;
 begin
   if auth.uid() is null then raise exception 'Autenticação necessária.'; end if;
   if not exists (
@@ -113,6 +114,190 @@ begin
     raise exception 'O pedido precisa conter pelo menos um produto.';
   end if;
   if v_shipping<0 or v_discount<0 then raise exception 'Frete e desconto não podem ser negativos.'; end if;
+
+  -- Validate all lines, then lock each distinct product in stable order and
+  -- compare stock with the aggregate cart quantity to prevent overselling
+  -- when the same product appears more than once in the request.
+  for v_item in select value from jsonb_array_elements(p_items)
+  loop
+    if jsonb_typeof(v_item)<>'object'
+      or coalesce(v_item->>'product_id','') !~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}  loop
+    if coalesce(v_item->>'product_id','')='' then raise exception 'Produto inválido no pedido.'; end if;
+    v_qty := (v_item->>'quantity')::numeric;
+    if v_qty<=0 then raise exception 'Quantidade deve ser maior que zero.'; end if;
+    select * into v_product from public.eparts_products
+    where id=(v_item->>'product_id')::uuid and company_id=p_company_id for update;
+    if not found or not v_product.is_active then raise exception 'Produto não encontrado ou inativo.'; end if;
+    if v_product.stock_quantity < v_qty then raise exception 'Estoque insuficiente para o produto: %.',v_product.name; end if;
+
+    v_supplier_id := v_product.supplier_id;
+    if v_supplier_id is null and v_product.brand_id is not null then
+      select count(*), (array_agg(sb.supplier_id order by sb.supplier_id))[1] into v_brand_supplier_count, v_supplier_id
+      from public.eparts_supplier_brands sb
+      where sb.company_id=p_company_id and sb.brand_id=v_product.brand_id;
+      if v_brand_supplier_count>1 then
+        raise exception 'A marca do produto % está vinculada a mais de um fornecedor. Ajuste o vínculo antes de vender.',v_product.name;
+      end if;
+    end if;
+
+    v_line_total := round(v_product.sale_price*v_qty,2);
+    v_commission := round(v_line_total*0.12,2);
+    v_subtotal := v_subtotal+v_line_total;
+    v_commission_total := v_commission_total+v_commission;
+    v_supplier_total := v_supplier_total+(v_line_total-v_commission);
+  end loop;
+
+  v_total := v_subtotal-v_discount+v_shipping;
+  if v_discount>v_subtotal or v_total<0 then raise exception 'Desconto maior que o subtotal.'; end if;
+
+  insert into public.eparts_sales(
+    company_id,customer_id,source,status,payment_status,payment_method,
+    subtotal,discount,shipping_amount,total_amount,eparts_commission_rate,
+    eparts_commission_amount,supplier_amount,customer_name,customer_email,
+    customer_phone,customer_address,notes
+  ) values (
+    p_company_id,p_customer_id,'admin','confirmed','pending',p_payment_method,
+    v_subtotal,v_discount,v_shipping,v_total,12.00,v_commission_total,
+    v_supplier_total,p_customer_name,p_customer_email,p_customer_phone,
+    coalesce(p_customer_address,'{}'::jsonb),p_notes
+  ) returning id into v_sale_id;
+
+  for v_item in select value from jsonb_array_elements(p_items)
+  loop
+    v_qty := (v_item->>'quantity')::numeric;
+    select * into v_product from public.eparts_products
+    where id=(v_item->>'product_id')::uuid and company_id=p_company_id for update;
+    v_supplier_id := v_product.supplier_id;
+    if v_supplier_id is null and v_product.brand_id is not null then
+      select count(*), min(sb.supplier_id) into v_brand_supplier_count, v_supplier_id
+      from public.eparts_supplier_brands sb
+      where sb.company_id=p_company_id and sb.brand_id=v_product.brand_id;
+      if v_brand_supplier_count>1 then
+        raise exception 'A marca do produto % está vinculada a mais de um fornecedor. Ajuste o vínculo antes de vender.',v_product.name;
+      end if;
+    end if;
+    v_line_total := round(v_product.sale_price*v_qty,2);
+    v_commission := round(v_line_total*0.12,2);
+    insert into public.eparts_sale_items(
+      company_id,sale_id,product_id,supplier_id,product_name,sku,
+      quantity,unit_price,line_total,eparts_commission_amount,supplier_amount
+    ) values (
+      p_company_id,v_sale_id,v_product.id,v_supplier_id,v_product.name,
+      v_product.sku,v_qty,v_product.sale_price,v_line_total,v_commission,
+      v_line_total-v_commission
+    );
+    v_before := v_product.stock_quantity;
+    update public.eparts_products set stock_quantity=stock_quantity-v_qty,updated_at=now()
+    where id=v_product.id and company_id=p_company_id;
+    insert into public.eparts_stock_movements(company_id,product_id,sale_id,movement_type,quantity,stock_before,stock_after,note,created_by)
+    values(p_company_id,v_product.id,v_sale_id,'sale',v_qty,v_before,v_before-v_qty,
+      'Pedido administrativo',auth.uid());
+  end loop;
+  return v_sale_id;
+end;
+$function$
+
+
+
+      or coalesce(v_item->>'quantity','') !~ '^[0-9]+([.][0-9]+)?  loop
+    if coalesce(v_item->>'product_id','')='' then raise exception 'Produto inválido no pedido.'; end if;
+    v_qty := (v_item->>'quantity')::numeric;
+    if v_qty<=0 then raise exception 'Quantidade deve ser maior que zero.'; end if;
+    select * into v_product from public.eparts_products
+    where id=(v_item->>'product_id')::uuid and company_id=p_company_id for update;
+    if not found or not v_product.is_active then raise exception 'Produto não encontrado ou inativo.'; end if;
+    if v_product.stock_quantity < v_qty then raise exception 'Estoque insuficiente para o produto: %.',v_product.name; end if;
+
+    v_supplier_id := v_product.supplier_id;
+    if v_supplier_id is null and v_product.brand_id is not null then
+      select count(*), (array_agg(sb.supplier_id order by sb.supplier_id))[1] into v_brand_supplier_count, v_supplier_id
+      from public.eparts_supplier_brands sb
+      where sb.company_id=p_company_id and sb.brand_id=v_product.brand_id;
+      if v_brand_supplier_count>1 then
+        raise exception 'A marca do produto % está vinculada a mais de um fornecedor. Ajuste o vínculo antes de vender.',v_product.name;
+      end if;
+    end if;
+
+    v_line_total := round(v_product.sale_price*v_qty,2);
+    v_commission := round(v_line_total*0.12,2);
+    v_subtotal := v_subtotal+v_line_total;
+    v_commission_total := v_commission_total+v_commission;
+    v_supplier_total := v_supplier_total+(v_line_total-v_commission);
+  end loop;
+
+  v_total := v_subtotal-v_discount+v_shipping;
+  if v_discount>v_subtotal or v_total<0 then raise exception 'Desconto maior que o subtotal.'; end if;
+
+  insert into public.eparts_sales(
+    company_id,customer_id,source,status,payment_status,payment_method,
+    subtotal,discount,shipping_amount,total_amount,eparts_commission_rate,
+    eparts_commission_amount,supplier_amount,customer_name,customer_email,
+    customer_phone,customer_address,notes
+  ) values (
+    p_company_id,p_customer_id,'admin','confirmed','pending',p_payment_method,
+    v_subtotal,v_discount,v_shipping,v_total,12.00,v_commission_total,
+    v_supplier_total,p_customer_name,p_customer_email,p_customer_phone,
+    coalesce(p_customer_address,'{}'::jsonb),p_notes
+  ) returning id into v_sale_id;
+
+  for v_item in select value from jsonb_array_elements(p_items)
+  loop
+    v_qty := (v_item->>'quantity')::numeric;
+    select * into v_product from public.eparts_products
+    where id=(v_item->>'product_id')::uuid and company_id=p_company_id for update;
+    v_supplier_id := v_product.supplier_id;
+    if v_supplier_id is null and v_product.brand_id is not null then
+      select count(*), min(sb.supplier_id) into v_brand_supplier_count, v_supplier_id
+      from public.eparts_supplier_brands sb
+      where sb.company_id=p_company_id and sb.brand_id=v_product.brand_id;
+      if v_brand_supplier_count>1 then
+        raise exception 'A marca do produto % está vinculada a mais de um fornecedor. Ajuste o vínculo antes de vender.',v_product.name;
+      end if;
+    end if;
+    v_line_total := round(v_product.sale_price*v_qty,2);
+    v_commission := round(v_line_total*0.12,2);
+    insert into public.eparts_sale_items(
+      company_id,sale_id,product_id,supplier_id,product_name,sku,
+      quantity,unit_price,line_total,eparts_commission_amount,supplier_amount
+    ) values (
+      p_company_id,v_sale_id,v_product.id,v_supplier_id,v_product.name,
+      v_product.sku,v_qty,v_product.sale_price,v_line_total,v_commission,
+      v_line_total-v_commission
+    );
+    v_before := v_product.stock_quantity;
+    update public.eparts_products set stock_quantity=stock_quantity-v_qty,updated_at=now()
+    where id=v_product.id and company_id=p_company_id;
+    insert into public.eparts_stock_movements(company_id,product_id,sale_id,movement_type,quantity,stock_before,stock_after,note,created_by)
+    values(p_company_id,v_product.id,v_sale_id,'sale',v_qty,v_before,v_before-v_qty,
+      'Pedido administrativo',auth.uid());
+  end loop;
+  return v_sale_id;
+end;
+$function$
+
+
+
+      or (v_item->>'quantity')::numeric<=0 then
+      raise exception 'Produto ou quantidade inválida no pedido.';
+    end if;
+  end loop;
+
+  for v_group in
+    select (value->>'product_id')::uuid product_id,
+           sum((value->>'quantity')::numeric) total_quantity
+    from jsonb_array_elements(p_items)
+    group by (value->>'product_id')::uuid
+    order by (value->>'product_id')::uuid
+  loop
+    select * into v_product from public.eparts_products
+    where id=v_group.product_id and company_id=p_company_id for update;
+    if not found or not v_product.is_active then
+      raise exception 'Produto não encontrado ou inativo.';
+    end if;
+    if v_product.stock_quantity < v_group.total_quantity then
+      raise exception 'Estoque insuficiente para o produto: %.',v_product.name;
+    end if;
+  end loop;
 
   for v_item in select value from jsonb_array_elements(p_items)
   loop
