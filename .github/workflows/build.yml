@@ -26,6 +26,8 @@ jobs:
         run: deno check supabase/functions/restore-company-backup/index.ts
       - name: Check Eparts supplier access Edge Function
         run: deno check supabase/functions/eparts-supplier-access/index.ts
+      - name: Test Eparts supplier Auth identity helper
+        run: deno test supabase/functions/_shared/eparts_supplier_identity_test.ts
 
   database-migrations:
     name: PostgreSQL migration and security checks
