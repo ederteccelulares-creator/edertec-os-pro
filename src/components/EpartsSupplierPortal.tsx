@@ -354,6 +354,16 @@ export default function EpartsSupplierPortal(){
       .ep-supplier-notice{color:#c8ced8!important}
       .ep-supplier-root table th{background:#30111b!important;color:#ff9aaa!important}
       .ep-supplier-root table td{color:#f1f2f5!important;border-color:#373c46!important}
+
+      /* Lista resumida de produtos com expansão sob demanda */
+      .ep-supplier-products-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}
+      .ep-supplier-products-heading .ep-supplier-section-title{margin:0!important}
+      .ep-supplier-products-count{display:inline-flex;align-items:center;justify-content:center;min-width:25px;height:25px;padding:0 7px;border-radius:999px;background:#32121b;color:#ff9aaa;font-size:11px}
+      .ep-supplier-root .ep-supplier-products-heading .ep-supplier-view-all{min-height:34px;padding:6px 10px!important;border:1px solid #ff3655!important;border-radius:9px!important;background:#21131a!important;color:#ff7187!important;font-size:12px;font-weight:800;white-space:nowrap}
+      .ep-supplier-root .ep-supplier-products-heading .ep-supplier-view-all span{font-size:16px}
+      .ep-supplier-products-card .ep-supplier-table-wrap{max-height:none}
+      @media(max-width:720px){.ep-supplier-products-heading{align-items:flex-start}.ep-supplier-root .ep-supplier-products-heading .ep-supplier-view-all{font-size:11px;padding:6px 8px!important}.ep-supplier-products-heading .ep-supplier-section-title{font-size:15px!important}}
+
       `}
       </style>
     <div className="ep-supplier-wrap">
