@@ -34,6 +34,7 @@ export default function EpartsSupplierPortal(){
   const [notice,setNotice]=useState(()=>new URLSearchParams(window.location.search).get('acesso')==='pronto'?'Acesso do fornecedor salvo com sucesso. Entre com o usuário e a senha cadastrados.':'')
   const [from,setFrom]=useState('')
   const [to,setTo]=useState('')
+  const [showAllProducts,setShowAllProducts]=useState(false)
 
   async function loadSupplier(userId:string){
     if(!supplierSupabase) return
@@ -206,6 +207,16 @@ export default function EpartsSupplierPortal(){
       .ep-supplier-root .ep-supplier-table-wrap td{height:62px!important;max-height:62px!important;overflow:hidden}
       @media(max-width:720px){.ep-supplier-root .ep-supplier-product-cell img{width:40px!important;height:40px!important;min-width:40px!important;max-width:40px!important;min-height:40px!important;max-height:40px!important;flex-basis:40px!important}}
 
+      
+      /* Lista resumida de produtos com expansão sob demanda */
+      .ep-supplier-products-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}
+      .ep-supplier-products-heading .ep-supplier-section-title{margin:0!important}
+      .ep-supplier-products-count{display:inline-flex;align-items:center;justify-content:center;min-width:25px;height:25px;padding:0 7px;border-radius:999px;background:#32121b;color:#ff9aaa;font-size:11px}
+      .ep-supplier-root .ep-supplier-products-heading .ep-supplier-view-all{min-height:34px;padding:6px 10px!important;border:1px solid #ff3655!important;border-radius:9px!important;background:#21131a!important;color:#ff7187!important;font-size:12px;font-weight:800;white-space:nowrap}
+      .ep-supplier-root .ep-supplier-products-heading .ep-supplier-view-all span{font-size:16px}
+      .ep-supplier-products-card .ep-supplier-table-wrap{max-height:none}
+      @media(max-width:720px){.ep-supplier-products-heading{align-items:flex-start}.ep-supplier-root .ep-supplier-products-heading .ep-supplier-view-all{font-size:11px;padding:6px 8px!important}.ep-supplier-products-heading .ep-supplier-section-title{font-size:15px!important}}
+
       </style></head><body><h1>Relatório do fornecedor — EPARTS</h1><p><b>Fornecedor:</b> ${escapeHtml(supplier?.name||'—')}<br><b>Emitido em:</b> ${escapeHtml(new Date().toLocaleString('pt-BR'))}<br><b>${escapeHtml(period)}</b></p>
     <div class="summary"><div class="stat"><span>Valor vendido</span><b>${money(gross)}</b></div><div class="stat"><span>Comissão EPARTS</span><b>${money(epartsCommission)}</b></div><div class="stat"><span>Parte do fornecedor</span><b>${money(supplierTotal)}</b></div><div class="stat"><span>Repasses pagos no período</span><b>${money(totalPaid)}</b></div></div>
     <h2>Vendas dos produtos</h2>${saleRows?`<table><thead><tr><th>Pedido</th><th>Data</th><th>Produto</th><th>SKU</th><th>Qtd.</th><th>Venda</th><th>EPARTS</th><th>Fornecedor</th><th>Status</th></tr></thead><tbody>${saleRows}</tbody></table>`:'<div class="empty">Nenhuma venda encontrada no período.</div>'}
@@ -369,8 +380,12 @@ export default function EpartsSupplierPortal(){
           <div className="ep-supplier-stat ep-highlight"><span>Comissão EPARTS ({commissionRate.toLocaleString('pt-BR',{maximumFractionDigits:2})}%)</span><strong>{money(epartsCommission)}</strong></div>
           <div className="ep-supplier-stat ep-positive"><span>Seu valor após comissão</span><strong>{money(supplierTotal)}</strong></div>
         </div>
-        <section className="ep-supplier-card" style={{marginBottom:14}}><h2 className="ep-supplier-section-title">Produtos vinculados</h2>
-          {products.length===0?<div className="ep-supplier-empty">Nenhum produto vinculado ao seu cadastro.</div>:<div className="ep-supplier-table-wrap"><table><thead><tr><th>PRODUTO</th><th>CÓDIGO</th><th>ESTOQUE ATUAL</th><th>CUSTO UNITÁRIO</th><th>VALOR EM ESTOQUE</th><th>PREÇO DE VENDA</th></tr></thead><tbody>{products.map(p=><tr key={p.id}><td><span className="ep-supplier-product-cell">{p.image_url&&<img src={p.image_url} alt="" loading="lazy" style={{width:44,height:44,minWidth:44,maxWidth:44,minHeight:44,maxHeight:44,objectFit:'contain',display:'block',flex:'0 0 44px'}}/>}<span>{p.name}</span></span></td><td>{p.sku||'—'}</td><td>{p.stock_quantity}</td><td>{money(p.cost_price)}</td><td>{money(Number(p.stock_quantity)*Number(p.cost_price))}</td><td>{money(p.sale_price)}</td></tr>)}</tbody></table></div>}
+        <section className="ep-supplier-card ep-supplier-products-card" style={{marginBottom:14}}>
+          <div className="ep-supplier-products-heading">
+            <h2 className="ep-supplier-section-title">Produtos vinculados <span className="ep-supplier-products-count">{products.length}</span></h2>
+            {products.length>3&&<button type="button" className="ep-supplier-view-all" onClick={()=>setShowAllProducts(v=>!v)}>{showAllProducts?'Mostrar menos':'Ver todos os produtos'} <span aria-hidden="true">{showAllProducts?'↑':'→'}</span></button>}
+          </div>
+          {products.length===0?<div className="ep-supplier-empty">Nenhum produto vinculado ao seu cadastro.</div>:<div className="ep-supplier-table-wrap"><table><thead><tr><th>PRODUTO</th><th>CÓDIGO / SKU</th><th>ESTOQUE</th><th>CUSTO UNITÁRIO</th><th>VALOR EM ESTOQUE</th><th>PREÇO DE VENDA</th></tr></thead><tbody>{(showAllProducts?products:products.slice(0,3)).map(p=><tr key={p.id}><td><span className="ep-supplier-product-cell">{p.image_url&&<img src={p.image_url} alt="" loading="lazy" style={{width:44,height:44,minWidth:44,maxWidth:44,minHeight:44,maxHeight:44,objectFit:'contain',display:'block',flex:'0 0 44px'}}/>}<span>{p.name}</span></span></td><td>{p.sku||'—'}</td><td>{p.stock_quantity}</td><td>{money(p.cost_price)}</td><td>{money(Number(p.stock_quantity)*Number(p.cost_price))}</td><td>{money(p.sale_price)}</td></tr>)}</tbody></table></div>}
         </section>
         <section className="ep-supplier-card" style={{marginBottom:14}}><h2 className="ep-supplier-section-title">Vendas dos seus produtos</h2>
           {visibleItems.length===0?<div className="ep-supplier-empty">Nenhuma venda encontrada neste período.</div>:<div className="ep-supplier-table-wrap"><table><thead><tr><th>PEDIDO</th><th>DATA</th><th>PRODUTO</th><th>QTD.</th><th>VALOR</th><th>EPARTS</th><th>SUA PARTE</th><th>STATUS</th></tr></thead><tbody>{visibleItems.map(item=>{const sale=sales.find(x=>x.id===item.sale_id);return <tr key={item.id}><td>#{sale?.order_number||'—'}</td><td>{sale?date(sale.created_at):date(item.created_at)}</td><td>{item.product_name}</td><td>{item.quantity}</td><td>{money(item.line_total)}</td><td>{money(item.eparts_commission_amount)}</td><td>{money(item.supplier_amount)}</td><td>{sale?.payment_status||sale?.status||'—'}</td></tr>})}</tbody></table></div>}
