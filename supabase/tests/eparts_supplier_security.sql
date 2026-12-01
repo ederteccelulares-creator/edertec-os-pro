@@ -36,7 +36,7 @@ BEGIN
       AND tablename='eparts_supplier_payment_requests'
       AND policyname='eparts_supplier_payment_requests_supplier_read'
       AND cmd='SELECT'
-      AND qual ~* 'is_active\\s*=\\s*true'
+      AND qual ~* 'is_active\s*=\s*true'
   ) THEN
     RAISE EXCEPTION 'Supplier payment-request SELECT policy must require an active supplier';
   END IF;
