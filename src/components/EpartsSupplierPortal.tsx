@@ -364,6 +364,18 @@ export default function EpartsSupplierPortal(){
       .ep-supplier-products-card .ep-supplier-table-wrap{max-height:none}
       @media(max-width:720px){.ep-supplier-products-heading{align-items:flex-start}.ep-supplier-root .ep-supplier-products-heading .ep-supplier-view-all{font-size:11px;padding:6px 8px!important}.ep-supplier-products-heading .ep-supplier-section-title{font-size:15px!important}}
 
+
+      /* Ações do cabeçalho — portal do fornecedor EPARTS */
+      .ep-supplier-root .ep-supplier-actions{display:flex!important;align-items:center;justify-content:flex-end;gap:10px!important;flex-wrap:wrap}
+      .ep-supplier-root .ep-supplier-actions button{display:inline-flex!important;align-items:center;justify-content:center;gap:9px!important;min-height:44px;padding:10px 17px!important;border-radius:12px!important;font-size:13px!important;font-weight:750!important;letter-spacing:.1px;transition:background .18s ease,border-color .18s ease,box-shadow .18s ease,transform .18s ease}
+      .ep-supplier-root .ep-supplier-actions button svg{flex:0 0 auto}
+      .ep-supplier-root .ep-supplier-actions .ep-supplier-print-btn{color:#fff!important;background:linear-gradient(135deg,#f31d3e 0%,#bd001f 100%)!important;border:1px solid #ff536b!important;box-shadow:0 5px 16px #e6002d38!important}
+      .ep-supplier-root .ep-supplier-actions .ep-supplier-refresh-btn{color:#f3f4f7!important;background:linear-gradient(145deg,#242832,#151820)!important;border:1px solid #e52c4b!important;box-shadow:inset 0 1px #ffffff12!important}
+      .ep-supplier-root .ep-supplier-actions button:hover{transform:translateY(-1px);box-shadow:0 7px 18px #e6002d30!important}
+      .ep-supplier-root .ep-supplier-actions button:active{transform:translateY(0)}
+      .ep-supplier-root .ep-supplier-actions button:focus-visible{outline:2px solid #ff8295;outline-offset:3px}
+      @media(max-width:720px){.ep-supplier-root .ep-supplier-actions{display:grid!important;grid-template-columns:1.15fr 1fr;gap:8px!important}.ep-supplier-root .ep-supplier-actions button{min-height:42px;padding:9px 10px!important;font-size:12px!important}}
+
       `}
       </style>
     <div className="ep-supplier-wrap">
@@ -379,7 +391,7 @@ export default function EpartsSupplierPortal(){
         <p className="ep-supplier-notice">Acesso individual e protegido. Você visualiza somente as informações vinculadas ao seu cadastro.</p>
         <div className="ep-supplier-login-links"><span><ChartNoAxesColumn size={25}/>Vendas</span><span><Package size={25}/>Produtos</span><span><Tag size={25}/>Marcas</span><span><Coins size={25}/>Repasses</span></div>
       </section>:loading?<section className="ep-supplier-card">Carregando seu painel...</section>:!supplier?<section className="ep-supplier-card"><h1>Acesso ainda não vinculado</h1><p>{error||'Peça ao administrador da EPARTS para vincular este usuário ao seu cadastro de fornecedor.'}</p><button onClick={logout}><LogOut size={16}/> Sair</button></section>:<>
-        <div className="ep-supplier-top"><div><small>ÁREA EXCLUSIVA DO FORNECEDOR</small><h1>Olá, {supplier.name}</h1><p>Acompanhe seus produtos, vendas e repasses.</p></div><div style={{display:"flex",gap:8,flexWrap:"wrap"}}><button onClick={printSupplierReport}><Printer size={16}/> Imprimir relatório</button><button onClick={()=>void loadSupplier(session.user.id)}><RefreshCw size={16}/> Atualizar</button></div></div>
+        <div className="ep-supplier-top"><div><small>ÁREA EXCLUSIVA DO FORNECEDOR</small><h1>Olá, {supplier.name}</h1><p>Acompanhe seus produtos, vendas e repasses.</p></div><div className="ep-supplier-actions"><button type="button" className="ep-supplier-print-btn" onClick={printSupplierReport}><Printer size={17}/> <span>Imprimir relatório</span></button><button type="button" className="ep-supplier-refresh-btn" onClick={()=>void loadSupplier(session.user.id)}><RefreshCw size={17}/> <span>Atualizar</span></button></div></div>
         {error&&<div className="ep-supplier-error">{error}</div>}{notice&&<div className="ep-supplier-notice" role="status">{notice}</div>}
         <div className="ep-supplier-filters"><label>De<input type="date" value={from} onChange={e=>setFrom(e.target.value)}/></label><label>Até<input type="date" value={to} onChange={e=>setTo(e.target.value)}/></label></div>
         <div className="ep-supplier-grid">
