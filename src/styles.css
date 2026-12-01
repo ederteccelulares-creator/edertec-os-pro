@@ -7682,3 +7682,33 @@ html body .platform-page .platform-tabs {
     background: linear-gradient(180deg, rgba(17,16,20,.92), #111014 35%) !important;
   }
 }
+
+
+/* Durante modais, esconder a navegação fixa para não cobrir os botões do formulário */
+@supports selector(.company-app:has(.company-modal-backdrop)) {
+  .company-app:has(.company-modal-backdrop) .company-bottom-nav {
+    display: none !important;
+    visibility: hidden !important;
+    pointer-events: none !important;
+  }
+}
+@media (max-width: 760px) {
+  .company-modal-backdrop {
+    padding-bottom: max(14px, env(safe-area-inset-bottom)) !important;
+  }
+  .company-payment-modal {
+    max-height: calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 28px) !important;
+    padding-bottom: 10px !important;
+  }
+  .company-payment-modal .company-form-actions {
+    position: sticky !important;
+    bottom: 0 !important;
+    z-index: 5 !important;
+    display: grid !important;
+    grid-template-columns: minmax(0,1fr) minmax(0,1.35fr) !important;
+    margin: 12px 0 0 !important;
+    padding: 12px 0 max(10px, env(safe-area-inset-bottom)) !important;
+    background: #111014 !important;
+    border-top: 1px solid #3b3035 !important;
+  }
+}
