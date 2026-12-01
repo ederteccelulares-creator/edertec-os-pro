@@ -110,11 +110,32 @@ Esses testes são uma boa base, mas o próprio checklist reconhece que não subs
 6. Otimizar políticas RLS e índices com testes de autorização e medições.
 7. Executar smoke tests com duas empresas fictícias em homologação; só então preparar mudanças de produção.
 
+
+### P1 — Histórico de migrações Eparts ausente no repositório
+
+A consulta de histórico do Supabase confirma que a produção aplicou as migrações Eparts entre 20261127105001 e 20261130031425 (núcleo comercial, vendas, validação de estoque, catálogo público, checkout, gestão de pedidos, histórico, repasses, PDV, usuários de fornecedor, marcas, solicitações de pagamento e categorias). Porém, a árvore main e a branch de auditoria não contêm os arquivos SQL dessas migrações-base. As tabelas e funções Eparts existem em produção, mas o banco descartável do CI não consegue reproduzi-las.
+
+O CI foi habilitado para a branch audit/corrections-dec-2026 e executou o run [#46571011126](https://github.com/ederteccelulares-creator/edertec-os-pro/actions/runs/46571011126):
+- Job build: **success** — build Vite, verificações Deno e teste unitário do helper de identidade Auth passaram.
+- Job PostgreSQL: **failure** — ao aplicar 20261201183000_eparts_inactive_supplier_read_lockdown.sql, o banco descartável não encontrou public.eparts_supplier_payouts. Os testes SQL seguintes foram ignorados; portanto, as correções SQL Eparts ainda não foram validadas.
+
+**Ação necessária antes de validar ou publicar as correções SQL:** recuperar/versionar as migrações-base Eparts originais (ou reconstruir um baseline fiel a partir do schema de produção) e só então executar a suíte PostgreSQL. Não contornar o erro com um teste que apenas ignore as tabelas ausentes.
+
+### P2 — Expiração de pedidos públicos pendentes
+
+O checkout público cria pedidos source='catalog', status='pending', payment_status='pending' e baixa o estoque imediatamente. A produção não tem pg_cron instalado (a extensão está disponível, mas installed_version está nulo) e a consulta não encontrou tabela cron.job. Na amostra agregada consultada em 2026-12-01, havia dois pedidos de catálogo, ambos cancelados, e nenhum pedido pendente ativo. A função de checkout não registra uma confirmação de pagamento; entre as funções Eparts ativas não há webhook específico de pagamento.
+
+Não implementar expiração automática até definir a janela comercial (por exemplo, 30, 60 ou 120 minutos) e confirmar o fluxo de pagamento. O cancelamento seguro deve afetar somente pedidos de catálogo não pagos, com stock_restored_at IS NULL, usando bloqueio de linha e registro sale_reversal; nunca devolver estoque de pedido pago.
+
+### P2 — Carrinho administrativo com produto repetido
+
+A RPC eparts_create_sale validava cada linha isoladamente, permitindo que duas linhas do mesmo produto fossem aprovadas separadamente mesmo quando a soma ultrapassava o estoque disponível. A migração 20261201190000_eparts_stock_ledger_consistency.sql agora compara o estoque com a soma das quantidades daquele produto no carrinho, antes de concluir a venda. A checagem foi adicionada ao teste SQL, mas permanece sem execução devido à ausência do schema-base Eparts no CI.
+
 ## Status da correção preparada
 
 - Migrações, testes de regressão e ajustes do workflow foram adicionados somente à branch `audit/corrections-dec-2026`.
-- O workflow continua disparando em `push`/`pull_request` para `main`; portanto, não foi acionado por esta branch. Não foi possível executar PostgreSQL localmente neste ambiente (cliente `psql` e Docker indisponíveis).
-- A correção está preparada, mas ainda **não foi validada pelo CI** nem aplicada ao Supabase. Não fazer merge ou deploy até o teste passar.
+- O workflow agora também dispara em `push` para `audit/corrections-dec-2026`. O build e as verificações Deno passaram; o job PostgreSQL falhou porque o repositório não contém as migrações-base Eparts necessárias para criar as tabelas. Os testes SQL Eparts e as demais verificações posteriores foram ignorados. Consulte a análise do run #46571011126 acima.
+- As alterações de código estão preparadas, mas as correções SQL Eparts ainda **não foram validadas pelo CI** nem aplicadas ao Supabase. Não fazer merge ou deploy até recuperar o schema-base versionado e obter sucesso na suíte PostgreSQL.
 
 ## Limites desta auditoria
 
