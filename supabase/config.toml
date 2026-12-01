@@ -15,3 +15,6 @@ verify_jwt = false
 
 [functions.mercadopago-billing]
 verify_jwt = false
+
+[functions.eparts-supplier-access]
+verify_jwt = true
