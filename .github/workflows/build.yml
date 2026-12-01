@@ -24,6 +24,8 @@ jobs:
         run: deno check supabase/functions/respond-service-order-quote/index.ts
       - name: Check company backup restore Edge Function
         run: deno check supabase/functions/restore-company-backup/index.ts
+      - name: Check Eparts supplier access Edge Function
+        run: deno check supabase/functions/eparts-supplier-access/index.ts
 
   database-migrations:
     name: PostgreSQL migration and security checks
