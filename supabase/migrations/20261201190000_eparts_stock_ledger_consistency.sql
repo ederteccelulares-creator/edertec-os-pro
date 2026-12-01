@@ -7,7 +7,7 @@ CREATE OR REPLACE FUNCTION public.eparts_public_checkout(p_company_id uuid, p_it
  LANGUAGE plpgsql
  SECURITY DEFINER
  SET search_path TO 'public'
-AS $function$;
+AS $function$
 declare
  v_sale_id uuid; v_customer_id uuid; v_item jsonb; v_product public.eparts_products%rowtype;
  v_group record; v_qty numeric(12,3); v_line numeric(12,2);
@@ -85,7 +85,7 @@ CREATE OR REPLACE FUNCTION public.eparts_create_sale(p_company_id uuid, p_items 
  LANGUAGE plpgsql
  SECURITY DEFINER
  SET search_path TO 'public'
-AS $function$;
+AS $function$
 declare
   v_sale_id uuid;
   v_item jsonb;
@@ -382,7 +382,7 @@ CREATE OR REPLACE FUNCTION public.eparts_update_sale(p_company_id uuid, p_sale_i
  LANGUAGE plpgsql
  SECURITY DEFINER
  SET search_path TO 'public'
-AS $function$;
+AS $function$
 declare v_sale public.eparts_sales%rowtype; v_group record; v_before numeric(12,3);
 begin
  if auth.uid() is null or not exists(
