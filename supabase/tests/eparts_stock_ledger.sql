@@ -22,6 +22,12 @@ BEGIN
     END IF;
   END LOOP;
 
+  SELECT upper(pg_get_functiondef('public.eparts_create_sale(uuid,jsonb,uuid,text,text,text,jsonb,text,numeric,numeric,text)'::regprocedure))
+    INTO body;
+  IF position('SUM((CART_ITEM->>''QUANTITY'')::NUMERIC)' IN body)=0 THEN
+    RAISE EXCEPTION 'Administrative sale must validate aggregate quantity for repeated product lines';
+  END IF;
+
   SELECT upper(pg_get_functiondef('public.eparts_update_sale(uuid,uuid,text,text)'::regprocedure))
     INTO body;
   IF position('SALE_REVERSAL' IN body)=0 OR position('STOCK_RESTORED_AT IS NULL' IN body)=0 THEN
