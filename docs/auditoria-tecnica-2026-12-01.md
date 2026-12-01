@@ -45,7 +45,7 @@ O UUID fixo nas funções públicas foi conferido e corresponde à empresa ativa
 
 O workflow `.github/workflows/deploy-supabase.yml` publica atualmente seis funções: `company-login`, `company-team`, `send-company-welcome`, `restore-company-backup`, `whatsapp-webhook` e `mercadopago-billing`.
 
-O projeto Supabase tem outras funções ativas, incluindo `eparts-supplier-access`, `eparts-product-search`, `eparts-product-photo-search`, `eparts-product-image-ai` e `platform-company-admin`. Elas não aparecem no workflow manual atual. Não se deve adicionar deploy automático sem conferir o código versionado, secrets necessários e configuração `verify_jwt` de cada função. O CI também deveria executar verificações estáticas para todas as funções versionadas e testes específicos de Eparts.
+O projeto Supabase tem outras funções ativas, incluindo `eparts-supplier-access`, `eparts-product-search`, `eparts-product-photo-search`, `eparts-product-image-ai` e `platform-company-admin`. A função `eparts-supplier-access` estava ativa, mas seu código não estava versionado no repositório. **Correção preparada na branch:** o código ativo foi recuperado para `supabase/functions/eparts-supplier-access/index.ts` e endurecido para conferir os metadados `eparts_supplier`, `supplier_id` e `company_id` antes de atualizar credenciais ou reutilizar uma conta Auth existente. A validação foi isolada em helper com teste unitário Deno; `verify_jwt=true` foi declarado em `supabase/config.toml`, e o workflow passou a executar `deno check` e `deno test` para essa função/helper. O workflow manual de deploy ainda não inclui essa função e ela não foi publicada a partir da branch. O CI também deveria executar verificações estáticas para todas as funções versionadas e testes específicos de Eparts.
 
 ### P1 — Documentação de migrações
 
@@ -68,7 +68,7 @@ A leitura das policies RLS atuais encontrou um ponto que merece correção antes
 - A policy `eparts_supplier_payouts_read` não exigia `eparts_suppliers.is_active = true`, permitindo que um fornecedor desativado ainda lesse seus repasses.
 - A policy `eparts_supplier_self_read` também não exigia `is_active`, mantendo a leitura do próprio cadastro após desativação.
 - **Correção preparada na branch:** a migração `20261201183000_eparts_inactive_supplier_read_lockdown.sql` atualiza as duas policies para exigir fornecedor ativo. O teste `supabase/tests/eparts_supplier_security.sql` verifica essas condições e a permanência de RLS habilitado. O workflow de CI foi atualizado para executar esse teste depois das migrações.
-- A Edge Function `eparts-supplier-access` atualiza a senha de `supplier.user_id` quando esse vínculo já existe. Antes de permitir essa atualização, a função deve validar que o usuário Auth vinculado é efetivamente a conta daquele fornecedor (metadados `eparts_supplier`, `supplier_id` e `company_id`) e não uma conta compartilhada ou vinculada a outro fornecedor. A consulta de duplicidade de username, por outro lado, é global e evita colisões entre empresas.
+- A Edge Function `eparts-supplier-access` não validava a titularidade da conta Auth antes de atualizar a senha nem antes de reutilizar uma conta encontrada pelo e-mail sintético do username. **Correção preparada na branch:** agora exige que os metadados Auth indiquem exatamente `eparts_supplier=true`, `supplier_id` e `company_id` esperados. Contas sem vínculo comprovado são recusadas para revisão manual; o helper possui testes para fornecedor diferente, empresa diferente, marcador ausente e metadados ausentes.
 
 
 
@@ -95,6 +95,7 @@ O workflow de build executa:
 - Testes de segurança do schema da empresa.
 - Teste de regressão RLS dos fornecedores Eparts (adicionado nesta branch; execução pendente).
 - Teste de cobertura do ledger de estoque Eparts (adicionado nesta branch; execução pendente).
+- Teste unitário Deno para validação de identidade Auth de fornecedor (adicionado nesta branch; execução pendente).
 - Testes transacionais de backup/restauração.
 
 Esses testes são uma boa base, mas o próprio checklist reconhece que não substituem smoke tests de integração no Supabase real. Não executar testes destrutivos em produção.
