@@ -15,7 +15,7 @@ O projeto Supabase consultado está `ACTIVE_HEALTHY`, PostgreSQL 17.12. O projet
 - O relatório de avisos aponta 8 funções `SECURITY DEFINER` executáveis por `anon`, 39 funções executáveis por `authenticated`, 27 avisos de otimização de políticas RLS, 24 ocorrências de políticas permissivas sobrepostas, 125 FKs sem índice de cobertura, 14 índices sem uso reportado, 2 índices duplicados e 11 tabelas com RLS habilitado sem política.
 - A proteção contra senhas comprometidas está desativada.
 - A lista de funções Edge ativas é maior que a lista publicada pelo workflow manual de deploy.
-- O workflow CI cobre build e testes de PostgreSQL para isolamento entre empresas, permissões financeiras e backup/restauração. Na branch de auditoria foi incluído um teste de regressão específico para RLS de fornecedores Eparts; ainda não foi executado por CI.
+- O workflow CI cobre build e testes de PostgreSQL para isolamento entre empresas, permissões financeiras e backup/restauração. Na branch de auditoria foram incluídos testes de regressão específicos para RLS de fornecedores Eparts e para o histórico de movimentações de estoque; ainda não foram executados por CI.
 
 ## Achados e ações recomendadas
 
@@ -78,7 +78,8 @@ A função `eparts_public_checkout` bloqueia as linhas de produto com `FOR UPDAT
 
 Pontos para teste/revisão antes de produção:
 - A venda pública é criada com status `pending` e `payment_status='pending'`, mas o estoque é baixado imediatamente. Foi localizada a RPC administrativa `eparts_update_sale`, que devolve o estoque ao cancelar um pedido ainda não cancelado; não foi localizada rotina de expiração automática para pedidos públicos pendentes. Definir prazo e processo operacional para pedidos não pagos, evitando reserva indefinida.
-- A função `eparts_public_checkout` atualiza `eparts_products.stock_quantity` diretamente e não grava um movimento em `eparts_stock_movements`. A RPC `eparts_update_sale` também devolve estoque ao cancelar, mas não grava movimento de estorno. O cancelamento do PDV (`eparts_cancel_pos_sale`) registra movimento `sale_reversal`. Padronizar o ledger para checkout público, venda administrativa e cancelamento, e criar testes que conciliem saldo do produto com a soma dos movimentos.
+- A função `eparts_public_checkout` e a RPC `eparts_create_sale` baixavam estoque sem gravar movimento. A RPC `eparts_update_sale` devolvia estoque ao cancelar sem registrar estorno. O PDV (`eparts_finalize_pos_sale` e `eparts_cancel_pos_sale`) já registrava venda e reversão.
+- **Correção preparada na branch:** a migração `20261201190000_eparts_stock_ledger_consistency.sql` atualiza as três RPCs afetadas para registrar movimentos `sale` e `sale_reversal`, preservando validações, transações, cálculo de comissão e grants existentes. O teste `supabase/tests/eparts_stock_ledger.sql` verifica que os cinco caminhos de venda/estorno têm registro no ledger e que os cancelamentos mantêm proteção contra estorno duplicado. O workflow CI foi atualizado para executar o teste.
 - Testar duas compras concorrentes para o mesmo produto, carrinho com produto repetido, estoque exato, estoque insuficiente, empresa diferente e reenvio da mesma solicitação.
 
 As três funções SQL públicas `eparts_public_catalog`, `eparts_public_categories` e `eparts_public_checkout` continuam marcadas como `SECURITY DEFINER` com `search_path=public`. O checkout está concedido a `anon`; catálogo e categorias a `anon` e `authenticated`. Manter os grants públicos necessários, mas endurecer o `search_path` e qualificar referências numa migração revisada, com testes de regressão. Nenhuma dessas funções foi alterada nesta etapa.
@@ -93,6 +94,7 @@ O workflow de build executa:
 - Testes de permissões do perfil financeiro.
 - Testes de segurança do schema da empresa.
 - Teste de regressão RLS dos fornecedores Eparts (adicionado nesta branch; execução pendente).
+- Teste de cobertura do ledger de estoque Eparts (adicionado nesta branch; execução pendente).
 - Testes transacionais de backup/restauração.
 
 Esses testes são uma boa base, mas o próprio checklist reconhece que não substituem smoke tests de integração no Supabase real. Não executar testes destrutivos em produção.
