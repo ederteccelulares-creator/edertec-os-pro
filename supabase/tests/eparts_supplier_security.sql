@@ -31,6 +31,46 @@ BEGIN
   END IF;
 
   IF NOT EXISTS (
+    SELECT 1 FROM pg_policies
+    WHERE schemaname='public'
+      AND tablename='eparts_supplier_payment_requests'
+      AND policyname='eparts_supplier_payment_requests_supplier_read'
+      AND cmd='SELECT'
+      AND qual ~* 'is_active\\s*=\\s*true'
+  ) THEN
+    RAISE EXCEPTION 'Supplier payment-request SELECT policy must require an active supplier';
+  END IF;
+
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_indexes
+    WHERE schemaname='public'
+      AND tablename='eparts_suppliers'
+      AND indexname='eparts_suppliers_username_unique'
+  ) THEN
+    RAISE EXCEPTION 'Supplier username must have a case-insensitive unique index';
+  END IF;
+
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_class c
+    JOIN pg_namespace n ON n.oid=c.relnamespace
+    WHERE n.nspname='public' AND c.relname='eparts_categories' AND c.relrowsecurity
+  ) THEN
+    RAISE EXCEPTION 'Eparts categories must have RLS enabled';
+  END IF;
+
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_constraint
+    WHERE conrelid='public.eparts_products'::regclass
+      AND conname='eparts_products_category_id_company_id_fkey'
+  ) OR EXISTS (
+    SELECT 1 FROM pg_constraint
+    WHERE conrelid='public.eparts_products'::regclass
+      AND conname='eparts_products_category_company_fk'
+  ) THEN
+    RAISE EXCEPTION 'Product category relation must have exactly the canonical company-scoped FK';
+  END IF;
+
+  IF NOT EXISTS (
     SELECT 1
     FROM pg_class c
     JOIN pg_namespace n ON n.oid=c.relnamespace
