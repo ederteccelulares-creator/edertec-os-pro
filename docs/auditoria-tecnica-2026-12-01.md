@@ -60,6 +60,26 @@ O checklist `supabase/docs/production-go-live-checklist.md` ainda descreve uma s
 - 14 índices sem uso reportado não devem ser removidos automaticamente; validar período de observação e consultas reais.
 - 11 tabelas com RLS sem política podem estar corretamente inacessíveis por roles comuns; confirmar o modelo de acesso e o uso via service role antes de qualquer ajuste.
 
+
+### P0 — Revisão de acesso de fornecedores Eparts
+
+A leitura das policies RLS atuais encontrou um ponto que merece correção antes da próxima publicação:
+
+- A policy `eparts_supplier_payouts_read` permite SELECT quando o `user_id` do fornecedor corresponde a `auth.uid()`, e confere `supplier_id` + `company_id`, mas **não exige `eparts_suppliers.is_active = true`**. Diferentemente das policies de leitura de vendas, itens, produtos, marcas e solicitações de pagamento, essa policy não bloqueia explicitamente fornecedor inativo. Recomenda-se acrescentar a condição de fornecedor ativo e criar teste de regressão para fornecedor ativo/inativo e tentativa de leitura entre empresas.
+- A policy `eparts_supplier_self_read` também não exige `is_active`, mas expõe apenas o próprio registro do fornecedor. Revisar se a sessão do fornecedor deve perder toda leitura após desativação; se sim, adicionar o filtro também nessa policy.
+- A Edge Function `eparts-supplier-access` atualiza a senha de `supplier.user_id` quando esse vínculo já existe. Antes de permitir essa atualização, a função deve validar que o usuário Auth vinculado é efetivamente a conta daquele fornecedor (metadados `eparts_supplier`, `supplier_id` e `company_id`) e não uma conta compartilhada ou vinculada a outro fornecedor. A consulta de duplicidade de username, por outro lado, é global e evita colisões entre empresas.
+
+### P1 — Checkout público Eparts e trilha de estoque
+
+A função `eparts_public_checkout` bloqueia as linhas de produto com `FOR UPDATE`, agrega quantidades repetidas por produto, verifica disponibilidade e realiza a baixa dentro da mesma transação. O cálculo de comissão de 12% e a separação por fornecedor estão registrados nos itens da venda.
+
+Pontos para teste/revisão antes de produção:
+- A venda pública é criada com status `pending` e `payment_status='pending'`, mas o estoque é baixado imediatamente. Definir e testar o prazo de expiração/cancelamento e a restituição de estoque para pedidos não pagos, evitando reserva indefinida.
+- Confirmar que toda baixa pública gera movimento correspondente em `eparts_stock_movements`; a função observada atualiza `eparts_products.stock_quantity` diretamente e não insere movimento de estoque no próprio corpo da função.
+- Testar duas compras concorrentes para o mesmo produto, carrinho com produto repetido, estoque exato, estoque insuficiente, empresa diferente e reenvio da mesma solicitação.
+
+As três funções SQL públicas `eparts_public_catalog`, `eparts_public_categories` e `eparts_public_checkout` continuam marcadas como `SECURITY DEFINER` com `search_path=public`. O checkout está concedido a `anon`; catálogo e categorias a `anon` e `authenticated`. Manter os grants públicos necessários, mas endurecer o `search_path` e qualificar referências numa migração revisada, com testes de regressão. Nenhuma dessas policies ou funções foi alterada nesta etapa.
+
 ## Cobertura atual de testes observada
 
 O workflow de build executa:
