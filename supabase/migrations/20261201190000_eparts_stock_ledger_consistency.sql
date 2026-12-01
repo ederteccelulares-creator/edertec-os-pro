@@ -7,7 +7,7 @@ CREATE OR REPLACE FUNCTION public.eparts_public_checkout(p_company_id uuid, p_it
  LANGUAGE plpgsql
  SECURITY DEFINER
  SET search_path TO 'public'
-AS $function$
+AS $function$;
 declare
  v_sale_id uuid; v_customer_id uuid; v_item jsonb; v_product public.eparts_products%rowtype;
  v_group record; v_qty numeric(12,3); v_line numeric(12,2);
@@ -77,7 +77,7 @@ begin
  end loop;
  return v_sale_id;
 end;
-$function$
+$function$;
 
 
 CREATE OR REPLACE FUNCTION public.eparts_create_sale(p_company_id uuid, p_items jsonb, p_customer_id uuid DEFAULT NULL::uuid, p_customer_name text DEFAULT NULL::text, p_customer_email text DEFAULT NULL::text, p_customer_phone text DEFAULT NULL::text, p_customer_address jsonb DEFAULT '{}'::jsonb, p_payment_method text DEFAULT NULL::text, p_shipping_amount numeric DEFAULT 0, p_discount numeric DEFAULT 0, p_notes text DEFAULT NULL::text)
@@ -85,7 +85,7 @@ CREATE OR REPLACE FUNCTION public.eparts_create_sale(p_company_id uuid, p_items 
  LANGUAGE plpgsql
  SECURITY DEFINER
  SET search_path TO 'public'
-AS $function$
+AS $function$;
 declare
   v_sale_id uuid;
   v_item jsonb;
@@ -195,7 +195,7 @@ begin
   end loop;
   return v_sale_id;
 end;
-$function$
+$function$;
 
 
 
@@ -273,7 +273,7 @@ $function$
   end loop;
   return v_sale_id;
 end;
-$function$
+$function$;
 
 
 
@@ -374,7 +374,7 @@ $function$
   end loop;
   return v_sale_id;
 end;
-$function$
+$function$;
 
 
 CREATE OR REPLACE FUNCTION public.eparts_update_sale(p_company_id uuid, p_sale_id uuid, p_status text, p_payment_status text)
@@ -382,7 +382,7 @@ CREATE OR REPLACE FUNCTION public.eparts_update_sale(p_company_id uuid, p_sale_i
  LANGUAGE plpgsql
  SECURITY DEFINER
  SET search_path TO 'public'
-AS $function$
+AS $function$;
 declare v_sale public.eparts_sales%rowtype; v_group record; v_before numeric(12,3);
 begin
  if auth.uid() is null or not exists(
@@ -436,5 +436,5 @@ begin
   values(p_company_id,p_sale_id,auth.uid(),v_sale.status,p_status,v_sale.payment_status,p_payment_status);
  end if;
 end;
-$function$
+$function$;
 
