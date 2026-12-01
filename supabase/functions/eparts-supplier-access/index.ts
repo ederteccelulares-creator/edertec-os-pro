@@ -1,4 +1,5 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { isSupplierAuthIdentity } from "../_shared/eparts_supplier_identity.ts";
 
 const cors = {
   "Access-Control-Allow-Origin": "*",
@@ -78,11 +79,7 @@ Deno.serve(async (req) => {
         throw new Error("A conta Auth vinculada não foi encontrada. Solicite revisão manual antes de alterar o acesso.");
       }
       const linkedMetadata = linkedUser.user_metadata || {};
-      if (
-        linkedMetadata.eparts_supplier !== true ||
-        linkedMetadata.supplier_id !== supplier.id ||
-        linkedMetadata.company_id !== supplier.company_id
-      ) {
+      if (!isSupplierAuthIdentity(linkedMetadata, supplier.id, supplier.company_id)) {
         throw new Error("A conta Auth vinculada não corresponde a este fornecedor e empresa. Por segurança, a senha não foi alterada.");
       }
       const { data, error } = await admin.auth.admin.updateUserById(authUserId, {
@@ -110,11 +107,7 @@ Deno.serve(async (req) => {
         // Reuse only an orphaned account already marked for this exact supplier.
         // Never convert an unrelated Auth identity into a supplier login.
         const existingMetadata = existingUser.user_metadata || {};
-        if (
-          existingMetadata.eparts_supplier !== true ||
-          existingMetadata.supplier_id !== supplier.id ||
-          existingMetadata.company_id !== supplier.company_id
-        ) {
+        if (!isSupplierAuthIdentity(existingMetadata, supplier.id, supplier.company_id)) {
           throw new Error("Já existe uma conta Auth com este usuário, mas ela não pertence a este fornecedor. Não é seguro reutilizá-la; solicite revisão manual.");
         }
         const { data, error } = await admin.auth.admin.updateUserById(existingUser.id, {
