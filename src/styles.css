@@ -7590,3 +7590,54 @@ html body .platform-page .platform-tabs {
 .company-account-totals .company-account-grand-total small{color:#f0a5b2}
 .company-account-totals .company-account-grand-total strong{color:#fff}
 @media(max-width:640px){.company-account-totals{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:12px 0 16px}.company-account-totals article{padding:12px 10px;border-radius:11px}.company-account-totals article:last-child{grid-column:1/-1}.company-account-totals article small{font-size:9px}.company-account-totals article strong{font-size:20px}}
+
+
+/* Modal financeiro mobile: sobrepõe cabeçalho e navegação fixa, com rolagem própria */
+.company-modal-backdrop {
+  z-index: 10050 !important;
+  align-items: center !important;
+  justify-content: center !important;
+  overflow-y: auto !important;
+  overscroll-behavior: contain;
+}
+.company-payment-modal {
+  position: relative !important;
+  z-index: 10051 !important;
+  width: min(100%, 560px) !important;
+  max-height: min(90dvh, 820px) !important;
+  overflow-x: hidden !important;
+  overflow-y: auto !important;
+  overscroll-behavior: contain;
+  margin: auto !important;
+  padding: 18px !important;
+}
+@media (max-width: 760px) {
+  .company-modal-backdrop {
+    position: fixed !important;
+    inset: 0 !important;
+    padding: max(12px, env(safe-area-inset-top)) 10px max(12px, env(safe-area-inset-bottom)) !important;
+    align-items: center !important;
+    justify-content: center !important;
+  }
+  .company-payment-modal {
+    width: 100% !important;
+    max-width: 560px !important;
+    max-height: calc(100dvh - max(24px, env(safe-area-inset-top) + env(safe-area-inset-bottom))) !important;
+    padding: 16px 14px !important;
+    border-radius: 16px !important;
+  }
+  .company-payment-modal .company-panel-head {
+    position: sticky !important;
+    top: -16px !important;
+    z-index: 2 !important;
+    padding: 10px 0 !important;
+    background: #111014 !important;
+  }
+  .company-payment-modal .company-form-actions {
+    position: sticky !important;
+    bottom: -16px !important;
+    z-index: 2 !important;
+    padding: 10px 0 !important;
+    background: #111014 !important;
+  }
+}
