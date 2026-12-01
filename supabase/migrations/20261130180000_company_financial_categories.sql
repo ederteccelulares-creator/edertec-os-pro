@@ -35,4 +35,5 @@ cross join (values
   ('receivable','Vendas'),('receivable','Serviços'),('receivable','Acessórios'),
   ('receivable','Aparelhos'),('receivable','Outras receitas')
 ) as t(entry_type,name)
+where c.name <> 'Eparts'
 on conflict (company_id, entry_type, name) do nothing;
