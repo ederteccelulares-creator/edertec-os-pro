@@ -135,7 +135,7 @@ A RPC eparts_create_sale validava cada linha isoladamente, permitindo que duas l
 
 - Vinte e oito migrações Eparts (18 recuperadas de branches antigas e 10 reconstruídas a partir do schema de produção), migrações de correção, Edge Function recuperada e endurecida, helper de identidade, testes de regressão e ajustes do workflow foram adicionados somente à branch `audit/corrections-dec-2026`.
 - O workflow foi habilitado temporariamente para a branch de auditoria para validar o conjunto completo e voltou a disparar em `push` somente para `main`. O run #46572145218 concluiu com sucesso nos jobs de build e PostgreSQL.
-- As correções SQL Eparts passaram na suíte PostgreSQL descartável no CI. Ainda não foram aplicadas ao Supabase de produção. Não fazer merge ou deploy até revisar as migrações Eparts restantes e concluir a comparação com o schema de produção.
+- As correções SQL Eparts passaram na suíte PostgreSQL descartável no CI. Ainda não foram aplicadas ao Supabase de produção. Não fazer merge ou deploy até revisar as dez migrações reconstruídas e concluir a comparação final com o schema de produção.
 
 ## Limites desta auditoria
 
