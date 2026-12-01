@@ -189,6 +189,15 @@ export default function EpartsSupplierPortal(){
       }
       @media(max-width:380px){.ep-supplier-grid,.ep-supplier-card .ep-supplier-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}.ep-supplier-stat{padding:11px!important}.ep-supplier-stat strong{font-size:16px!important}.ep-supplier-brand b{font-size:28px!important}}
     
+      
+      /* Foto compacta na tabela de produtos — somente portal do fornecedor */
+      .ep-supplier-product-cell{min-width:0!important;gap:9px!important}
+      .ep-supplier-product-cell img{width:32px!important;height:32px!important;min-width:32px!important;max-width:32px!important;flex:0 0 32px!important;object-fit:contain!important;padding:2px!important;border-radius:6px!important}
+      .ep-supplier-root table tbody td{vertical-align:middle}
+      @media(max-width:720px){
+        .ep-supplier-product-cell img{width:36px!important;height:36px!important;min-width:36px!important;max-width:36px!important;flex-basis:36px!important}
+      }
+
       </style></head><body><h1>Relatório do fornecedor — EPARTS</h1><p><b>Fornecedor:</b> ${escapeHtml(supplier?.name||'—')}<br><b>Emitido em:</b> ${escapeHtml(new Date().toLocaleString('pt-BR'))}<br><b>${escapeHtml(period)}</b></p>
     <div class="summary"><div class="stat"><span>Valor vendido</span><b>${money(gross)}</b></div><div class="stat"><span>Comissão EPARTS</span><b>${money(epartsCommission)}</b></div><div class="stat"><span>Parte do fornecedor</span><b>${money(supplierTotal)}</b></div><div class="stat"><span>Repasses pagos no período</span><b>${money(totalPaid)}</b></div></div>
     <h2>Vendas dos produtos</h2>${saleRows?`<table><thead><tr><th>Pedido</th><th>Data</th><th>Produto</th><th>SKU</th><th>Qtd.</th><th>Venda</th><th>EPARTS</th><th>Fornecedor</th><th>Status</th></tr></thead><tbody>${saleRows}</tbody></table>`:'<div class="empty">Nenhuma venda encontrada no período.</div>'}
