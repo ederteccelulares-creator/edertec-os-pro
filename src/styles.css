@@ -7816,3 +7816,33 @@ html body .platform-page .platform-tabs {
  .company-entry-mobile-list {display:block}
  .company-entry-desktop-table {display:none}
 }
+
+
+/* Finance panel action hierarchy: compact, consistent controls */
+.company-financial-toolbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.company-financial-toolbar .company-financial-categories-btn{
+  min-height:42px!important;padding:0 16px!important;border:1px solid #66513a!important;
+  border-radius:10px!important;background:#211d1a!important;color:#e8c98e!important;
+  box-shadow:none!important;font-size:13px!important;font-weight:650!important
+}
+.company-financial-toolbar .company-financial-new-btn{
+  display:inline-flex!important;width:auto!important;min-width:190px;min-height:44px!important;
+  padding:0 20px!important;border:1px solid #d94b55!important;border-radius:10px!important;
+  background:linear-gradient(135deg,#c93642,#a91f2b)!important;color:#fff!important;
+  box-shadow:0 5px 14px #a91f2b25!important;font-size:13px!important;font-weight:700!important
+}
+.company-main .company-panel-head .company-financial-report-btn{
+  width:100%!important;min-height:46px!important;justify-content:center!important;
+  border:1px solid #71333a!important;border-radius:10px!important;
+  background:linear-gradient(135deg,#302024,#21191d)!important;color:#f0c6c8!important;
+  box-shadow:none!important;font-size:13px!important;font-weight:650!important
+}
+.company-main .company-panel-head .company-financial-report-btn:hover{
+  background:linear-gradient(135deg,#3b252a,#2a1c20)!important;border-color:#a64a53!important
+}
+@media(max-width:760px){
+ .company-financial-toolbar{width:100%;display:grid!important;grid-template-columns:auto minmax(0,1fr);gap:9px!important}
+ .company-financial-toolbar .company-financial-categories-btn{width:auto!important;min-width:0!important;padding:0 13px!important}
+ .company-financial-toolbar .company-financial-new-btn{width:100%!important;min-width:0!important;padding:0 12px!important}
+ .company-main .company-panel-head .company-financial-report-btn{width:100%!important}
+}
