@@ -7712,3 +7712,33 @@ html body .platform-page .platform-tabs {
     border-top: 1px solid #3b3035 !important;
   }
 }
+
+
+.company-finance-settle-choice {
+  display:flex !important;
+  align-items:flex-start !important;
+  gap:12px !important;
+  padding:13px 14px !important;
+  margin:10px 0 !important;
+  border:1px solid #765536 !important;
+  border-radius:12px !important;
+  background:#211a1b !important;
+}
+.company-finance-settle-choice input[type="checkbox"] {
+  flex:0 0 auto !important;
+  width:20px !important;
+  height:20px !important;
+  margin:2px 0 0 !important;
+  accent-color:#e51c2b !important;
+}
+.company-finance-settle-choice span {
+  display:flex !important;
+  flex-direction:column !important;
+  gap:4px !important;
+  min-width:0 !important;
+}
+.company-finance-settle-choice small {
+  color:#c8b9b0 !important;
+  font-size:12px !important;
+  line-height:1.4 !important;
+}
