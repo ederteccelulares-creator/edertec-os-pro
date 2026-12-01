@@ -129,12 +129,12 @@ Não implementar expiração automática até definir a janela comercial (por ex
 
 ### P2 — Carrinho administrativo com produto repetido
 
-A RPC eparts_create_sale validava cada linha isoladamente, permitindo que duas linhas do mesmo produto fossem aprovadas separadamente mesmo quando a soma ultrapassava o estoque disponível. A migração 20261201190000_eparts_stock_ledger_consistency.sql agora compara o estoque com a soma das quantidades daquele produto no carrinho, antes de concluir a venda. A checagem foi adicionada ao teste SQL, mas permanece sem execução devido à ausência do schema-base Eparts no CI.
+A RPC eparts_create_sale validava cada linha isoladamente, permitindo que duas linhas do mesmo produto fossem aprovadas separadamente mesmo quando a soma ultrapassava o estoque disponível. A migração 20261201190000_eparts_stock_ledger_consistency.sql agora compara o estoque com a soma das quantidades daquele produto no carrinho, antes de concluir a venda. A checagem foi adicionada ao teste SQL e passou no CI em banco PostgreSQL descartável.
 
 ## Status da correção preparada
 
-- Migrações, testes de regressão e ajustes do workflow foram adicionados somente à branch `audit/corrections-dec-2026`.
-- O workflow agora também dispara em `push` para `audit/corrections-dec-2026`. O build e as verificações Deno passaram; o job PostgreSQL falhou porque o repositório não contém as migrações-base Eparts necessárias para criar as tabelas. Os testes SQL Eparts e as demais verificações posteriores foram ignorados. Consulte a análise do run #46571011126 acima.
+- Treze migrações-base Eparts recuperadas, migrações de correção, Edge Function recuperada e endurecida, helper de identidade, testes de regressão e ajustes do workflow foram adicionados somente à branch `audit/corrections-dec-2026`.
+- O workflow foi habilitado temporariamente para a branch de auditoria para validar as correções e voltou a disparar em `push` somente para `main`. O run #46571468032 concluiu com sucesso nos jobs de build e PostgreSQL.
 - As correções SQL Eparts passaram na suíte PostgreSQL descartável no CI. Ainda não foram aplicadas ao Supabase de produção. Não fazer merge ou deploy até revisar as migrações Eparts restantes e concluir a comparação com o schema de produção.
 
 ## Limites desta auditoria
