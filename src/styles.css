@@ -7742,3 +7742,77 @@ html body .platform-page .platform-tabs {
   font-size:12px !important;
   line-height:1.4 !important;
 }
+
+
+/* Painel organizado de contas a pagar e receber */
+.company-entry-overview {
+  margin:18px 0 22px;
+  padding:16px;
+  border:1px solid #554235;
+  border-radius:16px;
+  background:linear-gradient(145deg,#211d20,#151316);
+}
+.company-entry-overview-head,.company-entry-list-head {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:12px;
+  margin-bottom:13px;
+}
+.company-entry-overview-head b,.company-entry-list-head b {display:block;font-size:17px;color:#f2d28d}
+.company-entry-overview-head small,.company-entry-list-head small {display:block;margin-top:4px;color:#b9adb0;font-size:12px}
+.company-entry-kpis {
+  display:grid;
+  grid-template-columns:repeat(4,minmax(0,1fr));
+  gap:10px;
+}
+.company-entry-kpis article {
+  min-width:0;
+  padding:13px;
+  border:1px solid #40363a;
+  border-radius:12px;
+  background:#111014;
+}
+.company-entry-kpis article small {display:block;color:#bdb1b4;font-size:10px;line-height:1.35;font-weight:700;letter-spacing:.04em}
+.company-entry-kpis article strong {display:block;margin-top:8px;color:#f7f1ed;font-size:clamp(15px,2vw,21px);overflow-wrap:anywhere}
+.company-entry-kpis article.payable {border-top:3px solid #e75b62}
+.company-entry-kpis article.receivable {border-top:3px solid #4bbd91}
+.company-entry-kpis article.paid {border-top:3px solid #8d83cf}
+.company-entry-kpis article.overdue {border-top:3px solid #e39b42}
+.company-entry-tools {display:grid;gap:11px;margin:0 0 16px}
+.company-entry-tools .company-finance-search {width:100%;min-width:0}
+.company-entry-filters {display:flex;gap:8px;flex-wrap:wrap}
+.company-entry-filters button {
+  border:1px solid #554235;border-radius:999px;background:#171417;color:#d9c9bd;
+  padding:9px 13px;font-size:12px;font-weight:700;
+}
+.company-entry-filters button.active {background:#7f1722;border-color:#df3947;color:#fff}
+.company-entry-mobile-list {display:none}
+.company-entry-desktop-table {display:block}
+.company-entry-mobile-card {
+  padding:14px;margin-bottom:11px;border:1px solid #4b3b32;border-radius:14px;
+  background:linear-gradient(145deg,#211d20,#151316);display:grid;gap:7px;
+}
+.company-entry-card-top,.company-entry-card-bottom {display:flex;align-items:center;justify-content:space-between;gap:10px}
+.company-entry-card-top span {font-size:10px;font-weight:800;letter-spacing:.04em}
+.company-entry-card-top .expense {color:#ff8b91}
+.company-entry-card-top .income {color:#73d6ad}
+.company-entry-card-top .settled {color:#a99be8}
+.company-entry-card-top .pending {color:#f1cc7b}
+.company-entry-card-top .late {color:#ff9b56}
+.company-entry-card-title {font-size:15px;color:#f5eeee}
+.company-entry-mobile-card>small,.company-entry-card-bottom small {color:#b9adb0;font-size:11px}
+.company-entry-card-bottom strong {display:block;color:#fff;font-size:19px}
+.company-entry-card-bottom .company-primary {white-space:nowrap;min-height:40px;padding:8px 12px}
+@media(max-width:760px) {
+ .company-entry-overview {padding:13px;margin:14px 0 18px}
+ .company-entry-kpis {grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+ .company-entry-kpis article {padding:11px}
+ .company-entry-kpis article small {font-size:9px}
+ .company-entry-list-head {align-items:flex-start}
+ .company-entry-list-head .company-secondary {white-space:nowrap}
+ .company-entry-filters {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+ .company-entry-filters button {padding:9px 5px;font-size:10px;line-height:1.25}
+ .company-entry-mobile-list {display:block}
+ .company-entry-desktop-table {display:none}
+}
