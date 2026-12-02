@@ -23,6 +23,27 @@ insert into public.customers(id,company_id,name,phone) values
  ('97000000-0000-4000-8000-000000000001','93000000-0000-4000-8000-000000000001','Cliente A','111'),
  ('98000000-0000-4000-8000-000000000002','94000000-0000-4000-8000-000000000002','Cliente B','222');
 
+insert into public.company_phone_transactions(
+ id,company_id,branch_id,transaction_type,counterparty_name,device_brand,device_model,amount,payment_method
+) values (
+ '99000000-0000-4000-8000-000000000001',
+ '93000000-0000-4000-8000-000000000001',
+ '95000000-0000-4000-8000-000000000001',
+ 'purchase','Vendedor A','Apple','iPhone 13',1500,'Pix'
+);
+
+insert into public.company_phone_transaction_documents(
+ id,company_id,transaction_id,document_type,file_path,file_name,mime_type
+) values (
+ '99000000-0000-4000-8000-000000000002',
+ '93000000-0000-4000-8000-000000000001',
+ '99000000-0000-4000-8000-000000000001',
+ 'id_front',
+ '93000000-0000-4000-8000-000000000001/99000000-0000-4000-8000-000000000001/id-front.jpg',
+ 'id-front.jpg',
+ 'image/jpeg'
+);
+
 grant execute on function public.export_company_backup(uuid) to authenticated;
 set role authenticated;
 select set_config('request.jwt.claim.sub','91000000-0000-4000-8000-000000000001',false);
@@ -36,8 +57,9 @@ begin
     or backup_value#>>'{company,id}' <> '93000000-0000-4000-8000-000000000001'
     or jsonb_array_length(backup_value#>'{tables,branches}') <> 1
     or jsonb_array_length(backup_value#>'{tables,customers}') <> 1
-    or jsonb_array_length(backup_value#>'{tables,company_phone_transactions}') <> 0
-    or jsonb_array_length(backup_value#>'{tables,company_phone_transaction_documents}') <> 0
+    or jsonb_array_length(backup_value#>'{tables,company_phone_transactions}') <> 1
+    or jsonb_array_length(backup_value#>'{tables,company_phone_transaction_documents}') <> 1
+    or backup_value#>>'{tables,company_phone_transaction_documents,0,file_path}' not like '93000000-0000-4000-8000-000000000001/%'
     or backup_value#>>'{tables,customers,0,name}' <> 'Cliente A' then
    raise exception 'Company backup export did not return the expected tenant-scoped data: %',backup_value;
  end if;
