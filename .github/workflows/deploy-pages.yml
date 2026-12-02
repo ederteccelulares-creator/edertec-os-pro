@@ -31,12 +31,16 @@ jobs:
         env:
           VITE_SUPABASE_URL: https://btouoeftgatyrvuobicr.supabase.co
           VITE_SUPABASE_ANON_KEY: sb_publishable_Ve97MvIsk4cVBwcrL03JCQ_SAMzQ-CN
+      - name: Versionar automaticamente o cache PWA
+        run: |
+          test -f dist/sw.js
+          sed -i "s/^const CACHE_NAME = .*/const CACHE_NAME = 'edertec-os-pro-shell-${GITHUB_SHA}';/" dist/sw.js
       - name: Prepare direct routes for GitHub Pages
         run: |
           mkdir -p dist/financeiro
           cp dist/index.html dist/financeiro/index.html
           cp dist/index.html dist/404.html
-          printf '%s\n' 'edertecospro.com.br' > dist/CNAME
+          printf '%s\\n' 'edertecospro.com.br' > dist/CNAME
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v3
         with:
