@@ -69,6 +69,7 @@ with check (public.has_company_role(company_id, array['owner','admin','manager']
 
 grant select, insert, update, delete on public.company_phone_transactions,
   public.company_phone_transaction_documents to authenticated;
+grant usage, select on sequence public.company_phone_transactions_transaction_number_seq to authenticated;
 
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
 values ('phone-transaction-documents','phone-transaction-documents',false,8388608,
