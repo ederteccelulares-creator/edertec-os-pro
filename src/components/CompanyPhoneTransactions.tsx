@@ -17,7 +17,8 @@ type PhoneTransaction = {
 type DocRow={id:string;document_type:DocKind;file_path:string;file_name:string;mime_type:string}
 const today=()=>{const d=new Date();return new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,10)}
 const money=(v:number)=>Number(v||0).toLocaleString('pt-BR',{style:'currency',currency:'BRL'})
-const safe=(v:unknown)=>String(v??'—').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]!))
+const htmlEntities:Record<string,string>={'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}
+const safe=(v:unknown)=>String(v??'—').replace(/[&<>"']/g,c=>htmlEntities[c]||c)
 const docLabel:Record<DocKind,string>={id_front:'Documento frente',id_back:'Documento verso',person_photo:'Foto da pessoa',other:'Outro anexo'}
 
 export default function CompanyPhoneTransactions({company}:{company:Company}){
