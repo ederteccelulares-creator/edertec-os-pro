@@ -49,6 +49,8 @@ create index if not exists company_phone_transactions_branch_date_idx
   on public.company_phone_transactions(company_id, branch_id, transaction_date desc, created_at desc);
 create index if not exists company_phone_transactions_imei_idx
   on public.company_phone_transactions(company_id, imei_primary);
+create index if not exists company_phone_transactions_imei_secondary_idx
+  on public.company_phone_transactions(company_id, imei_secondary);
 create index if not exists company_phone_transaction_documents_tx_idx
   on public.company_phone_transaction_documents(company_id, transaction_id);
 
