@@ -36,6 +36,8 @@ begin
     or backup_value#>>'{company,id}' <> '93000000-0000-4000-8000-000000000001'
     or jsonb_array_length(backup_value#>'{tables,branches}') <> 1
     or jsonb_array_length(backup_value#>'{tables,customers}') <> 1
+    or jsonb_array_length(backup_value#>'{tables,company_phone_transactions}') <> 0
+    or jsonb_array_length(backup_value#>'{tables,company_phone_transaction_documents}') <> 0
     or backup_value#>>'{tables,customers,0,name}' <> 'Cliente A' then
    raise exception 'Company backup export did not return the expected tenant-scoped data: %',backup_value;
  end if;
