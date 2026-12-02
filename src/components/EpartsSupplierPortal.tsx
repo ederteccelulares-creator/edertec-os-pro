@@ -1,11 +1,11 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react'
 import type { Session } from '@supabase/supabase-js'
-import { LogOut, RefreshCw, Printer, Store, UserRound, LockKeyhole, Eye, EyeOff, ChartNoAxesColumn, Package, Tag, Coins, LogIn } from 'lucide-react'
+import { LogOut, RefreshCw, Printer, Store, UserRound, LockKeyhole, Eye, EyeOff, ChartNoAxesColumn, Package, Tag, Coins, LogIn, AlertTriangle, ChevronDown, ChevronUp } from 'lucide-react'
 import { supplierSupabase } from '../lib/eparts-supplier-auth'
 
 type Supplier = { id:string; company_id:string; name:string; email:string|null; user_id:string|null }
 type Brand = { id:string; name:string }
-type Product = { id:string; brand_id:string|null; name:string; sku:string|null; stock_quantity:number; cost_price:number; sale_price:number; image_url:string|null }
+type Product = { id:string; brand_id:string|null; name:string; sku:string|null; stock_quantity:number; minimum_stock:number; cost_price:number; sale_price:number; image_url:string|null }
 type SaleItem = { id:string; sale_id:string; product_id:string; product_name:string; sku:string|null; quantity:number; unit_price:number; line_total:number; eparts_commission_amount:number; supplier_amount:number; created_at:string }
 type Sale = { id:string; order_number:number; status:string; payment_status:string; created_at:string }
 type Payout = { id:string; amount:number; payment_method:string; paid_at:string; reference:string|null; notes:string|null }
@@ -35,6 +35,7 @@ export default function EpartsSupplierPortal(){
   const [from,setFrom]=useState('')
   const [to,setTo]=useState('')
   const [showAllProducts,setShowAllProducts]=useState(false)
+  const [showLowStockProducts,setShowLowStockProducts]=useState(false)
 
   async function loadSupplier(userId:string){
     if(!supplierSupabase) return
@@ -47,7 +48,7 @@ export default function EpartsSupplierPortal(){
       const {data:brandLinks,error:brandError}=await supplierSupabase.from('eparts_supplier_brands').select('brand_id').eq('company_id',profile.company_id).eq('supplier_id',profile.id)
       if(brandError)throw brandError
       const brandIds=(brandLinks||[]).map(row=>row.brand_id as string)
-      const productQuery=supplierSupabase.from('eparts_products').select('id,brand_id,name,sku,stock_quantity,cost_price,sale_price,image_url').eq('company_id',profile.company_id).eq('supplier_id',profile.id)
+      const productQuery=supplierSupabase.from('eparts_products').select('id,brand_id,name,sku,stock_quantity,minimum_stock,cost_price,sale_price,image_url').eq('company_id',profile.company_id).eq('supplier_id',profile.id)
       const [p,po,requests]=await Promise.all([
         productQuery.order('name'),
         supplierSupabase.from('eparts_supplier_payouts').select('id,amount,payment_method,paid_at,reference,notes').eq('company_id',profile.company_id).eq('supplier_id',profile.id).order('paid_at',{ascending:false}),
@@ -88,6 +89,14 @@ export default function EpartsSupplierPortal(){
     return()=>{alive=false;subscription.unsubscribe()}
   },[])
 
+  useEffect(()=>{
+    if(!supplierSupabase||!session||!supplier)return
+    const channel=supplierSupabase.channel('eparts-supplier-stock-'+supplier.id)
+      .on('postgres_changes',{event:'UPDATE',schema:'public',table:'eparts_products',filter:'supplier_id=eq.'+supplier.id},()=>{void loadSupplier(session.user.id)})
+      .subscribe()
+    return()=>{void supplierSupabase.removeChannel(channel)}
+  },[session,supplier])
+
   async function login(e:FormEvent){e.preventDefault();if(!supplierSupabase)return;setBusy(true);setError('');try{const {data,error}=await supplierSupabase.auth.signInWithPassword({email:username.trim().toLowerCase()+'@eparts-login.invalid',password});if(error)throw error;setSession(data.session);if(data.user)await loadSupplier(data.user.id)}catch(e){setError(e instanceof Error?e.message:'Não foi possível entrar.')}finally{setBusy(false)}}
   async function logout(){await supplierSupabase?.auth.signOut();setSession(null);setSupplier(null)}
   async function requestPayment(event:FormEvent){
@@ -105,6 +114,7 @@ export default function EpartsSupplierPortal(){
   }
 
   const visibleItems=useMemo(()=>items.filter(row=>{const sale=sales.find(x=>x.id===row.sale_id);if(!sale||sale.status==='cancelled')return false;const day=sale.created_at.slice(0,10);return(!from||day>=from)&&(!to||day<=to)}),[items,sales,from,to])
+  const lowStockProducts=products.filter(product=>Number(product.minimum_stock)>0&&Number(product.stock_quantity)<=Number(product.minimum_stock))
   const inventoryValue=products.reduce((total,product)=>total+(Number(product.stock_quantity)||0)*(Number(product.cost_price)||0),0)
   const gross=visibleItems.reduce((n,x)=>n+Number(x.line_total),0)
   const epartsCommission=visibleItems.reduce((n,x)=>n+Number(x.eparts_commission_amount),0)
@@ -402,6 +412,46 @@ export default function EpartsSupplierPortal(){
           <div className="ep-supplier-stat ep-highlight"><span>Comissão EPARTS ({commissionRate.toLocaleString('pt-BR',{maximumFractionDigits:2})}%)</span><strong>{money(epartsCommission)}</strong></div>
           <div className="ep-supplier-stat ep-positive"><span>Seu valor após comissão</span><strong>{money(supplierTotal)}</strong></div>
         </div>
+        <style>{`
+          .ep-low-stock{border:1px solid #ff2948!important;background:radial-gradient(ellipse at 10% 0%,#57152288,transparent 65%),linear-gradient(145deg,#21151b,#101116)!important}
+          .ep-low-stock-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+          .ep-low-stock-title{display:flex;align-items:center;gap:10px;min-width:0}
+          .ep-low-stock-title svg{color:#ff5368;flex:0 0 auto}
+          .ep-low-stock-count{display:inline-flex;align-items:center;justify-content:center;min-width:34px;height:30px;padding:0 10px;border-radius:999px;background:#a90f2b;color:#fff;font-weight:800;white-space:nowrap}
+          .ep-low-stock-toggle{width:100%;min-height:44px;display:flex;align-items:center;justify-content:center;gap:9px;margin-top:13px;padding:10px 14px;border:1px solid #ff3655!important;border-radius:11px;background:#21131a!important;color:#fff!important;font-weight:750}
+          .ep-low-stock-list{display:grid;gap:9px;margin-top:13px}
+          .ep-low-stock-row{display:grid;grid-template-columns:minmax(0,2fr) repeat(3,minmax(78px,1fr));align-items:center;gap:12px;padding:11px;border:1px solid #45404a;border-radius:12px;background:#111319;min-width:0}
+          .ep-low-stock-product{display:flex;align-items:center;gap:11px;min-width:0}
+          .ep-low-stock-product img{width:52px;height:52px;flex:0 0 52px;object-fit:contain;background:#fff;border-radius:9px;padding:3px}
+          .ep-low-stock-product strong,.ep-low-stock-product small{display:block;overflow-wrap:anywhere}
+          .ep-low-stock-product small{margin-top:3px;color:#b9c0cc}
+          .ep-low-stock-value{text-align:center;min-width:0}
+          .ep-low-stock-value small{display:block;color:#b9c0cc;font-size:10px}
+          .ep-low-stock-value strong{display:block;margin-top:4px;color:#fff;font-size:17px}
+          .ep-low-stock-value.is-low strong{color:#ff5368}
+          .ep-low-stock-empty{padding:15px 2px;color:#b9c0cc;font-size:13px}
+          @media(max-width:650px){.ep-low-stock-row{grid-template-columns:minmax(0,1fr) repeat(3,minmax(0,1fr));gap:7px;padding:9px}.ep-low-stock-product{grid-column:1/-1}.ep-low-stock-value small{font-size:9px}.ep-low-stock-value strong{font-size:15px}.ep-low-stock-product img{width:44px;height:44px;flex-basis:44px}}
+          @media(max-width:370px){.ep-low-stock-row{grid-template-columns:1fr 1fr 1fr}.ep-low-stock-product{grid-column:1/-1}.ep-low-stock-value{padding:5px 2px}}
+        `}</style>
+        <section className="ep-supplier-card ep-low-stock" style={{marginBottom:14}}>
+          <div className="ep-low-stock-head">
+            <div className="ep-low-stock-title"><AlertTriangle size={28}/><div><h2 className="ep-supplier-section-title" style={{margin:0}}>Estoque baixo</h2><p style={{margin:'4px 0 0'}}>Produtos que precisam de reposição.</p></div></div>
+            <span className="ep-low-stock-count">{lowStockProducts.length} {lowStockProducts.length===1?'produto':'produtos'}</span>
+          </div>
+          {lowStockProducts.length===0?<div className="ep-low-stock-empty">Nenhum produto atingiu o estoque mínimo.</div>:<>
+            <button type="button" className="ep-low-stock-toggle" aria-expanded={showLowStockProducts} onClick={()=>setShowLowStockProducts(value=>!value)}>
+              {showLowStockProducts?<><ChevronUp size={18}/> Ocultar produtos</>:<><ChevronDown size={18}/> Mostrar todos os produtos</>}
+            </button>
+            {showLowStockProducts&&<div className="ep-low-stock-list">
+              {lowStockProducts.map(product=><div className="ep-low-stock-row" key={product.id}>
+                <div className="ep-low-stock-product">{product.image_url&&<img src={product.image_url} alt="" loading="lazy"/>}<div><strong>{product.name}</strong><small>SKU: {product.sku||'—'}</small></div></div>
+                <div className="ep-low-stock-value is-low"><small>Estoque atual</small><strong>{Number(product.stock_quantity)||0}</strong></div>
+                <div className="ep-low-stock-value"><small>Estoque mínimo</small><strong>{Number(product.minimum_stock)||0}</strong></div>
+                <div className="ep-low-stock-value"><small>Para atingir mínimo</small><strong>{Math.max(0,Number(product.minimum_stock)-Number(product.stock_quantity))}</strong></div>
+              </div>)}
+            </div>}
+          </>}
+        </section>
         <section className="ep-supplier-card ep-supplier-products-card" style={{marginBottom:14}}>
           <div className="ep-supplier-products-heading">
             <h2 className="ep-supplier-section-title">Produtos vinculados <span className="ep-supplier-products-count">{products.length}</span></h2>
