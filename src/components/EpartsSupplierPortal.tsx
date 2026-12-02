@@ -90,11 +90,12 @@ export default function EpartsSupplierPortal(){
   },[])
 
   useEffect(()=>{
-    if(!supplierSupabase||!session||!supplier)return
-    const channel=supplierSupabase.channel('eparts-supplier-stock-'+supplier.id)
+    const client=supplierSupabase
+    if(!client||!session||!supplier)return
+    const channel=client.channel('eparts-supplier-stock-'+supplier.id)
       .on('postgres_changes',{event:'UPDATE',schema:'public',table:'eparts_products',filter:'supplier_id=eq.'+supplier.id},()=>{void loadSupplier(session.user.id)})
       .subscribe()
-    return()=>{void supplierSupabase.removeChannel(channel)}
+    return()=>{void client.removeChannel(channel)}
   },[session,supplier])
 
   async function login(e:FormEvent){e.preventDefault();if(!supplierSupabase)return;setBusy(true);setError('');try{const {data,error}=await supplierSupabase.auth.signInWithPassword({email:username.trim().toLowerCase()+'@eparts-login.invalid',password});if(error)throw error;setSession(data.session);if(data.user)await loadSupplier(data.user.id)}catch(e){setError(e instanceof Error?e.message:'Não foi possível entrar.')}finally{setBusy(false)}}
