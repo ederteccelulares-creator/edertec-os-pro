@@ -11,7 +11,30 @@ export async function downloadCompanyBackup(companyId: string): Promise<void> {
     throw new Error('O servidor não retornou um backup válido.')
   }
 
-  const payload = JSON.stringify(data, null, 2)
+  const backup = data as { tables?: Record<string, unknown[]>; attachments?: Array<{file_path:string;mime_type:string;content_base64:string}> }
+  const documents = (backup.tables?.company_phone_transaction_documents || []) as Array<{file_path:string;mime_type:string}>
+  const attachments: Array<{file_path:string;mime_type:string;content_base64:string}> = []
+  let totalBytes = 0
+  for (const document of documents) {
+    if (!document.file_path || !document.mime_type) continue
+    const { data: file, error: downloadError } = await supabase.storage
+      .from('phone-transaction-documents').download(document.file_path)
+    if (downloadError) throw new Error('Não foi possível incluir um documento no backup: ' + downloadError.message)
+    const bytes = await file.arrayBuffer()
+    totalBytes += bytes.byteLength
+    if (totalBytes > 7 * 1024 * 1024) {
+      throw new Error('Os anexos ultrapassam 7 MB no total. Faça o backup em partes menores ou reduza o tamanho das fotos.')
+    }
+    const view = new Uint8Array(bytes)
+    let binary = ''
+    for (let offset = 0; offset < view.length; offset += 0x8000) {
+      binary += String.fromCharCode(...view.subarray(offset, Math.min(offset + 0x8000, view.length)))
+    }
+    attachments.push({file_path:document.file_path,mime_type:document.mime_type,content_base64:btoa(binary)})
+  }
+  backup.attachments = attachments
+  const payload = JSON.stringify(backup, null, 2)
+  if (payload.length > 10 * 1024 * 1024) throw new Error('O backup com anexos ultrapassa 10 MB.')
   const blob = new Blob([payload], { type: 'application/json;charset=utf-8' })
   const url = URL.createObjectURL(blob)
   const anchor = document.createElement('a')
