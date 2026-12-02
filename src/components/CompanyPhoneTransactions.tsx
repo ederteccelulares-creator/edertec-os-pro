@@ -37,9 +37,9 @@ export default function CompanyPhoneTransactions({company}:{company:Company}){
  const [files,setFiles]=useState<Record<DocKind,File|null>>({id_front:null,id_back:null,person_photo:null,other:null})
  const [form,setForm]=useState({name:'',cpf:'',idDoc:'',phone:'',address:'',brand:'',model:'',storage:'',color:'',imei1:'',imei2:'',condition:'',amount:'',payment:'Pix',date:today(),warranty:'90',provenance:true,notes:''})
  const load=useCallback(async()=>{
-  if(!supabase)throw new Error('Supabase não está configurado.')
   setLoading(true);setError('')
   try{
+   if(!supabase)throw new Error('Supabase não está configurado.')
    const b=await listCompanyBranches(company.id)
    const activeBranch=branchId&&b.some(x=>x.id===branchId)?branchId:(b.find(x=>/matriz/i.test(x.name))?.id||b[0]?.id||'')
    setBranches(b)
