@@ -14,7 +14,7 @@ type PhoneTransaction = {
   device_condition:string|null; amount:number; payment_method:string; transaction_date:string
   warranty_days:number; provenance_declaration:boolean; notes:string|null; created_at:string
 }
-type DocRow={id:string;document_type:DocKind;file_path:string;file_name:string}
+type DocRow={id:string;document_type:DocKind;file_path:string;file_name:string;mime_type:string}
 const today=()=>{const d=new Date();return new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,10)}
 const money=(v:number)=>Number(v||0).toLocaleString('pt-BR',{style:'currency',currency:'BRL'})
 const safe=(v:unknown)=>String(v??'—').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]!))
@@ -53,7 +53,7 @@ export default function CompanyPhoneTransactions({company}:{company:Company}){
  },[company.id,branchId])
  useEffect(()=>{void load()},[load])
  const filtered=useMemo(()=>rows.filter(r=>[r.counterparty_name,r.counterparty_document,r.device_brand,r.device_model,r.imei_primary,r.imei_secondary,String(r.transaction_number)].join(' ').toLowerCase().includes(search.toLowerCase())),[rows,search])
- function update(k:keyof typeof form,v:string|boolean){setForm(old=>({...old,[k]:v}))}
+ function update(k:keyof typeof form,v:string|boolean){setForm(old=>({...old,[k]:v} as typeof form))}
  function reset(){setForm({name:'',cpf:'',idDoc:'',phone:'',address:'',brand:'',model:'',storage:'',color:'',imei1:'',imei2:'',condition:'',amount:'',payment:'Pix',date:today(),warranty:'90',provenance:true,notes:''});setFiles({id_front:null,id_back:null,person_photo:null,other:null})}
  async function submit(e:FormEvent){
   e.preventDefault();if(!supabase)return
@@ -82,7 +82,7 @@ export default function CompanyPhoneTransactions({company}:{company:Company}){
  async function openDetails(row:PhoneTransaction){
   if(!supabase)return
   setSelected(row);setDocuments([]);setDocUrls({})
-  const {data,error}=await supabase.from('company_phone_transaction_documents').select('id,document_type,file_path,file_name').eq('company_id',company.id).eq('transaction_id',row.id)
+  const {data,error}=await supabase.from('company_phone_transaction_documents').select('id,document_type,file_path,file_name,mime_type').eq('company_id',company.id).eq('transaction_id',row.id)
   if(error){setError(error.message);return}
   const docs=(data||[]) as DocRow[];setDocuments(docs)
   const urls:Record<string,string>={}
