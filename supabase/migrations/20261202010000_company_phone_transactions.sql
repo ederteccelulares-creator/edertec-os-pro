@@ -27,6 +27,7 @@ create table if not exists public.company_phone_transactions (
   created_by uuid references auth.users(id),
   created_at timestamptz not null default now(),
   unique (company_id, transaction_number),
+  unique (id, company_id),
   foreign key (branch_id, company_id) references public.branches(id, company_id) on delete restrict
 );
 
@@ -43,9 +44,6 @@ create table if not exists public.company_phone_transaction_documents (
   foreign key (transaction_id, company_id)
     references public.company_phone_transactions(id, company_id) on delete cascade
 );
-
-alter table public.company_phone_transactions
-  add constraint company_phone_transactions_id_company_unique unique (id, company_id);
 
 create index if not exists company_phone_transactions_branch_date_idx
   on public.company_phone_transactions(company_id, branch_id, transaction_date desc, created_at desc);
@@ -71,7 +69,6 @@ with check (public.has_company_role(company_id, array['owner','admin','manager']
 
 grant select, insert, update, delete on public.company_phone_transactions,
   public.company_phone_transaction_documents to authenticated;
-grant usage, select on all sequences in schema public to authenticated;
 
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
 values ('phone-transaction-documents','phone-transaction-documents',false,8388608,
