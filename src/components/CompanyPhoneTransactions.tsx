@@ -31,6 +31,7 @@ export default function CompanyPhoneTransactions({company}:{company:Company}){
  const [busy,setBusy]=useState(false)
  const [error,setError]=useState('')
  const [search,setSearch]=useState('')
+ const [searchType,setSearchType]=useState<'client'|'imei'|'model'>('client')
  const [selected,setSelected]=useState<PhoneTransaction|null>(null)
  const [documents,setDocuments]=useState<DocRow[]>([])
  const [docUrls,setDocUrls]=useState<Record<string,string>>({})
@@ -52,7 +53,13 @@ export default function CompanyPhoneTransactions({company}:{company:Company}){
   finally{setLoading(false)}
  },[company.id,branchId])
  useEffect(()=>{void load()},[load])
- const filtered=useMemo(()=>rows.filter(r=>[r.counterparty_name,r.counterparty_document,r.device_brand,r.device_model,r.imei_primary,r.imei_secondary,String(r.transaction_number)].join(' ').toLowerCase().includes(search.toLowerCase())),[rows,search])
+ const filtered=useMemo(()=>rows.filter(r=>{
+  const term=search.trim().toLowerCase()
+  if(!term)return true
+  if(searchType==='client')return [r.counterparty_name,r.counterparty_document,r.counterparty_phone].join(' ').toLowerCase().includes(term)
+  if(searchType==='imei')return [r.imei_primary,r.imei_secondary].join(' ').toLowerCase().includes(term)
+  return [r.device_brand,r.device_model,String(r.transaction_number)].join(' ').toLowerCase().includes(term)
+ }),[rows,search,searchType])
  function update(k:keyof typeof form,v:string|boolean){setForm(old=>({...old,[k]:v} as typeof form))}
  function reset(){setForm({name:'',cpf:'',idDoc:'',phone:'',address:'',brand:'',model:'',storage:'',color:'',imei1:'',imei2:'',condition:'',amount:'',payment:'Pix',date:today(),warranty:'90',provenance:true,notes:''});setFiles({id_front:null,id_back:null,person_photo:null,other:null})}
  async function submit(e:FormEvent){
@@ -109,7 +116,18 @@ export default function CompanyPhoneTransactions({company}:{company:Company}){
  return <section className="company-panel phone-transactions">
   <div className="company-panel-head"><div><b>Compra e venda de aparelhos</b><small>Registros e comprovantes sem movimentar estoque ou financeiro</small></div><button className="company-primary" onClick={()=>setShow(v=>!v)}><Plus size={16}/> Nova negociação</button></div>
   {error&&<div className="company-error-banner">{error}</div>}
-  <div className="phone-toolbar"><label>Loja<select value={branchId} onChange={e=>setBranchId(e.target.value)}>{branches.map(b=><option key={b.id} value={b.id}>{b.name}</option>)}</select></label><label className="phone-search"><Search size={16}/><input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Buscar pessoa, IMEI, modelo ou nº"/></label><button className="company-secondary" onClick={()=>void load()}><RefreshCw size={15}/> Atualizar</button></div>
+  <div className="phone-toolbar">
+   <label className="phone-branch">Loja<select value={branchId} onChange={e=>setBranchId(e.target.value)}>{branches.map(b=><option key={b.id} value={b.id}>{b.name}</option>)}</select></label>
+   <div className="phone-search-panel">
+    <div className="phone-search-tabs" role="tablist" aria-label="Tipo de pesquisa">
+     <button type="button" role="tab" aria-selected={searchType==='client'} className={searchType==='client'?'active':''} onClick={()=>{setSearchType('client');setSearch('')}}>Por cliente</button>
+     <button type="button" role="tab" aria-selected={searchType==='imei'} className={searchType==='imei'?'active':''} onClick={()=>{setSearchType('imei');setSearch('')}}>Por IMEI</button>
+     <button type="button" role="tab" aria-selected={searchType==='model'} className={searchType==='model'?'active':''} onClick={()=>{setSearchType('model');setSearch('')}}>Por modelo</button>
+    </div>
+    <label className="phone-search"><Search size={17}/><input value={search} onChange={e=>setSearch(e.target.value)} placeholder={searchType==='client'?'Digite o nome, CPF ou telefone':searchType==='imei'?'Digite o IMEI do aparelho':'Digite marca, modelo ou número do registro'}/>{search&&<button type="button" className="phone-clear-search" onClick={()=>setSearch('')} aria-label="Limpar pesquisa"><X size={15}/></button>}</label>
+   </div>
+   <button className="company-secondary phone-refresh" onClick={()=>void load()}><RefreshCw size={15}/> Atualizar</button>
+  </div>
   {show&&<form className="company-form phone-form" onSubmit={submit}>
    <div className="phone-kind"><button type="button" className={kind==='purchase'?'selected':''} onClick={()=>setKind('purchase')}>Registrar compra</button><button type="button" className={kind==='sale'?'selected':''} onClick={()=>setKind('sale')}>Registrar venda</button></div>
    <h3>{kind==='purchase'?'Dados do vendedor':'Dados do comprador'}</h3>
