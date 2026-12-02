@@ -40,15 +40,14 @@ export default function CompanyPhoneTransactions({company}:{company:Company}){
   if(!supabase)throw new Error('Supabase não está configurado.')
   setLoading(true);setError('')
   try{
-   const [b,t]=await Promise.all([
-    listCompanyBranches(company.id),
-    supabase.from('company_phone_transactions').select('*').eq('company_id',company.id).order('transaction_date',{ascending:false}).order('created_at',{ascending:false}).limit(500)
-   ])
-   if(t.error)throw t.error
-   setBranches(b)
+   const b=await listCompanyBranches(company.id)
    const activeBranch=branchId&&b.some(x=>x.id===branchId)?branchId:(b.find(x=>/matriz/i.test(x.name))?.id||b[0]?.id||'')
+   setBranches(b)
    setBranchId(activeBranch)
-   setRows(((t.data||[]) as PhoneTransaction[]).filter(x=>!activeBranch||x.branch_id===activeBranch))
+   if(!activeBranch){setRows([]);return}
+   const {data,error}=await supabase.from('company_phone_transactions').select('*').eq('company_id',company.id).eq('branch_id',activeBranch).order('transaction_date',{ascending:false}).order('created_at',{ascending:false}).limit(500)
+   if(error)throw error
+   setRows((data||[]) as PhoneTransaction[])
   }catch(e){setError(e instanceof Error?e.message:'Não foi possível carregar os registros.')}
   finally{setLoading(false)}
  },[company.id,branchId])
@@ -59,25 +58,35 @@ export default function CompanyPhoneTransactions({company}:{company:Company}){
  async function submit(e:FormEvent){
   e.preventDefault();if(!supabase)return
   if(!branchId){setError('Cadastre ou selecione uma filial antes de continuar.');return}
+  const selectedFiles=(Object.entries(files) as Array<[DocKind,File|null]>).filter((entry):entry is [DocKind,File]=>Boolean(entry[1]))
+  for(const [,file] of selectedFiles){
+   if(file.size>8*1024*1024){setError('Cada anexo deve ter no máximo 8 MB.');return}
+   if(!['image/jpeg','image/png','image/webp','application/pdf'].includes(file.type)){setError('Formato não permitido. Use JPG, PNG, WEBP ou PDF.');return}
+  }
   setBusy(true);setError('')
+  let transactionId:string|null=null
+  const uploadedPaths:string[]=[]
   try{
    const {data:auth}=await supabase.auth.getUser()
    const payload={company_id:company.id,branch_id:branchId,transaction_type:kind,counterparty_name:form.name.trim(),counterparty_document:form.cpf.trim()||null,counterparty_id_document:form.idDoc.trim()||null,counterparty_phone:form.phone.trim()||null,counterparty_address:form.address.trim()||null,device_brand:form.brand.trim(),device_model:form.model.trim(),device_storage:form.storage.trim()||null,device_color:form.color.trim()||null,imei_primary:form.imei1.trim()||null,imei_secondary:form.imei2.trim()||null,device_condition:form.condition.trim()||null,amount:Number(form.amount),payment_method:form.payment,transaction_date:form.date,warranty_days:kind==='sale'?Number(form.warranty):0,provenance_declaration:kind==='purchase'&&form.provenance,notes:form.notes.trim()||null,created_by:auth.user?.id||null}
    const {data,error}=await supabase.from('company_phone_transactions').insert(payload).select('*').single()
    if(error)throw error
+   transactionId=data.id
    const docRows=[]
-   for(const type of Object.keys(files) as DocKind[]){
-    const file=files[type];if(!file)continue
-    if(file.size>8*1024*1024)throw new Error('Cada anexo deve ter no máximo 8 MB.')
-    if(!['image/jpeg','image/png','image/webp','application/pdf'].includes(file.type))throw new Error('Formato não permitido. Use JPG, PNG, WEBP ou PDF.')
-    const path=`${company.id}/${data.id}/${type}-${Date.now()}-${file.name.replace(/[^a-zA-Z0-9._-]/g,'_')}`
+   for(const [type,file] of selectedFiles){
+    const path=company.id+'/'+data.id+'/'+type+'-'+crypto.randomUUID()+'-'+file.name.replace(/[^a-zA-Z0-9._-]/g,'_')
     const {error:uploadError}=await supabase.storage.from('phone-transaction-documents').upload(path,file,{contentType:file.type,upsert:false})
     if(uploadError)throw uploadError
+    uploadedPaths.push(path)
     docRows.push({company_id:company.id,transaction_id:data.id,document_type:type,file_path:path,file_name:file.name,mime_type:file.type,created_by:auth.user?.id||null})
    }
    if(docRows.length){const {error:docError}=await supabase.from('company_phone_transaction_documents').insert(docRows);if(docError)throw docError}
    setShow(false);reset();await load()
-  }catch(e){setError(e instanceof Error?e.message:'Não foi possível salvar a negociação.')}
+  }catch(e){
+   if(uploadedPaths.length)await supabase.storage.from('phone-transaction-documents').remove(uploadedPaths)
+   if(transactionId)await supabase.from('company_phone_transactions').delete().eq('id',transactionId).eq('company_id',company.id)
+   setError(e instanceof Error?e.message:'Não foi possível salvar a negociação. Os arquivos enviados foram revertidos.')
+  }
   finally{setBusy(false)}
  }
  async function openDetails(row:PhoneTransaction){
