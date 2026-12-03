@@ -18,6 +18,7 @@ export default function EpartsPublicCatalog(){
  const [loading,setLoading]=useState(true)
  const [error,setError]=useState('')
  const [notice,setNotice]=useState('')
+ const [cartToast,setCartToast]=useState('')
  const [checkout,setCheckout]=useState(false)
  const [mobileMenu,setMobileMenu]=useState(false)
  const [mobileSearch,setMobileSearch]=useState(false)
@@ -73,6 +74,7 @@ export default function EpartsPublicCatalog(){
  },[search,loading,visible])
  const total=cart.reduce((n,i)=>n+i.product.sale_price*i.quantity,0)
  const quantity=cart.reduce((n,i)=>n+i.quantity,0)
+ useEffect(()=>{if(!cartToast)return;const timer=window.setTimeout(()=>setCartToast(''),2000);return()=>window.clearTimeout(timer)},[cartToast])
  function add(product:Product){
   setError('')
   setCart(old=>{
@@ -80,6 +82,7 @@ export default function EpartsPublicCatalog(){
    const current=found?.quantity||0
    const available=Math.max(0,Number(product.stock_quantity)||0)
    if(current+1>available){setError(`Estoque insuficiente: ${product.name} tem apenas ${available} unidade(s) disponível(is).`);return old}
+   setCartToast(`${product.name} adicionado ao carrinho!`)
    return found?old.map(i=>i.product.product_id===product.product_id?{...i,quantity:i.quantity+1}:i):[...old,{product,quantity:1}]
   })
  }
@@ -103,6 +106,7 @@ export default function EpartsPublicCatalog(){
   finally{setBusy(false)}
  }
  return <main className="ep-public">
+  {cartToast&&<div className="ep-store-cart-toast" role="status" aria-live="polite"><span aria-hidden="true">✓</span>{cartToast}</div>}
   <style>{`
    .ep-public{min-height:100vh;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);background:#08090b;color:#f7f4f2;font-family:Inter,system-ui,sans-serif;overflow-x:hidden}
    @media(min-width:769px){.ep-public{position:fixed;inset:0;width:100vw;max-width:100vw;height:100vh;height:100dvh;min-height:0;overflow-x:hidden;overflow-y:auto;z-index:9999;margin:0;padding-top:0;padding-bottom:0}}
@@ -181,6 +185,7 @@ export default function EpartsPublicCatalog(){
    .ep-store-stock:before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor}
    .ep-store-add{width:100%;min-height:45px;border:1px solid #f04459;border-radius:11px;background:linear-gradient(110deg,#ed142c,#a5001b);color:white;font-weight:850;cursor:pointer}
    .ep-store-add:disabled{background:#343034;border-color:#484148;color:#aaa;cursor:not-allowed}
+   .ep-store-cart-toast{position:fixed;top:calc(env(safe-area-inset-top,0px) + 14px);left:50%;transform:translateX(-50%);z-index:60;display:flex;align-items:center;gap:10px;width:max-content;max-width:calc(100vw - 28px);padding:13px 18px;border:1px solid #35a66b;border-radius:14px;background:linear-gradient(135deg,#123d28,#0c2419);color:#d9ffe8;box-shadow:0 12px 35px #0009;font-size:14px;font-weight:800;animation:epCartToastIn .18s ease-out}.ep-store-cart-toast svg{flex:0 0 auto;color:#69e69b}@keyframes epCartToastIn{from{opacity:0;transform:translate(-50%,-8px)}to{opacity:1;transform:translate(-50%,0)}}
    .ep-store-message{padding:14px 16px;margin:0 0 18px;border-radius:12px;border:1px solid #38734c;background:#10271a;color:#b9f2c8;line-height:1.5}
    .ep-store-error{border-color:#853440;background:#2b1117;color:#ffc1c8}
    .ep-store-empty{grid-column:1/-1;padding:50px 20px;text-align:center;border:1px dashed #4b343b;border-radius:18px;color:#aaa}
