@@ -52,16 +52,25 @@ export default function EpartsSupplierPortal(){
       const {data:brandLinks,error:brandError}=await supplierSupabase.from('eparts_supplier_brands').select('brand_id').eq('company_id',profile.company_id).eq('supplier_id',profile.id)
       if(brandError)throw brandError
       const brandIds=(brandLinks||[]).map(row=>row.brand_id as string)
-      const productQuery=supplierSupabase.from('eparts_products').select('id,brand_id,name,sku,stock_quantity,minimum_stock,cost_price,sale_price,image_url').eq('company_id',profile.company_id).eq('supplier_id',profile.id)
-      const [p,po,requests]=await Promise.all([
-        productQuery.order('name'),
+      const productSelect='id,brand_id,name,sku,stock_quantity,minimum_stock,cost_price,sale_price,image_url'
+      const [directProducts,brandProducts,po,requests]=await Promise.all([
+        supplierSupabase.from('eparts_products').select(productSelect).eq('company_id',profile.company_id).eq('supplier_id',profile.id).order('name'),
+        brandIds.length
+          ? supplierSupabase.from('eparts_products').select(productSelect).eq('company_id',profile.company_id).in('brand_id',brandIds).order('name')
+          : Promise.resolve({data:[],error:null}),
         supplierSupabase.from('eparts_supplier_payouts').select('id,amount,payment_method,paid_at,reference,notes').eq('company_id',profile.company_id).eq('supplier_id',profile.id).order('paid_at',{ascending:false}),
         supplierSupabase.from('eparts_supplier_payment_requests').select('id,amount,notes,status,requested_at,admin_notes').eq('company_id',profile.company_id).eq('supplier_id',profile.id).order('requested_at',{ascending:false})
       ])
-      if(p.error) throw p.error;if(po.error) throw po.error;if(requests.error)throw requests.error
+      if(directProducts.error) throw directProducts.error
+      if(brandProducts.error) throw brandProducts.error
+      if(po.error) throw po.error
+      if(requests.error) throw requests.error
+      const productMap=new Map<string,Product>()
+      for(const row of [...(directProducts.data||[]),...(brandProducts.data||[])]) productMap.set(row.id,row as Product)
+      const productsData=[...productMap.values()].sort((a,b)=>a.name.localeCompare(b.name,'pt-BR'))
       const {data:brandRows,error:brandsError}=brandIds.length?await supplierSupabase.from('eparts_brands').select('id,name').eq('company_id',profile.company_id).in('id',brandIds).order('name'):{data:[],error:null}
       if(brandsError)throw brandsError
-      const productIds=(p.data||[]).map(row=>row.id as string)
+      const productIds=productsData.map(row=>row.id)
       let itemRows:SaleItem[]=[]
       if(productIds.length){
         const itemQuery=supplierSupabase.from('eparts_sale_items').select('id,sale_id,product_id,product_name,sku,quantity,unit_price,line_total,eparts_commission_amount,supplier_amount,created_at').eq('company_id',profile.company_id).in('product_id',productIds)
@@ -79,8 +88,7 @@ export default function EpartsSupplierPortal(){
           .select('id,product_id,movement_type,quantity,stock_before,stock_after,note,created_at')
           .eq('company_id',profile.company_id).in('product_id',productIds)
           .in('movement_type',['purchase','adjustment']).order('created_at',{ascending:false})
-        if(error)throw error
-        movementRows=(data||[]) as StockMovement[]
+        if(error){setNotice('Algumas informações do histórico de estoque não puderam ser carregadas. Os demais dados do portal foram mantidos.')}else{movementRows=(data||[]) as StockMovement[]}
       }
       const saleIds=[...new Set(itemRows.map(row=>row.sale_id))]
       let saleRows:Sale[]=[]
@@ -89,7 +97,7 @@ export default function EpartsSupplierPortal(){
         if(error) throw error
         saleRows=(data||[]) as Sale[]
       }
-      setProducts((p.data||[]) as Product[]);setBrands((brandRows||[]) as Brand[]);setItems(itemRows);setSales(saleRows);setPayouts((po.data||[]) as Payout[]);setPaymentRequests((requests.data||[]) as PaymentRequest[]);setStockMovements(movementRows)
+      setProducts(productsData);setBrands((brandRows||[]) as Brand[]);setItems(itemRows);setSales(saleRows);setPayouts((po.data||[]) as Payout[]);setPaymentRequests((requests.data||[]) as PaymentRequest[]);setStockMovements(movementRows)
     }catch(e){setError(e instanceof Error?e.message:'Não foi possível carregar o portal do fornecedor.')}
     finally{setLoading(false)}
   }
