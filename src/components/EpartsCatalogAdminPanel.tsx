@@ -383,7 +383,7 @@ export default function EpartsCatalogAdminPanel({companyId,companyName='EPARTS',
       setStockEntryProduct(null);setStockEntryQuantity('1');setStockEntryNote('')
       setNotice('Entrada registrada: '+quantity+' unidade(s) de '+productName+'. Novo estoque: '+Number(data||0)+'.')
       await load()
-    }catch(e){setError(e instanceof Error?e.message:'Não foi possível lançar a entrada no estoque.')}
+    }catch(e){setError(e instanceof Error?e.message:(typeof e==='object'&&e!==null&&'message' in e?String((e as {message:unknown}).message):'Não foi possível lançar a entrada no estoque.'))}
     finally{setBusy(false)}
   }
   async function saveProduct(event:FormEvent){
