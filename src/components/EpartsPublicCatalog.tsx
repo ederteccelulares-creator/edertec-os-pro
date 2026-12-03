@@ -19,6 +19,8 @@ export default function EpartsPublicCatalog(){
  const [error,setError]=useState('')
  const [notice,setNotice]=useState('')
  const [cartToast,setCartToast]=useState('')
+ const [productToAdd,setProductToAdd]=useState<Product|null>(null)
+ const [addQuantity,setAddQuantity]=useState(1)
  const [checkout,setCheckout]=useState(false)
  const [mobileMenu,setMobileMenu]=useState(false)
  const [mobileSearch,setMobileSearch]=useState(false)
@@ -75,16 +77,31 @@ export default function EpartsPublicCatalog(){
  const total=cart.reduce((n,i)=>n+i.product.sale_price*i.quantity,0)
  const quantity=cart.reduce((n,i)=>n+i.quantity,0)
  useEffect(()=>{if(!cartToast)return;const timer=window.setTimeout(()=>setCartToast(''),2000);return()=>window.clearTimeout(timer)},[cartToast])
- function add(product:Product){
+ function openAdd(product:Product){
   setError('')
+  const inCart=cart.find(item=>item.product.product_id===product.product_id)?.quantity||0
+  const remaining=Math.max(0,Number(product.stock_quantity)||0)-inCart
+  if(remaining<=0){setError(`Estoque insuficiente: ${product.name} não tem mais unidades disponíveis para adicionar.`);return}
+  setAddQuantity(1)
+  setProductToAdd(product)
+ }
+ function confirmAdd(){
+  if(!productToAdd)return
+  const product=productToAdd
+  const requested=Math.max(1,Math.floor(Number(addQuantity)||1))
+  const alreadyInCart=cart.find(item=>item.product.product_id===product.product_id)?.quantity||0
+  const available=Math.max(0,Number(product.stock_quantity)||0)
+  if(requested+alreadyInCart>available){
+   setError(`Estoque insuficiente: restam apenas ${Math.max(0,available-alreadyInCart)} unidade(s) para adicionar.`)
+   return
+  }
   setCart(old=>{
-   const found=old.find(i=>i.product.product_id===product.product_id)
-   const current=found?.quantity||0
-   const available=Math.max(0,Number(product.stock_quantity)||0)
-   if(current+1>available){setError(`Estoque insuficiente: ${product.name} tem apenas ${available} unidade(s) disponível(is).`);return old}
-   setCartToast(`${product.name} adicionado ao carrinho!`)
-   return found?old.map(i=>i.product.product_id===product.product_id?{...i,quantity:i.quantity+1}:i):[...old,{product,quantity:1}]
+   const found=old.find(item=>item.product.product_id===product.product_id)
+   return found?old.map(item=>item.product.product_id===product.product_id?{...item,quantity:item.quantity+requested}:item):[...old,{product,quantity:requested}]
   })
+  setCartToast(`${requested} ${requested===1?'unidade adicionada':'unidades adicionadas'}: ${product.name}`)
+  setProductToAdd(null)
+  setError('')
  }
  function change(id:string,delta:number){
   setError('')
@@ -186,6 +203,18 @@ export default function EpartsPublicCatalog(){
    .ep-store-add{width:100%;min-height:45px;border:1px solid #f04459;border-radius:11px;background:linear-gradient(110deg,#ed142c,#a5001b);color:white;font-weight:850;cursor:pointer}
    .ep-store-add:disabled{background:#343034;border-color:#484148;color:#aaa;cursor:not-allowed}
    .ep-store-cart-toast{position:fixed;top:calc(env(safe-area-inset-top,0px) + 14px);left:50%;transform:translateX(-50%);z-index:60;display:flex;align-items:center;gap:10px;width:max-content;max-width:calc(100vw - 28px);padding:13px 18px;border:1px solid #35a66b;border-radius:14px;background:linear-gradient(135deg,#123d28,#0c2419);color:#d9ffe8;box-shadow:0 12px 35px #0009;font-size:14px;font-weight:800;animation:epCartToastIn .18s ease-out}.ep-store-cart-toast svg{flex:0 0 auto;color:#69e69b}@keyframes epCartToastIn{from{opacity:0;transform:translate(-50%,-8px)}to{opacity:1;transform:translate(-50%,0)}}
+   .ep-store-quantity-overlay{position:fixed;inset:0;z-index:55;background:#000c;display:flex;align-items:center;justify-content:center;padding:20px}
+   .ep-store-quantity-panel{width:min(100%,390px);border:1px solid #63303b;border-radius:20px;background:#151116;padding:22px;box-shadow:0 24px 80px #000b}
+   .ep-store-quantity-panel h3{margin:0 34px 8px 0;font-size:20px;color:#fff}
+   .ep-store-quantity-name{margin:0 0 18px;color:#c8bdc1;font-size:14px;line-height:1.4}
+   .ep-store-quantity-label{display:block;margin-bottom:8px;color:#ddd;font-size:13px;font-weight:800}
+   .ep-store-quantity-input{width:100%;height:52px;border:1px solid #6b3944;border-radius:12px;background:#09090b;color:#fff;padding:0 14px;font-size:20px;font-weight:850}
+   .ep-store-quantity-stock{margin:8px 0 18px;color:#8fd5a7;font-size:12px}
+   .ep-store-quantity-actions{display:flex;gap:10px}
+   .ep-store-quantity-actions button{flex:1;min-height:46px;border-radius:11px;font-weight:850;cursor:pointer}
+   .ep-store-quantity-cancel{border:1px solid #51434a;background:#211b20;color:#ddd}
+   .ep-store-quantity-confirm{border:1px solid #f04459;background:linear-gradient(110deg,#ed142c,#a5001b);color:#fff}
+   .ep-store-quantity-close{position:absolute;right:17px;top:17px;border:0;background:transparent;color:#aaa;font-size:24px;cursor:pointer}
    .ep-store-message{padding:14px 16px;margin:0 0 18px;border-radius:12px;border:1px solid #38734c;background:#10271a;color:#b9f2c8;line-height:1.5}
    .ep-store-error{border-color:#853440;background:#2b1117;color:#ffc1c8}
    .ep-store-empty{grid-column:1/-1;padding:50px 20px;text-align:center;border:1px dashed #4b343b;border-radius:18px;color:#aaa}
@@ -524,7 +553,7 @@ export default function EpartsPublicCatalog(){
    {loading?<div className="ep-store-empty">Carregando produtos…</div>:visible.length===0?<div className="ep-store-empty">Nenhum produto encontrado. Tente outro nome ou código.</div>:<div className="ep-store-products">
     {visible.map(p=><article className="ep-store-product" id={`eparts-product-${p.product_id}`} key={p.product_id}>
      <div className="ep-store-product-image">{p.image_url?<button type="button" className="ep-store-product-image-open" onClick={()=>setImagePreview({url:p.image_url!,name:p.name})} aria-label={`Ampliar foto de ${p.name}`} title="Clique para ampliar a imagem"><img src={p.image_url} alt={p.name}/><span className="ep-store-image-hint">Ampliar foto</span></button>:<span className="ep-store-product-placeholder"><ShoppingBag size={44}/></span>}</div>
-     <div className="ep-store-product-body">{p.brand_name&&<div className="ep-store-product-brand">{p.brand_name}</div>}<h3>{p.name}</h3><p className="ep-store-product-desc">{p.description||'Produto selecionado no catálogo EPARTS.'}</p><div className="ep-store-product-price">{money(p.sale_price)}</div><div className="ep-store-stock" style={{color:p.in_stock?'#83d7a0':'#f18c99'}}>{p.in_stock?`Disponível: ${Number(p.stock_quantity||0)} unidades`:'Sem estoque'}</div><button className="ep-store-add" disabled={!p.in_stock} onClick={()=>add(p)}>{p.in_stock?'Adicionar ao carrinho':'Indisponível'}</button></div>
+     <div className="ep-store-product-body">{p.brand_name&&<div className="ep-store-product-brand">{p.brand_name}</div>}<h3>{p.name}</h3><p className="ep-store-product-desc">{p.description||'Produto selecionado no catálogo EPARTS.'}</p><div className="ep-store-product-price">{money(p.sale_price)}</div><div className="ep-store-stock" style={{color:p.in_stock?'#83d7a0':'#f18c99'}}>{p.in_stock?`Disponível: ${Number(p.stock_quantity||0)} unidades`:'Sem estoque'}</div><button className="ep-store-add" disabled={!p.in_stock} onClick={()=>openAdd(p)}>{p.in_stock?'Adicionar ao carrinho':'Indisponível'}</button></div>
     </article>)}
    </div>}
   </section>
@@ -532,6 +561,7 @@ export default function EpartsPublicCatalog(){
   <footer className="ep-store-footer">EPARTS · ACESSÓRIOS PARA CELULARES</footer>
 
 
+  {productToAdd&&<div className="ep-store-quantity-overlay" role="dialog" aria-modal="true" aria-label={`Quantidade de ${productToAdd.name}`} onClick={()=>setProductToAdd(null)}><section className="ep-store-quantity-panel" style={{position:'relative'}} onClick={event=>event.stopPropagation()}><button type="button" className="ep-store-quantity-close" onClick={()=>setProductToAdd(null)} aria-label="Fechar">×</button><h3>Adicionar ao carrinho</h3><p className="ep-store-quantity-name">{productToAdd.name}</p><label className="ep-store-quantity-label" htmlFor="eparts-add-quantity">Quantidade desejada</label><input id="eparts-add-quantity" className="ep-store-quantity-input" type="number" inputMode="numeric" min={1} max={Math.max(1,Number(productToAdd.stock_quantity)-(cart.find(item=>item.product.product_id===productToAdd.product_id)?.quantity||0))} step={1} value={addQuantity} onChange={event=>setAddQuantity(Math.max(1,Math.floor(Number(event.target.value)||1)))}/><div className="ep-store-quantity-stock">Disponível para adicionar: {Math.max(0,Number(productToAdd.stock_quantity)-(cart.find(item=>item.product.product_id===productToAdd.product_id)?.quantity||0))} unidade(s)</div><div className="ep-store-quantity-actions"><button type="button" className="ep-store-quantity-cancel" onClick={()=>setProductToAdd(null)}>Cancelar</button><button type="button" className="ep-store-quantity-confirm" onClick={confirmAdd}>Confirmar</button></div></section></div>}
   {imagePreview&&<div className="ep-store-image-lightbox" role="dialog" aria-modal="true" aria-label={`Imagem ampliada: ${imagePreview.name}`} onClick={()=>setImagePreview(null)}><div className="ep-store-image-lightbox-panel" onClick={event=>event.stopPropagation()}><div className="ep-store-image-lightbox-title">{imagePreview.name}</div><button type="button" className="ep-store-image-lightbox-close" onClick={()=>setImagePreview(null)} aria-label="Fechar imagem"><X size={22}/></button><img src={imagePreview.url} alt={imagePreview.name}/></div></div>}
   {checkout&&<div className="ep-store-drawer" role="dialog" aria-modal="true" aria-label="Seu pedido"><section className="ep-store-drawer-panel">
    <button className="ep-store-back" onClick={()=>setCheckout(false)}><ArrowLeft size={18}/> Voltar ao catálogo</button><h2>Seu pedido</h2>
