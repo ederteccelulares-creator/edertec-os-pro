@@ -27,6 +27,7 @@ export default function EpartsPOS({companyId}:Props){
  const [busy,setBusy]=useState(false)
  const [error,setError]=useState('')
  const [notice,setNotice]=useState('')
+ const [photoPreview,setPhotoPreview]=useState<Product|null>(null)
  const [lastSale,setLastSale]=useState<{id:string;number:number;total:number;items:CartLine[];customer:string;payment:string}|null>(null)
  const load=useCallback(async()=>{
   if(!supabase)return
@@ -222,7 +223,13 @@ export default function EpartsPOS({companyId}:Props){
     /* Cartões compactos exclusivos do PDV: não afeta o catálogo online */
     .eparts-pos .pos-product{grid-template-columns:72px minmax(0,1fr) auto!important;gap:12px!important;padding:10px!important;align-items:start!important}
     .eparts-pos .pos-product-image{width:72px!important;height:72px!important;min-width:72px!important;min-height:72px!important;padding:4px!important;box-sizing:border-box!important;border-radius:8px!important;overflow:hidden!important;align-self:start!important}
+    .eparts-pos .pos-product-image{display:grid!important;place-items:center!important;cursor:zoom-in!important;background:#090909!important}
     .eparts-pos .pos-product-image img{display:block!important;width:100%!important;height:100%!important;max-width:100%!important;max-height:100%!important;object-fit:contain!important;object-position:center!important}
+    .eparts-pos .pos-photo-overlay{position:fixed!important;inset:0!important;z-index:99999!important;display:flex!important;align-items:center!important;justify-content:center!important;padding:20px!important;background:rgba(0,0,0,.92)!important;backdrop-filter:blur(5px)!important}
+    .eparts-pos .pos-photo-dialog{position:relative!important;display:flex!important;flex-direction:column!important;align-items:center!important;gap:12px!important;width:min(94vw,760px)!important;max-height:94vh!important;padding:16px!important;border:1px solid #5b3037!important;border-radius:16px!important;background:#121010!important;box-shadow:0 18px 60px #000b!important}
+    .eparts-pos .pos-photo-dialog img{display:block!important;width:100%!important;height:min(76vh,680px)!important;object-fit:contain!important;object-position:center!important}
+    .eparts-pos .pos-photo-title{max-width:100%!important;color:#f4eee6!important;font-size:14px!important;text-align:center!important;overflow-wrap:anywhere!important}
+    .eparts-pos .pos-photo-close{position:absolute!important;top:8px!important;right:8px!important;z-index:2!important;width:38px!important;height:38px!important;border:1px solid #ff4052!important;border-radius:50%!important;background:#1b1113!important;color:#fff!important;font-size:24px!important;cursor:pointer!important}
     .eparts-pos .pos-product-info{min-width:0!important;overflow-wrap:anywhere!important}
     .eparts-pos .pos-product-info b{overflow-wrap:anywhere!important}
     .eparts-pos .pos-product-info b{font-size:13px!important;line-height:1.2!important}
@@ -260,7 +267,7 @@ export default function EpartsPOS({companyId}:Props){
    <button className="pos-scan" type="button" title="Leitor de código de barras USB ou Bluetooth"><ScanBarcode size={30}/></button>
   </div>
   <div className="pos-products">{loading?<p className="pos-empty">Carregando produtos...</p>:search.trim()?filtered.map(p=>{const line=cart.find(x=>x.product.id===p.id);return <article className="pos-product" key={p.id}>
-    <div className="pos-product-image">{p.image_url?<img src={p.image_url} alt={p.name}/>:<PackageCheck size={35}/>}</div>
+    {p.image_url?<button className="pos-product-image" type="button" onClick={()=>setPhotoPreview(p)} aria-label={'Ver foto inteira de '+p.name} title="Toque para ampliar"><img src={p.image_url} alt={p.name}/></button>:<div className="pos-product-image"><PackageCheck size={35}/></div>}
     <div className="pos-product-info"><b>{p.name}</b><small>Estoque disponível: {p.stock_quantity} un</small>{p.sku&&<span className="pos-sku">SKU: {p.sku}</span>}<strong>{money(p.sale_price)}</strong></div>
     <div className="pos-product-controls"><div className="pos-qty"><button onClick={()=>change(p.id,-1)} disabled={!line} aria-label="Diminuir quantidade"><Minus size={18}/></button><span>{line?.quantity||0}</span><button onClick={()=>add(p)} disabled={p.stock_quantity<= (line?.quantity||0)} aria-label="Aumentar quantidade"><Plus size={18}/></button></div><button className="pos-add" onClick={()=>add(p)} disabled={p.stock_quantity<= (line?.quantity||0)} aria-label="Adicionar ao carrinho"><Plus size={26}/></button></div>
    </article>}) : <p className="pos-empty">Digite o nome ou código para localizar produtos.</p>}{!loading&&search.trim()&&!filtered.length&&<p className="pos-empty">Nenhum produto encontrado.</p>}</div>
@@ -278,5 +285,6 @@ export default function EpartsPOS({companyId}:Props){
   <div className="pos-stock-note"><CheckCircle2 size={34}/><span><b>Baixa automática de estoque.</b><br/>Ao finalizar a venda, o sistema atualiza o estoque e registra toda a movimentação.</span><PackageCheck size={35}/></div>
   {lastSale&&<div style={{display:'flex',gap:9,flexWrap:'wrap',marginTop:14}}><b>Venda #{lastSale.number} · {money(lastSale.total)}</b><button className="company-secondary" onClick={()=>printReceipt('thermal')}><Printer size={15}/> Térmica</button><button className="company-secondary" onClick={()=>printReceipt('a4')}><Printer size={15}/> A4</button></div>}
   {lastSale&&<div className="pos-receipt"><center><b>EPARTS · COMPROVANTE DE VENDA</b><br/>Venda #{lastSale.number}</center><hr/>{lastSale.items.map(x=><p key={x.product.id}>{x.quantity}x {x.product.name} — {money(x.product.sale_price*x.quantity)}</p>)}<p>Cliente: {lastSale.customer}</p><p>Pagamento: {lastSale.payment.toUpperCase()}</p><hr/><b>Total: {money(lastSale.total)}</b><p>Obrigado pela preferência!</p></div>}
+  {photoPreview&&<div className="pos-photo-overlay" role="presentation" onClick={()=>setPhotoPreview(null)}><div className="pos-photo-dialog" role="dialog" aria-modal="true" aria-label={'Foto do produto '+photoPreview.name} onClick={e=>e.stopPropagation()}><button type="button" className="pos-photo-close" onClick={()=>setPhotoPreview(null)} aria-label="Fechar">×</button><img src={photoPreview.image_url||''} alt={photoPreview.name}/><div className="pos-photo-title">{photoPreview.name}</div></div></div>}
  </section>
 }
