@@ -220,9 +220,11 @@ export default function EpartsPOS({companyId}:Props){
    .eparts-pos .pos-stock-note{border-color:#438d46!important}
 
     /* Cartões compactos exclusivos do PDV: não afeta o catálogo online */
-    .eparts-pos .pos-product{grid-template-columns:68px minmax(0,1fr) auto!important;gap:10px!important;padding:9px!important}
-    .eparts-pos .pos-product-image{width:72px!important;height:72px!important;min-width:72px!important;min-height:72px!important;padding:4px!important;box-sizing:border-box!important;border-radius:8px!important;overflow:hidden!important}
+    .eparts-pos .pos-product{grid-template-columns:72px minmax(0,1fr) auto!important;gap:12px!important;padding:10px!important;align-items:start!important}
+    .eparts-pos .pos-product-image{width:72px!important;height:72px!important;min-width:72px!important;min-height:72px!important;padding:4px!important;box-sizing:border-box!important;border-radius:8px!important;overflow:hidden!important;align-self:start!important}
     .eparts-pos .pos-product-image img{display:block!important;width:100%!important;height:100%!important;max-width:100%!important;max-height:100%!important;object-fit:contain!important;object-position:center!important}
+    .eparts-pos .pos-product-info{min-width:0!important;overflow-wrap:anywhere!important}
+    .eparts-pos .pos-product-info b{overflow-wrap:anywhere!important}
     .eparts-pos .pos-product-info b{font-size:13px!important;line-height:1.2!important}
     .eparts-pos .pos-product-info small{margin-top:3px!important;font-size:10px!important}
     .eparts-pos .pos-product-info .pos-sku{margin-top:4px!important;padding:3px 6px!important;font-size:10px!important}
@@ -237,16 +239,17 @@ export default function EpartsPOS({companyId}:Props){
       .eparts-pos .pos-product-controls{grid-column:2!important;justify-content:flex-end!important}
     }
     @media(max-width:560px){
-      .eparts-pos .pos-product{grid-template-columns:52px minmax(0,1fr)!important;gap:8px!important;padding:8px!important;align-items:start!important}
-      .eparts-pos .pos-product-image{width:64px!important;height:64px!important;min-width:64px!important;min-height:64px!important}
-      .eparts-pos .pos-product-info b{font-size:12px!important;line-height:1.2!important}
-      .eparts-pos .pos-product-info small{font-size:9px!important}
-      .eparts-pos .pos-product-info .pos-sku{font-size:9px!important;padding:2px 5px!important}
-      .eparts-pos .pos-product-info strong{font-size:16px!important}
-      .eparts-pos .pos-product-controls{grid-column:2!important;gap:4px!important;justify-content:flex-end!important}
-      .eparts-pos .pos-qty button,.eparts-pos .pos-qty span{width:28px!important;height:30px!important;font-size:14px!important}
-      .eparts-pos .pos-add{width:34px!important;height:32px!important}
-      .eparts-pos .pos-add svg{width:18px!important;height:18px!important}
+      .eparts-pos .pos-product{grid-template-columns:72px minmax(0,1fr)!important;grid-template-rows:auto auto!important;column-gap:12px!important;row-gap:10px!important;padding:10px!important;align-items:start!important}
+      .eparts-pos .pos-product-image{grid-column:1!important;grid-row:1!important;width:72px!important;height:72px!important;min-width:72px!important;min-height:72px!important;align-self:start!important}
+      .eparts-pos .pos-product-info{grid-column:2!important;grid-row:1!important;min-width:0!important}
+      .eparts-pos .pos-product-info b{font-size:13px!important;line-height:1.25!important;overflow-wrap:anywhere!important}
+      .eparts-pos .pos-product-info small{font-size:10px!important}
+      .eparts-pos .pos-product-info .pos-sku{font-size:10px!important;padding:3px 6px!important}
+      .eparts-pos .pos-product-info strong{font-size:17px!important}
+      .eparts-pos .pos-product-controls{grid-column:1/-1!important;grid-row:2!important;gap:5px!important;justify-content:flex-end!important}
+      .eparts-pos .pos-qty button,.eparts-pos .pos-qty span{width:30px!important;height:34px!important;font-size:15px!important}
+      .eparts-pos .pos-add{width:36px!important;height:36px!important}
+      .eparts-pos .pos-add svg{width:20px!important;height:20px!important}
     }
     `}
 </style>
