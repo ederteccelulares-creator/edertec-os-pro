@@ -83,12 +83,15 @@ export default function EpartsSupplierPortal(){
         itemRows=(data||[]) as SaleItem[]
       }
       let movementRows:StockMovement[]=[]
-      if(productIds.length){
+      {
+        // A política RLS já limita os registros ao fornecedor autenticado e aos produtos dele.
+        // Não repetir o filtro por product_id evita excluir entradas por divergência de vínculo.
         const {data,error}=await supplierSupabase.from('eparts_stock_movements')
           .select('id,product_id,movement_type,quantity,stock_before,stock_after,note,created_at')
-          .eq('company_id',profile.company_id).in('product_id',productIds)
-          .in('movement_type',['purchase','adjustment']).order('created_at',{ascending:false})
-        if(error){setNotice('Algumas informações do histórico de estoque não puderam ser carregadas. Os demais dados do portal foram mantidos.')}else{movementRows=(data||[]) as StockMovement[]}
+          .eq('company_id',profile.company_id)
+          .in('movement_type',['purchase','adjustment'])
+          .order('created_at',{ascending:false})
+        if(error){setNotice('Não foi possível carregar o histórico de entradas. Atualize o portal ou contate o administrador.')}else{movementRows=(data||[]) as StockMovement[]}
       }
       const saleIds=[...new Set(itemRows.map(row=>row.sale_id))]
       let saleRows:Sale[]=[]
