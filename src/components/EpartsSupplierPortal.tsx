@@ -10,9 +10,11 @@ type SaleItem = { id:string; sale_id:string; product_id:string; product_name:str
 type Sale = { id:string; order_number:number; status:string; payment_status:string; created_at:string }
 type Payout = { id:string; amount:number; payment_method:string; paid_at:string; reference:string|null; notes:string|null }
 type PaymentRequest = { id:string; amount:number; notes:string|null; status:'pending'|'approved'|'rejected'|'paid'; requested_at:string; admin_notes:string|null }
+type StockMovement = {id:string;product_id:string;movement_type:string;quantity:number;stock_before:number;stock_after:number;note:string|null;created_at:string}
 
 const money=(value:number)=>Number(value||0).toLocaleString('pt-BR',{style:'currency',currency:'BRL'})
 const date=(value:string)=>new Date(value).toLocaleDateString('pt-BR')
+const statusLabel=(value:string)=>({paid:'Pago',pending:'Pendente',cancelled:'Cancelado',completed:'Concluído',approved:'Aprovado',rejected:'Recusado',processing:'Em processamento',refunded:'Estornado'}[value]||value||'—')
 
 export default function EpartsSupplierPortal(){
   const [session,setSession]=useState<Session|null>(null)
@@ -23,6 +25,8 @@ export default function EpartsSupplierPortal(){
   const [sales,setSales]=useState<Sale[]>([])
   const [payouts,setPayouts]=useState<Payout[]>([])
   const [paymentRequests,setPaymentRequests]=useState<PaymentRequest[]>([])
+  const [stockMovements,setStockMovements]=useState<StockMovement[]>([])
+  const [showSalesHistory,setShowSalesHistory]=useState(false)
   const [requestAmount,setRequestAmount]=useState('')
   const [requestNotes,setRequestNotes]=useState('')
   const [username,setUsername]=useState('')
@@ -43,7 +47,7 @@ export default function EpartsSupplierPortal(){
     try{
       const {data:profile,error:profileError}=await supplierSupabase.from('eparts_suppliers').select('id,company_id,name,email,user_id').eq('user_id',userId).maybeSingle()
       if(profileError) throw profileError
-      if(!profile){setSupplier(null);setProducts([]);setBrands([]);setItems([]);setSales([]);setPayouts([]);setError('Este usuário ainda não está vinculado a um cadastro de fornecedor da EPARTS. Peça ao administrador para vincular seu acesso.');return}
+      if(!profile){setSupplier(null);setProducts([]);setBrands([]);setItems([]);setSales([]);setPayouts([]);setStockMovements([]);setError('Este usuário ainda não está vinculado a um cadastro de fornecedor da EPARTS. Peça ao administrador para vincular seu acesso.');return}
       setSupplier(profile as Supplier)
       const {data:brandLinks,error:brandError}=await supplierSupabase.from('eparts_supplier_brands').select('brand_id').eq('company_id',profile.company_id).eq('supplier_id',profile.id)
       if(brandError)throw brandError
@@ -69,6 +73,15 @@ export default function EpartsSupplierPortal(){
         if(error)throw error
         itemRows=(data||[]) as SaleItem[]
       }
+      let movementRows:StockMovement[]=[]
+      if(productIds.length){
+        const {data,error}=await supplierSupabase.from('eparts_stock_movements')
+          .select('id,product_id,movement_type,quantity,stock_before,stock_after,note,created_at')
+          .eq('company_id',profile.company_id).in('product_id',productIds)
+          .in('movement_type',['purchase','adjustment']).order('created_at',{ascending:false})
+        if(error)throw error
+        movementRows=(data||[]) as StockMovement[]
+      }
       const saleIds=[...new Set(itemRows.map(row=>row.sale_id))]
       let saleRows:Sale[]=[]
       if(saleIds.length){
@@ -76,7 +89,7 @@ export default function EpartsSupplierPortal(){
         if(error) throw error
         saleRows=(data||[]) as Sale[]
       }
-      setProducts((p.data||[]) as Product[]);setBrands((brandRows||[]) as Brand[]);setItems(itemRows);setSales(saleRows);setPayouts((po.data||[]) as Payout[]);setPaymentRequests((requests.data||[]) as PaymentRequest[])
+      setProducts((p.data||[]) as Product[]);setBrands((brandRows||[]) as Brand[]);setItems(itemRows);setSales(saleRows);setPayouts((po.data||[]) as Payout[]);setPaymentRequests((requests.data||[]) as PaymentRequest[]);setStockMovements(movementRows)
     }catch(e){setError(e instanceof Error?e.message:'Não foi possível carregar o portal do fornecedor.')}
     finally{setLoading(false)}
   }
@@ -85,7 +98,7 @@ export default function EpartsSupplierPortal(){
     if(!supplierSupabase){setLoading(false);setError('Conexão com o banco não configurada.');return}
     let alive=true
     supplierSupabase.auth.getSession().then(({data})=>{if(!alive)return;setSession(data.session);if(data.session)void loadSupplier(data.session.user.id);else setLoading(false)})
-    const {data:{subscription}}=supplierSupabase.auth.onAuthStateChange((_event,next)=>{if(!alive)return;setSession(next);setSupplier(null);if(next)window.setTimeout(()=>{if(alive)void loadSupplier(next.user.id)},0);else{setProducts([]);setItems([]);setSales([]);setPayouts([]);setLoading(false)}})
+    const {data:{subscription}}=supplierSupabase.auth.onAuthStateChange((_event,next)=>{if(!alive)return;setSession(next);setSupplier(null);if(next)window.setTimeout(()=>{if(alive)void loadSupplier(next.user.id)},0);else{setProducts([]);setItems([]);setSales([]);setPayouts([]);setStockMovements([]);setLoading(false)}})
     return()=>{alive=false;subscription.unsubscribe()}
   },[])
 
@@ -135,7 +148,7 @@ export default function EpartsSupplierPortal(){
     const totalPaid=filteredPayouts.reduce((n,p)=>n+Number(p.amount),0)
     const saleRows=visibleItems.map(item=>{
       const sale=sales.find(x=>x.id===item.sale_id)
-      return `<tr><td>#${escapeHtml(sale?.order_number||'—')}</td><td>${escapeHtml(sale?date(sale.created_at):date(item.created_at))}</td><td>${escapeHtml(item.product_name)}</td><td>${escapeHtml(item.sku||'—')}</td><td>${Number(item.quantity)||0}</td><td>${money(item.line_total)}</td><td>${money(item.eparts_commission_amount)}</td><td>${money(item.supplier_amount)}</td><td>${escapeHtml(sale?.payment_status||sale?.status||'—')}</td></tr>`
+      return `<tr><td>#${escapeHtml(sale?.order_number||'—')}</td><td>${escapeHtml(sale?date(sale.created_at):date(item.created_at))}</td><td>${escapeHtml(item.product_name)}</td><td>${escapeHtml(item.sku||'—')}</td><td>${Number(item.quantity)||0}</td><td>${money(item.line_total)}</td><td>${money(item.eparts_commission_amount)}</td><td>${money(item.supplier_amount)}</td><td>${escapeHtml(statusLabel(sale?.payment_status||sale?.status||'—'))}</td></tr>`
     }).join('')
     const productRows=products.map(p=>`<tr><td>${escapeHtml(p.name)}</td><td>${escapeHtml(p.sku||'—')}</td><td>${Number(p.stock_quantity)||0}</td><td>${money(p.cost_price)}</td><td>${money(Number(p.stock_quantity)*Number(p.cost_price))}</td><td>${money(p.sale_price)}</td></tr>`).join('')
     const payoutRows=filteredPayouts.map(p=>`<tr><td>${escapeHtml(date(p.paid_at))}</td><td>${money(p.amount)}</td><td>${escapeHtml(p.payment_method)}</td><td>${escapeHtml([p.reference,p.notes].filter(Boolean).join(' · ')||'—')}</td></tr>`).join('')
@@ -460,10 +473,14 @@ export default function EpartsSupplierPortal(){
             <h2 className="ep-supplier-section-title">Produtos vinculados <span className="ep-supplier-products-count">{products.length}</span></h2>
             <button type="button" className="ep-supplier-view-all" onClick={()=>setShowAllProducts(v=>!v)}>{showAllProducts?'Mostrar menos':'Ver todos os produtos'} <span aria-hidden="true">{showAllProducts?'↑':'→'}</span></button>
           </div>
-          {products.length===0?<div className="ep-supplier-empty">Nenhum produto vinculado ao seu cadastro.</div>:<div className="ep-supplier-table-wrap"><table><thead><tr><th>PRODUTO</th><th>CÓDIGO / SKU</th><th>ESTOQUE</th><th>CUSTO UNITÁRIO</th><th>VALOR EM ESTOQUE</th><th>PREÇO DE VENDA</th></tr></thead><tbody>{(showAllProducts?products:products.slice(0,3)).map(p=><tr key={p.id}><td><span className="ep-supplier-product-cell">{p.image_url&&<img src={p.image_url} alt="" loading="lazy" style={{width:44,height:44,minWidth:44,maxWidth:44,minHeight:44,maxHeight:44,objectFit:'contain',display:'block',flex:'0 0 44px'}}/>}<span>{p.name}</span></span></td><td>{p.sku||'—'}</td><td>{p.stock_quantity}</td><td>{money(p.cost_price)}</td><td>{money(Number(p.stock_quantity)*Number(p.cost_price))}</td><td>{money(p.sale_price)}</td></tr>)}</tbody></table></div>}
+          {products.length===0?<div className="ep-supplier-empty">Nenhum produto vinculado ao seu cadastro.</div>:<div className="ep-supplier-table-wrap"><table><thead><tr><th>PRODUTO</th><th>CÓDIGO / SKU</th><th>ESTOQUE</th><th>CUSTO UNITÁRIO</th><th>VALOR EM ESTOQUE</th><th>PREÇO DE VENDA</th></tr></thead><tbody>{(showAllProducts?products:products.slice(0,3)).map(p=><tr key={p.id}><td><span className="ep-supplier-product-cell">{p.image_url&&<img src={p.image_url} alt="" loading="lazy" style={{width:44,height:44,minWidth:44,maxWidth:44,minHeight:44,maxHeight:44,objectFit:'contain',display:'block',flex:'0 0 44px'}}/>}<span>{p.name}</span></span></td><td>{p.sku||'—'}</td><td>{p.stock_quantity}</td><td>{money(p.cost_price)}</td><td>{money(Number(p.stock_quantity)*Number(p.cost_price))}</td><td>{money(p.sale_price)}</td></tr>)}</tbody></table></div>}</>}
         </section>
-        <section className="ep-supplier-card" style={{marginBottom:14}}><h2 className="ep-supplier-section-title">Vendas dos seus produtos</h2>
-          {visibleItems.length===0?<div className="ep-supplier-empty">Nenhuma venda encontrada neste período.</div>:<div className="ep-supplier-table-wrap"><table><thead><tr><th>PEDIDO</th><th>DATA</th><th>PRODUTO</th><th>QTD.</th><th>VALOR</th><th>EPARTS</th><th>SUA PARTE</th><th>STATUS</th></tr></thead><tbody>{visibleItems.map(item=>{const sale=sales.find(x=>x.id===item.sale_id);return <tr key={item.id}><td>#{sale?.order_number||'—'}</td><td>{sale?date(sale.created_at):date(item.created_at)}</td><td>{item.product_name}</td><td>{item.quantity}</td><td>{money(item.line_total)}</td><td>{money(item.eparts_commission_amount)}</td><td>{money(item.supplier_amount)}</td><td>{sale?.payment_status||sale?.status||'—'}</td></tr>})}</tbody></table></div>}
+        <section className="ep-supplier-card" style={{marginBottom:14}}><div className="ep-supplier-products-heading"><h2 className="ep-supplier-section-title">Vendas dos seus produtos</h2><button type="button" className="ep-supplier-view-all" aria-expanded={showSalesHistory} onClick={()=>setShowSalesHistory(v=>!v)}>{showSalesHistory?'Recolher histórico':'Ver histórico'} <span>{showSalesHistory?'↑':'↓'}</span></button></div>
+          {showSalesHistory&&<>{visibleItems.length===0?<div className="ep-supplier-empty">Nenhuma venda encontrada neste período.</div>:<div className="ep-supplier-table-wrap"><table><thead><tr><th>PEDIDO</th><th>DATA</th><th>PRODUTO</th><th>QTD.</th><th>VALOR</th><th>EPARTS</th><th>SUA PARTE</th><th>STATUS</th></tr></thead><tbody>{visibleItems.map(item=>{const sale=sales.find(x=>x.id===item.sale_id);return <tr key={item.id}><td>#{sale?.order_number||'—'}</td><td>{sale?date(sale.created_at):date(item.created_at)}</td><td>{item.product_name}</td><td>{item.quantity}</td><td>{money(item.line_total)}</td><td>{money(item.eparts_commission_amount)}</td><td>{money(item.supplier_amount)}</td><td>{statusLabel(sale?.payment_status||sale?.status||'—')}</td></tr>})}</tbody></table></div>}
+        </section>
+        <section className="ep-supplier-card" style={{marginBottom:14}}>
+          <h2 className="ep-supplier-section-title">Entradas de produtos no estoque</h2>
+          {stockMovements.length===0?<div className="ep-supplier-empty">Ainda não há entradas de estoque registradas para seus produtos.</div>:<div className="ep-supplier-table-wrap"><table><thead><tr><th>DATA</th><th>PRODUTO</th><th>TIPO</th><th>QUANTIDADE</th><th>ESTOQUE ANTERIOR</th><th>ESTOQUE ATUAL</th><th>OBSERVAÇÃO</th></tr></thead><tbody>{stockMovements.map(m=>{const product=products.find(p=>p.id===m.product_id);return <tr key={m.id}><td>{date(m.created_at)}</td><td>{product?.name||'Produto'}</td><td>{m.movement_type==='purchase'?'Entrada':m.movement_type==='adjustment'?'Ajuste':'—'}</td><td>+{Number(m.quantity)}</td><td>{Number(m.stock_before)}</td><td>{Number(m.stock_after)}</td><td>{m.note||'—'}</td></tr>})}</tbody></table></div>}
         </section>
         <section className="ep-supplier-card" style={{marginBottom:14}}>
           <h2 className="ep-supplier-section-title">Solicitar pagamento</h2>
