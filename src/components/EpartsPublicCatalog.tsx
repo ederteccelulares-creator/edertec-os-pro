@@ -467,6 +467,11 @@ export default function EpartsPublicCatalog(){
    .ep-public .ep-store-product{display:flex;flex-direction:column;min-width:0;height:100%}
    .ep-public .ep-store-product-image{width:100%;height:210px!important;min-height:210px!important;max-height:210px;flex:0 0 210px!important;display:flex;align-items:center;justify-content:center;overflow:hidden;padding:14px;background:#111319}
    .ep-public .ep-store-product-image img{display:block;width:100%;height:100%;max-width:100%;max-height:100%;object-fit:contain!important;object-position:center}
+   .ep-public .ep-store-product-image{height:220px!important;min-height:220px!important;max-height:220px;flex:0 0 220px!important;padding:10px!important;overflow:hidden!important}
+   .ep-public .ep-store-product-image-open{display:flex!important;align-items:center!important;justify-content:center!important;width:100%!important;height:100%!important;min-width:0!important;min-height:0!important;max-width:100%!important;max-height:100%!important;padding:0!important;overflow:hidden!important;border:0!important;background:transparent!important}
+   .ep-public .ep-store-product-image-open img{display:block!important;width:100%!important;height:100%!important;max-width:100%!important;max-height:100%!important;object-fit:contain!important;object-position:center center!important;flex:none!important}
+   @media(max-width:640px){.ep-public .ep-store-product-image{height:180px!important;min-height:180px!important;max-height:180px;flex-basis:180px!important;padding:8px!important}}
+
    .ep-public .ep-store-product-body{display:flex;flex:1 1 auto;flex-direction:column;min-width:0}
    .ep-public .ep-store-product h3{min-height:2.7em;max-height:2.7em;overflow:hidden}
    @media(max-width:640px){
