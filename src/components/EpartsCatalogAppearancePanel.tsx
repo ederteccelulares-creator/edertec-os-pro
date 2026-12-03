@@ -4,7 +4,7 @@ import { supabase } from '../lib/supabase'
 
 type Settings={header_image_url:string|null;hero_image_url:string|null;banner_image_url:string|null;category_images:Record<string,string>}
 const EMPTY:Settings={header_image_url:null,hero_image_url:null,banner_image_url:null,category_images:{}}
-const CATEGORIES=['Capas','Películas','Carregadores','Cabos','Fones','Caixas de som','Suportes','Outros']
+const CATEGORIES=['Capas','Películas','Carregadores','Cabos','Fones','Caixas de som','Suportes','Outros','FONTE','MOUSE']
 
 export default function EpartsCatalogAppearancePanel({companyId}:{companyId:string}){
  const [settings,setSettings]=useState<Settings>(EMPTY)
