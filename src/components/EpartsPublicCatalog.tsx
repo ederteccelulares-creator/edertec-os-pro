@@ -40,6 +40,7 @@ export default function EpartsPublicCatalog(){
  const categories=[{name:'Todas',icon:Smartphone},...visibleCategoryNames.map(name=>({name,icon:categoryIcons[name]||Package}))]
  const normalized=(value:string)=>value.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLocaleLowerCase('pt-BR').trim().replace(/\s+/g,' ')
  const categoryKeys=(value:string)=>{const key=normalized(value);return key==='cabo'||key==='cabos'?['cabo','cabos']:[key]}
+ const categoryOrder=['Cabos','Carregadores','FONTE','MOUSE','POWER BANK','ESTABELIZADOR','RING LIGHT','Fones','Caixas de som','Capas','Películas','Suportes','Outros'];
  const visible=useMemo(()=>products.filter(p=>{
   const haystack=normalized([p.name,p.description||'',p.sku||'',p.brand_name||''].join(' '))
   const matchesSearch=haystack.includes(normalized(search))
@@ -47,6 +48,12 @@ export default function EpartsPublicCatalog(){
   const productCategoryKeys=categoryKeys(p.category_name||'')
   const matchesCategory=normalized(search).length>0||category==='Todas'||selectedCategoryKeys.some(key=>productCategoryKeys.includes(key))
   return matchesSearch&&matchesCategory
+ }).sort((a,b)=>{
+  const aName=normalized(a.category_name||'');const bName=normalized(b.category_name||'')
+  const aIndex=categoryOrder.findIndex(name=>normalized(name)===aName)
+  const bIndex=categoryOrder.findIndex(name=>normalized(name)===bName)
+  const aRank=aIndex<0?categoryOrder.length:aIndex;const bRank=bIndex<0?categoryOrder.length:bIndex
+  return aRank-bRank||aName.localeCompare(bName,'pt-BR')||a.name.localeCompare(b.name,'pt-BR')
  }),[products,search,category])
  useEffect(()=>{
   const term=normalized(search)
@@ -490,15 +497,8 @@ export default function EpartsPublicCatalog(){
     {categories.map(item=>{const Icon=item.icon;const image=catalogSettings.category_images[item.name];return <button key={item.name} className={`ep-store-category ${category===item.name?'active':''} ${image?'has-image':''}`} onClick={()=>setCategory(item.name)}>{image?<img className="ep-store-category-image" src={image} alt={item.name}/>:<><Icon size={22}/><span>{item.name}</span></>}</button>})}
    </div>
    {error&&<div className="ep-store-message ep-store-error">{error}</div>}{notice&&<div className="ep-store-message">{notice}{order&&<span> Número do pedido: {order}</span>}</div>}
-   <div className="ep-store-section-head"><div><small>SELEÇÃO EPARTS</small><h2>{category==='Todas'&&!search.trim()?'Produtos por categoria':category==='Todas'?'Resultados da busca':category}</h2></div><span className="ep-store-count">{loading?'Atualizando catálogo…':visible.length+' produtos'}</span></div>
-   {loading?<div className="ep-store-empty">Carregando produtos…</div>:visible.length===0?<div className="ep-store-empty">Nenhum produto encontrado. Tente outro nome ou código.</div>:category==='Todas'&&!search.trim()?<div className="ep-store-category-groups">
-    {visibleCategoryNames.map(name=>{const key=normalized(name);const group=visible.filter(p=>categoryKeys(p.category_name||'').includes(key));if(!group.length)return null;const categoryImage=catalogSettings.category_images?.[name];return <section className="ep-store-category-group" key={name}><div className="ep-store-category-group-head">{categoryImage?<img src={categoryImage} alt="" />:<span><Package size={20}/></span>}<div><h3>{name}</h3><small>{group.length} {group.length===1?'produto':'produtos'}</small></div><button type="button" onClick={()=>{setCategory(name);document.querySelector('.ep-store-section')?.scrollIntoView({behavior:'smooth',block:'start'})}}>Ver categoria <ChevronRight size={15}/></button></div><div className="ep-store-products">
-     {group.map(p=><article className="ep-store-product" id={`eparts-product-${p.product_id}`} key={p.product_id}>
-      <div className="ep-store-product-image">{p.image_url?<img src={p.image_url} alt={p.name}/>:<span className="ep-store-product-placeholder"><ShoppingBag size={44}/></span>}</div>
-      <div className="ep-store-product-body">{p.brand_name&&<div className="ep-store-product-brand">{p.brand_name}</div>}<h3>{p.name}</h3><p className="ep-store-product-desc">{p.description||'Produto selecionado no catálogo EPARTS.'}</p><div className="ep-store-product-price">{money(p.sale_price)}</div><div className="ep-store-stock" style={{color:p.in_stock?'#83d7a0':'#f18c99'}}>{p.in_stock?`Disponível: ${Number(p.stock_quantity||0)} unidades`:'Sem estoque'}</div><button className="ep-store-add" disabled={!p.in_stock} onClick={()=>add(p)}>{p.in_stock?'Adicionar ao carrinho':'Indisponível'}</button></div>
-     </article>)}
-    </div></section>})}
-   </div>:<div className="ep-store-products">
+   <div className="ep-store-section-head"><div><small>SELEÇÃO EPARTS</small><h2>{category==='Todas'?'Produtos em sequência por categoria':category}</h2></div><span className="ep-store-count">{loading?'Atualizando catálogo…':visible.length+' produtos'}</span></div>
+   {loading?<div className="ep-store-empty">Carregando produtos…</div>:visible.length===0?<div className="ep-store-empty">Nenhum produto encontrado. Tente outro nome ou código.</div>:<div className="ep-store-products">
     {visible.map(p=><article className="ep-store-product" id={`eparts-product-${p.product_id}`} key={p.product_id}>
      <div className="ep-store-product-image">{p.image_url?<img src={p.image_url} alt={p.name}/>:<span className="ep-store-product-placeholder"><ShoppingBag size={44}/></span>}</div>
      <div className="ep-store-product-body">{p.brand_name&&<div className="ep-store-product-brand">{p.brand_name}</div>}<h3>{p.name}</h3><p className="ep-store-product-desc">{p.description||'Produto selecionado no catálogo EPARTS.'}</p><div className="ep-store-product-price">{money(p.sale_price)}</div><div className="ep-store-stock" style={{color:p.in_stock?'#83d7a0':'#f18c99'}}>{p.in_stock?`Disponível: ${Number(p.stock_quantity||0)} unidades`:'Sem estoque'}</div><button className="ep-store-add" disabled={!p.in_stock} onClick={()=>add(p)}>{p.in_stock?'Adicionar ao carrinho':'Indisponível'}</button></div>
