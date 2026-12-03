@@ -137,6 +137,16 @@ export default function EpartsPublicCatalog(){
    .ep-store-section-head h2{font-size:26px;margin:6px 0 0;letter-spacing:-.5px}
    .ep-store-count{color:#9e9699;font-size:12px}
    .ep-store-products{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,245px),1fr));gap:18px}
+   .ep-store-category-groups{display:grid;gap:30px}
+   .ep-store-category-group{min-width:0}
+   .ep-store-category-group-head{display:flex;align-items:center;gap:12px;margin:0 0 14px;padding:12px 14px;border:1px solid #422630;border-radius:14px;background:linear-gradient(100deg,#211318,#111114)}
+   .ep-store-category-group-head>img,.ep-store-category-group-head>span{width:46px;height:46px;flex:none;object-fit:contain;border-radius:10px;background:#09090b}
+   .ep-store-category-group-head>span{display:grid;place-items:center;color:#ff5369}
+   .ep-store-category-group-head h3{margin:0;color:#fff;font-size:17px;text-transform:uppercase;letter-spacing:.5px}
+   .ep-store-category-group-head small{display:block;color:#aaa;font-size:12px;margin-top:3px}
+   .ep-store-category-group-head button{margin-left:auto;display:flex;align-items:center;gap:5px;border:1px solid #873143;border-radius:9px;padding:9px 12px;background:#210d13;color:#ff7b8b;font-weight:800;cursor:pointer;white-space:nowrap}
+   @media(max-width:560px){.ep-store-category-group-head{gap:9px;padding:10px}.ep-store-category-group-head>img,.ep-store-category-group-head>span{width:38px;height:38px}.ep-store-category-group-head h3{font-size:14px}.ep-store-category-group-head button{padding:8px;font-size:11px}}
+
    .ep-store-product{min-width:0;overflow:hidden;border:1px solid #34232a;border-radius:18px;background:linear-gradient(150deg,#171417,#0e0e11);transition:transform .2s,border-color .2s,box-shadow .2s}
    .ep-store-product:hover{transform:translateY(-3px);border-color:#9b3445;box-shadow:0 16px 34px #0007}
    .ep-store-product-image{height:220px;display:grid;place-items:center;padding:18px;background:radial-gradient(ellipse at center,#292025,#111114 70%);border-bottom:1px solid #30232a}
@@ -480,8 +490,15 @@ export default function EpartsPublicCatalog(){
     {categories.map(item=>{const Icon=item.icon;const image=catalogSettings.category_images[item.name];return <button key={item.name} className={`ep-store-category ${category===item.name?'active':''} ${image?'has-image':''}`} onClick={()=>setCategory(item.name)}>{image?<img className="ep-store-category-image" src={image} alt={item.name}/>:<><Icon size={22}/><span>{item.name}</span></>}</button>})}
    </div>
    {error&&<div className="ep-store-message ep-store-error">{error}</div>}{notice&&<div className="ep-store-message">{notice}{order&&<span> Número do pedido: {order}</span>}</div>}
-   <div className="ep-store-section-head"><div><small>SELEÇÃO EPARTS</small><h2>{category==='Todas'?'Destaques da loja':category}</h2></div><span className="ep-store-count">{loading?'Atualizando catálogo…':visible.length+' produtos'}</span></div>
-   {loading?<div className="ep-store-empty">Carregando produtos…</div>:visible.length===0?<div className="ep-store-empty">Nenhum produto encontrado. Tente outro nome ou código.</div>:<div className="ep-store-products">
+   <div className="ep-store-section-head"><div><small>SELEÇÃO EPARTS</small><h2>{category==='Todas'&&!search.trim()?'Produtos por categoria':category==='Todas'?'Resultados da busca':category}</h2></div><span className="ep-store-count">{loading?'Atualizando catálogo…':visible.length+' produtos'}</span></div>
+   {loading?<div className="ep-store-empty">Carregando produtos…</div>:visible.length===0?<div className="ep-store-empty">Nenhum produto encontrado. Tente outro nome ou código.</div>:category==='Todas'&&!search.trim()?<div className="ep-store-category-groups">
+    {visibleCategoryNames.map(name=>{const key=normalized(name);const group=visible.filter(p=>categoryKeys(p.category_name||'').includes(key));if(!group.length)return null;const categoryImage=catalogSettings.category_images?.[name];return <section className="ep-store-category-group" key={name}><div className="ep-store-category-group-head">{categoryImage?<img src={categoryImage} alt="" />:<span><Package size={20}/></span>}<div><h3>{name}</h3><small>{group.length} {group.length===1?'produto':'produtos'}</small></div><button type="button" onClick={()=>{setCategory(name);document.querySelector('.ep-store-section')?.scrollIntoView({behavior:'smooth',block:'start'})}}>Ver categoria <ChevronRight size={15}/></button></div><div className="ep-store-products">
+     {group.map(p=><article className="ep-store-product" id={`eparts-product-${p.product_id}`} key={p.product_id}>
+      <div className="ep-store-product-image">{p.image_url?<img src={p.image_url} alt={p.name}/>:<span className="ep-store-product-placeholder"><ShoppingBag size={44}/></span>}</div>
+      <div className="ep-store-product-body">{p.brand_name&&<div className="ep-store-product-brand">{p.brand_name}</div>}<h3>{p.name}</h3><p className="ep-store-product-desc">{p.description||'Produto selecionado no catálogo EPARTS.'}</p><div className="ep-store-product-price">{money(p.sale_price)}</div><div className="ep-store-stock" style={{color:p.in_stock?'#83d7a0':'#f18c99'}}>{p.in_stock?`Disponível: ${Number(p.stock_quantity||0)} unidades`:'Sem estoque'}</div><button className="ep-store-add" disabled={!p.in_stock} onClick={()=>add(p)}>{p.in_stock?'Adicionar ao carrinho':'Indisponível'}</button></div>
+     </article>)}
+    </div></section>})}
+   </div>:<div className="ep-store-products">
     {visible.map(p=><article className="ep-store-product" id={`eparts-product-${p.product_id}`} key={p.product_id}>
      <div className="ep-store-product-image">{p.image_url?<img src={p.image_url} alt={p.name}/>:<span className="ep-store-product-placeholder"><ShoppingBag size={44}/></span>}</div>
      <div className="ep-store-product-body">{p.brand_name&&<div className="ep-store-product-brand">{p.brand_name}</div>}<h3>{p.name}</h3><p className="ep-store-product-desc">{p.description||'Produto selecionado no catálogo EPARTS.'}</p><div className="ep-store-product-price">{money(p.sale_price)}</div><div className="ep-store-stock" style={{color:p.in_stock?'#83d7a0':'#f18c99'}}>{p.in_stock?`Disponível: ${Number(p.stock_quantity||0)} unidades`:'Sem estoque'}</div><button className="ep-store-add" disabled={!p.in_stock} onClick={()=>add(p)}>{p.in_stock?'Adicionar ao carrinho':'Indisponível'}</button></div>
