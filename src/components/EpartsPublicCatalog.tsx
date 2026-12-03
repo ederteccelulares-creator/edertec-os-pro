@@ -21,6 +21,7 @@ export default function EpartsPublicCatalog(){
  const [checkout,setCheckout]=useState(false)
  const [mobileMenu,setMobileMenu]=useState(false)
  const [mobileSearch,setMobileSearch]=useState(false)
+ const [imagePreview,setImagePreview]=useState<{url:string;name:string}|null>(null)
  const [busy,setBusy]=useState(false)
  const [customer,setCustomer]=useState({name:'',phone:'',email:'',address:'',notes:''})
  const [order,setOrder]=useState<string|null>(null)
@@ -35,6 +36,7 @@ export default function EpartsPublicCatalog(){
   setLoading(false)
  }
  useEffect(()=>{void load()},[])
+ useEffect(()=>{if(!imagePreview)return;const onKey=(event:KeyboardEvent)=>{if(event.key==='Escape')setImagePreview(null)};window.addEventListener('keydown',onKey);return()=>window.removeEventListener('keydown',onKey)},[imagePreview])
  const categoryIcons:Record<string,any>={Capas:Smartphone,'Películas':Film,Carregadores:Plug,Cabos:Cable,Fones:Headphones,'Caixas de som':Speaker,Suportes:Package,Outros:Package}
  const visibleCategoryNames=Array.from(new Set([...catalogCategoryNames,...Object.keys(catalogSettings.category_images||{})]));
  const categories=[{name:'Todas',icon:Smartphone},...visibleCategoryNames.map(name=>({name,icon:categoryIcons[name]||Package}))]
@@ -157,7 +159,18 @@ export default function EpartsPublicCatalog(){
    .ep-store-product{min-width:0;overflow:hidden;border:1px solid #34232a;border-radius:18px;background:linear-gradient(150deg,#171417,#0e0e11);transition:transform .2s,border-color .2s,box-shadow .2s}
    .ep-store-product:hover{transform:translateY(-3px);border-color:#9b3445;box-shadow:0 16px 34px #0007}
    .ep-store-product-image{height:220px;display:grid;place-items:center;padding:18px;background:radial-gradient(ellipse at center,#292025,#111114 70%);border-bottom:1px solid #30232a}
-   .ep-store-product-image img{width:100%;height:100%;object-fit:contain}
+   .ep-store-product-image img{width:100%;height:100%;object-fit:contain} 
+   .ep-store-product-image-open{position:relative;width:100%;height:100%;min-width:0;min-height:0;display:grid;place-items:center;padding:0;border:0;background:transparent;cursor:zoom-in}
+   .ep-store-product-image-open img{width:100%;height:100%;object-fit:contain}
+   .ep-store-image-hint{position:absolute;right:8px;bottom:8px;padding:6px 9px;border:1px solid #813141;border-radius:999px;background:#10090ddd;color:#fff;font-size:10px;font-weight:800;opacity:0;transition:opacity .2s}
+   .ep-store-product-image-open:hover .ep-store-image-hint,.ep-store-product-image-open:focus-visible .ep-store-image-hint{opacity:1}
+   .ep-store-image-lightbox{position:fixed;inset:0;z-index:50;display:flex;align-items:center;justify-content:center;padding:24px;background:rgba(0,0,0,.88);backdrop-filter:blur(8px)}
+   .ep-store-image-lightbox-panel{position:relative;width:min(100%,1000px);height:min(88dvh,900px);display:flex;align-items:center;justify-content:center;padding:54px 20px 20px;border:1px solid #78303d;border-radius:18px;background:linear-gradient(145deg,#171216,#08090b);box-shadow:0 24px 80px #000b}
+   .ep-store-image-lightbox-panel img{display:block;max-width:100%;max-height:100%;width:auto;height:auto;object-fit:contain}
+   .ep-store-image-lightbox-title{position:absolute;top:18px;left:20px;right:70px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#fff;font-weight:800}
+   .ep-store-image-lightbox-close{position:absolute;top:10px;right:10px;width:40px;height:40px;display:grid;place-items:center;border:1px solid #803443;border-radius:11px;background:#260d14;color:#fff;cursor:pointer}
+   @media(max-width:640px){.ep-store-image-lightbox{padding:10px}.ep-store-image-lightbox-panel{height:min(82dvh,760px);padding:54px 10px 12px;border-radius:13px}}
+
    .ep-store-product-placeholder{color:#66565b}
    .ep-store-product-body{padding:17px}
    .ep-store-product-brand{color:#ff6878;font-size:10px;letter-spacing:1.8px;font-weight:900;text-transform:uppercase}
@@ -500,7 +513,7 @@ export default function EpartsPublicCatalog(){
    <div className="ep-store-section-head"><div><small>SELEÇÃO EPARTS</small><h2>{category==='Todas'?'Produtos em sequência por categoria':category}</h2></div><span className="ep-store-count">{loading?'Atualizando catálogo…':visible.length+' produtos'}</span></div>
    {loading?<div className="ep-store-empty">Carregando produtos…</div>:visible.length===0?<div className="ep-store-empty">Nenhum produto encontrado. Tente outro nome ou código.</div>:<div className="ep-store-products">
     {visible.map(p=><article className="ep-store-product" id={`eparts-product-${p.product_id}`} key={p.product_id}>
-     <div className="ep-store-product-image">{p.image_url?<img src={p.image_url} alt={p.name}/>:<span className="ep-store-product-placeholder"><ShoppingBag size={44}/></span>}</div>
+     <div className="ep-store-product-image">{p.image_url?<button type="button" className="ep-store-product-image-open" onClick={()=>setImagePreview({url:p.image_url!,name:p.name})} aria-label={`Ampliar foto de ${p.name}`} title="Clique para ampliar a imagem"><img src={p.image_url} alt={p.name}/><span className="ep-store-image-hint">Ampliar foto</span></button>:<span className="ep-store-product-placeholder"><ShoppingBag size={44}/></span>}</div>
      <div className="ep-store-product-body">{p.brand_name&&<div className="ep-store-product-brand">{p.brand_name}</div>}<h3>{p.name}</h3><p className="ep-store-product-desc">{p.description||'Produto selecionado no catálogo EPARTS.'}</p><div className="ep-store-product-price">{money(p.sale_price)}</div><div className="ep-store-stock" style={{color:p.in_stock?'#83d7a0':'#f18c99'}}>{p.in_stock?`Disponível: ${Number(p.stock_quantity||0)} unidades`:'Sem estoque'}</div><button className="ep-store-add" disabled={!p.in_stock} onClick={()=>add(p)}>{p.in_stock?'Adicionar ao carrinho':'Indisponível'}</button></div>
     </article>)}
    </div>}
@@ -509,6 +522,7 @@ export default function EpartsPublicCatalog(){
   <footer className="ep-store-footer">EPARTS · ACESSÓRIOS PARA CELULARES</footer>
 
 
+  {imagePreview&&<div className="ep-store-image-lightbox" role="dialog" aria-modal="true" aria-label={`Imagem ampliada: ${imagePreview.name}`} onClick={()=>setImagePreview(null)}><div className="ep-store-image-lightbox-panel" onClick={event=>event.stopPropagation()}><div className="ep-store-image-lightbox-title">{imagePreview.name}</div><button type="button" className="ep-store-image-lightbox-close" onClick={()=>setImagePreview(null)} aria-label="Fechar imagem"><X size={22}/></button><img src={imagePreview.url} alt={imagePreview.name}/></div></div>}
   {checkout&&<div className="ep-store-drawer" role="dialog" aria-modal="true" aria-label="Seu pedido"><section className="ep-store-drawer-panel">
    <button className="ep-store-back" onClick={()=>setCheckout(false)}><ArrowLeft size={18}/> Voltar ao catálogo</button><h2>Seu pedido</h2>
    {cart.length===0?<p style={{color:'#aaa'}}>Seu carrinho está vazio.</p>:<div>{cart.map(i=><div className="ep-store-cart-row" key={i.product.product_id}><div><b>{i.product.name}</b><div style={{color:'#aaa',fontSize:13,marginTop:5}}>{money(i.product.sale_price)} cada</div><div className="ep-store-qty"><button type="button" onClick={()=>change(i.product.product_id,-1)}><Minus size={14}/></button>{i.quantity}<button type="button" onClick={()=>change(i.product.product_id,1)}><Plus size={14}/></button></div></div><b>{money(i.product.sale_price*i.quantity)}</b></div>)}<h3 style={{textAlign:'right',marginTop:18}}>Total: {money(total)}</h3></div>}
