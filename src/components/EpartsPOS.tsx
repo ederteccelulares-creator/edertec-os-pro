@@ -221,8 +221,8 @@ export default function EpartsPOS({companyId}:Props){
 
     /* Cartões compactos exclusivos do PDV: não afeta o catálogo online */
     .eparts-pos .pos-product{grid-template-columns:68px minmax(0,1fr) auto!important;gap:10px!important;padding:9px!important}
-    .eparts-pos .pos-product-image{width:68px!important;height:68px!important;border-radius:8px!important}
-    .eparts-pos .pos-product-image img{width:100%!important;height:100%!important;object-fit:contain!important}
+    .eparts-pos .pos-product-image{width:72px!important;height:72px!important;min-width:72px!important;min-height:72px!important;padding:4px!important;box-sizing:border-box!important;border-radius:8px!important;overflow:hidden!important}
+    .eparts-pos .pos-product-image img{display:block!important;width:100%!important;height:100%!important;max-width:100%!important;max-height:100%!important;object-fit:contain!important;object-position:center!important}
     .eparts-pos .pos-product-info b{font-size:13px!important;line-height:1.2!important}
     .eparts-pos .pos-product-info small{margin-top:3px!important;font-size:10px!important}
     .eparts-pos .pos-product-info .pos-sku{margin-top:4px!important;padding:3px 6px!important;font-size:10px!important}
@@ -233,12 +233,12 @@ export default function EpartsPOS({companyId}:Props){
     .eparts-pos .pos-add svg{width:20px!important;height:20px!important}
     @media(max-width:900px){
       .eparts-pos .pos-product{grid-template-columns:60px minmax(0,1fr)!important;gap:9px!important;padding:8px!important}
-      .eparts-pos .pos-product-image{width:60px!important;height:60px!important}
+      .eparts-pos .pos-product-image{width:68px!important;height:68px!important;min-width:68px!important;min-height:68px!important}
       .eparts-pos .pos-product-controls{grid-column:2!important;justify-content:flex-end!important}
     }
     @media(max-width:560px){
       .eparts-pos .pos-product{grid-template-columns:52px minmax(0,1fr)!important;gap:8px!important;padding:8px!important;align-items:start!important}
-      .eparts-pos .pos-product-image{width:52px!important;height:52px!important}
+      .eparts-pos .pos-product-image{width:64px!important;height:64px!important;min-width:64px!important;min-height:64px!important}
       .eparts-pos .pos-product-info b{font-size:12px!important;line-height:1.2!important}
       .eparts-pos .pos-product-info small{font-size:9px!important}
       .eparts-pos .pos-product-info .pos-sku{font-size:9px!important;padding:2px 5px!important}
