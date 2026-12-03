@@ -131,10 +131,10 @@ export default function EpartsWorkspace({companyId,companyName,email,role,onSign
     void playCatalogOrderSound()
   }
   const nav=(value:Tab)=>{setMenuOpen(false);setQuickCreate(null);setTab(value)}
-  const title=menuOpen?'Menu':tab==='dashboard'?'Visão geral':tab==='products'?'Produtos e estoque':tab==='brands'?'Marcas':tab==='suppliers'?'Fornecedores':tab==='customers'?'Clientes':tab==='categories'?'Categorias':tab==='sales'?'Vendas e pedidos':tab==='catalogOrders'?'Pedidos do catálogo':tab==='pos'?'Ponto de venda':tab==='appearance'?'Personalizar catálogo':'Comissões e repasses'
+  const title=menuOpen?'Menu':tab==='dashboard'?'Visão geral':tab==='products'?'Produtos e estoque':tab==='brands'?'Marcas':tab==='suppliers'?'Fornecedores':tab==='customers'?'Clientes':tab==='categories'?'Categorias':tab==='sales'?'Histórico de pedidos':tab==='catalogOrders'?'Pedidos do catálogo':tab==='pos'?'Ponto de venda':tab==='appearance'?'Personalizar catálogo':'Comissões e repasses'
   const navItems=[
     {section:'INÍCIO',items:[{id:'dashboard' as Tab,label:'Visão geral',icon:LayoutDashboard}]},
-    {section:'VENDAS',items:[{id:'pos' as Tab,label:'PDV · Ponto de venda',icon:ShoppingCart},{id:'sales' as Tab,label:'Vendas e pedidos',icon:BarChart3}]},
+    {section:'VENDAS',items:[{id:'pos' as Tab,label:'PDV · Ponto de venda',icon:ShoppingCart},{id:'sales' as Tab,label:'Histórico de pedidos',icon:FileText}]},
     {section:'PRODUTOS',items:[{id:'products' as Tab,label:'Produtos e estoque',icon:Package},{id:'brands' as Tab,label:'Marcas',icon:Tags},{id:'categories' as Tab,label:'Categorias',icon:Boxes}]},
     {section:'RELACIONAMENTO',items:[{id:'customers' as Tab,label:'Clientes',icon:Users},{id:'suppliers' as Tab,label:'Fornecedores',icon:Truck}]},
     {section:'FINANCEIRO',items:[{id:'payouts' as Tab,label:'Comissões e repasses',icon:Wallet}]},
@@ -144,7 +144,7 @@ export default function EpartsWorkspace({companyId,companyName,email,role,onSign
   ]
   const desktopShortcuts=[
     {id:'pos' as Tab,label:'PDV · Ponto de venda',icon:ShoppingCart},
-    {id:'sales' as Tab,label:'Vendas e pedidos',icon:BarChart3},
+    {id:'sales' as Tab,label:'Histórico de pedidos',icon:FileText},
     {id:'products' as Tab,label:'Produtos e estoque',icon:Package},
     {id:'brands' as Tab,label:'Marcas',icon:Tags},
     {id:'categories' as Tab,label:'Categorias',icon:Boxes},
@@ -1604,7 +1604,7 @@ export default function EpartsWorkspace({companyId,companyName,email,role,onSign
             {group.section==='PORTAL DO FORNECEDOR'&&<a href={`${import.meta.env.BASE_URL}fornecedor`} target="_blank" rel="noreferrer"><Users size={20}/><span>Acesso do fornecedor</span><ExternalLink size={17}/></a>}
           </div>
         </div>)}
-      </section>:['customers','suppliers','brands','categories'].includes(tab)?<EpartsRegistrations key={tab+'-'+createVersion} companyId={companyId} initialTab={tab as 'customers'|'suppliers'|'brands'|'categories'} initialCreate={quickCreate===tab}/>:tab==='catalogOrders'?<EpartsCatalogAdminPanel key={tab} companyId={companyId} initialTab="sales" salesSource="catalog"/>:tab==='pos'?<EpartsPOS companyId={companyId}/>:tab==='appearance'?<EpartsCatalogAppearancePanel companyId={companyId}/>:tab==='dashboard'?<div className="eparts-dashboard">
+      </section>:['customers','suppliers','brands','categories'].includes(tab)?<EpartsRegistrations key={tab+'-'+createVersion} companyId={companyId} initialTab={tab as 'customers'|'suppliers'|'brands'|'categories'} initialCreate={quickCreate===tab}/>:tab==='catalogOrders'?<EpartsCatalogAdminPanel key={tab} companyId={companyId} companyName={companyName} initialTab="sales" salesSource="catalog"/>:tab==='pos'?<EpartsPOS companyId={companyId}/>:tab==='appearance'?<EpartsCatalogAppearancePanel companyId={companyId}/>:tab==='dashboard'?<div className="eparts-dashboard">
         <section className="company-panel eparts-overview-panel">
           <div className="company-panel-head"><div style={{display:"flex",alignItems:"center",gap:13}}><BarChart3 size={35} color="#ed142c"/><div><b>Resumo da operação</b><small>Indicadores comerciais e de estoque da Eparts</small></div></div><button className="company-secondary" onClick={()=>void load()} disabled={loading}><RefreshCw size={15}/> Atualizar dados</button></div>
           {loading?<p className="company-empty">Carregando indicadores...</p>:<div className="company-stats-grid">
@@ -1641,10 +1641,10 @@ export default function EpartsWorkspace({companyId,companyName,email,role,onSign
           <div className="eparts-quick-grid">
             <button type="button" onClick={()=>nav('pos')}><ShoppingCart size={25}/><b>PDV</b><small>Nova venda</small></button>
             <button type="button" onClick={()=>nav('products')}><Package size={25}/><b>Produtos</b><small>Estoque e cadastro</small></button>
-            <button type="button" onClick={()=>nav('sales')}><BarChart3 size={25}/><b>Vendas</b><small>Pedidos e histórico</small></button>
+            <button type="button" onClick={()=>nav('sales')}><FileText size={25}/><b>Histórico</b><small>Gerenciar e imprimir pedidos</small></button>
           </div>
         </section>
-      </div>:<EpartsCatalogAdminPanel key={tab+'-'+createVersion} companyId={companyId} initialTab={tab as 'products'|'suppliers'|'brands'|'sales'|'payouts'|'customers'} initialCreate={quickCreate===tab}/>}
+      </div>:<EpartsCatalogAdminPanel key={tab+'-'+createVersion} companyId={companyId} companyName={companyName} initialTab={tab as 'products'|'suppliers'|'brands'|'sales'|'payouts'|'customers'} initialCreate={quickCreate===tab}/>}
       <footer className="company-footer">EPARTS · Painel comercial exclusivo · Acesso protegido por empresa</footer>
     </main>
   </div>
