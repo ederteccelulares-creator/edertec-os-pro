@@ -218,6 +218,36 @@ export default function EpartsPOS({companyId}:Props){
    .eparts-pos .pos-field{color:#e8dfe0!important}
    .eparts-pos .pos-summary-row.total strong{color:#fff!important}
    .eparts-pos .pos-stock-note{border-color:#438d46!important}
+
+    /* Cartões compactos exclusivos do PDV: não afeta o catálogo online */
+    .eparts-pos .pos-product{grid-template-columns:68px minmax(0,1fr) auto!important;gap:10px!important;padding:9px!important}
+    .eparts-pos .pos-product-image{width:68px!important;height:68px!important;border-radius:8px!important}
+    .eparts-pos .pos-product-image img{width:100%!important;height:100%!important;object-fit:contain!important}
+    .eparts-pos .pos-product-info b{font-size:13px!important;line-height:1.2!important}
+    .eparts-pos .pos-product-info small{margin-top:3px!important;font-size:10px!important}
+    .eparts-pos .pos-product-info .pos-sku{margin-top:4px!important;padding:3px 6px!important;font-size:10px!important}
+    .eparts-pos .pos-product-info strong{margin-top:3px!important;font-size:17px!important}
+    .eparts-pos .pos-product-controls{gap:5px!important}
+    .eparts-pos .pos-qty button,.eparts-pos .pos-qty span{width:30px!important;height:34px!important;font-size:15px!important}
+    .eparts-pos .pos-add{width:36px!important;height:36px!important}
+    .eparts-pos .pos-add svg{width:20px!important;height:20px!important}
+    @media(max-width:900px){
+      .eparts-pos .pos-product{grid-template-columns:60px minmax(0,1fr)!important;gap:9px!important;padding:8px!important}
+      .eparts-pos .pos-product-image{width:60px!important;height:60px!important}
+      .eparts-pos .pos-product-controls{grid-column:2!important;justify-content:flex-end!important}
+    }
+    @media(max-width:560px){
+      .eparts-pos .pos-product{grid-template-columns:52px minmax(0,1fr)!important;gap:8px!important;padding:8px!important;align-items:start!important}
+      .eparts-pos .pos-product-image{width:52px!important;height:52px!important}
+      .eparts-pos .pos-product-info b{font-size:12px!important;line-height:1.2!important}
+      .eparts-pos .pos-product-info small{font-size:9px!important}
+      .eparts-pos .pos-product-info .pos-sku{font-size:9px!important;padding:2px 5px!important}
+      .eparts-pos .pos-product-info strong{font-size:16px!important}
+      .eparts-pos .pos-product-controls{grid-column:2!important;gap:4px!important;justify-content:flex-end!important}
+      .eparts-pos .pos-qty button,.eparts-pos .pos-qty span{width:28px!important;height:30px!important;font-size:14px!important}
+      .eparts-pos .pos-add{width:34px!important;height:32px!important}
+      .eparts-pos .pos-add svg{width:18px!important;height:18px!important}
+    }
     `}
 </style>
   <div className="pos-heading"><span className="pos-heading-icon"><ShoppingCart size={48}/></span><div><h2>PDV <span style={{color:'#d8d0c5',fontWeight:450}}>– Ponto de Venda</span></h2><p>Venda rápida · controle de estoque em tempo real</p></div></div>
