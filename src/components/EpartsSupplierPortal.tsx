@@ -117,6 +117,7 @@ export default function EpartsSupplierPortal(){
   const visibleItems=useMemo(()=>items.filter(row=>{const sale=sales.find(x=>x.id===row.sale_id);if(!sale||sale.status==='cancelled')return false;const day=sale.created_at.slice(0,10);return(!from||day>=from)&&(!to||day<=to)}),[items,sales,from,to])
   const lowStockProducts=products.filter(product=>Number(product.minimum_stock)>0&&Number(product.stock_quantity)<=Number(product.minimum_stock))
   const inventoryValue=products.reduce((total,product)=>total+(Number(product.stock_quantity)||0)*(Number(product.cost_price)||0),0)
+  const totalStock=products.reduce((total,product)=>total+(Number(product.stock_quantity)||0),0)
   const gross=visibleItems.reduce((n,x)=>n+Number(x.line_total),0)
   const epartsCommission=visibleItems.reduce((n,x)=>n+Number(x.eparts_commission_amount),0)
   const supplierTotal=visibleItems.reduce((n,x)=>n+Number(x.supplier_amount),0)
@@ -407,6 +408,7 @@ export default function EpartsSupplierPortal(){
         <div className="ep-supplier-filters"><label>De<input type="date" value={from} onChange={e=>setFrom(e.target.value)}/></label><label>Até<input type="date" value={to} onChange={e=>setTo(e.target.value)}/></label></div>
         <div className="ep-supplier-grid">
           <div className="ep-supplier-stat"><span>Produtos vinculados</span><strong>{products.length}</strong></div>
+          <div className="ep-supplier-stat"><span>Unidades em estoque</span><strong>{totalStock.toLocaleString('pt-BR')}</strong></div>
           <div className="ep-supplier-stat ep-highlight"><span>Valor total do estoque (custo)</span><strong>{money(inventoryValue)}</strong></div>
           <div className="ep-supplier-stat"><span>Unidades vendidas</span><strong>{visibleItems.reduce((n,x)=>n+Number(x.quantity),0)}</strong></div>
           <div className="ep-supplier-stat"><span>Valor vendido</span><strong>{money(gross)}</strong></div>
