@@ -5,6 +5,7 @@ import {listCompanyBranches,type CompanyBranch} from '../lib/company-data'
 
 type Movement={id:string;direction:'in'|'out';category:string;description:string;amount:number;occurred_at:string;branch_id:string|null}
 type Entry={id:string;entry_type:'payable'|'receivable';amount:number;due_date:string;status:string;branch_id:string|null;description:string;counterparty:string|null}
+type CardInvoice={id:string;due_date:string;status:string;company_credit_cards:{card_name:string;card_last4:string|null;branch_id:string|null}|null;company_credit_card_installments:{amount:number}[]}
 type Balance={account_id:string;current_balance:number}
 type Account={id:string;branch_id:string|null}
 const money=(n:number)=>Number(n||0).toLocaleString('pt-BR',{style:'currency',currency:'BRL'})
@@ -13,6 +14,7 @@ const monthLabel=(d:Date)=>d.toLocaleDateString('pt-BR',{month:'short'})
 export default function CompanyFinanceDashboardPanel({companyId,branchId,compact=false}:{companyId:string;branchId:string|null;compact?:boolean}){
  const [movements,setMovements]=useState<Movement[]>([])
  const [entries,setEntries]=useState<Entry[]>([])
+ const [cardInvoices,setCardInvoices]=useState<CardInvoice[]>([])
  const [accountBalance,setAccountBalance]=useState<number|null>(null)
  const [branchBalances,setBranchBalances]=useState<{id:string|null;name:string;balance:number}[]>([])
  const [showBranchBalances,setShowBranchBalances]=useState(true)
@@ -30,13 +32,16 @@ export default function CompanyFinanceDashboardPanel({companyId,branchId,compact
    let entryQuery=supabase.from('company_financial_entries').select('id,entry_type,amount,due_date,status,branch_id,description,counterparty,paid_at,category').eq('company_id',companyId).order('due_date',{ascending:true}).limit(1500)
    let accountQuery=supabase.from('company_financial_accounts').select('id,branch_id').eq('company_id',companyId).eq('is_active',true)
    if(branchId){entryQuery=entryQuery.eq('branch_id',branchId);accountQuery=accountQuery.eq('branch_id',branchId)}
-   const [e,a,allAccountsResult,branchRows]=await Promise.all([entryQuery,accountQuery,supabase.from('company_financial_accounts').select('id,branch_id').eq('company_id',companyId).eq('is_active',true),listCompanyBranches(companyId)])
+   const [e,a,allAccountsResult,branchRows,cardInvoiceResult]=await Promise.all([entryQuery,accountQuery,supabase.from('company_financial_accounts').select('id,branch_id').eq('company_id',companyId).eq('is_active',true),listCompanyBranches(companyId),supabase.from('company_credit_card_invoices').select('id,due_date,status,company_credit_cards(card_name,card_last4,branch_id),company_credit_card_installments(amount)').eq('company_id',companyId).eq('status','open').order('due_date',{ascending:true}).limit(500)])
    if(e.error)throw e.error
    if(a.error)throw a.error
    if(allAccountsResult.error)throw allAccountsResult.error
+   if(cardInvoiceResult.error)throw cardInvoiceResult.error
    const allEntries=(e.data||[]) as (Entry & {paid_at:string|null;category:string})[]
    setMovements(allEntries.filter(x=>x.status==='paid'&&x.paid_at).map(x=>({id:x.id,direction:x.entry_type==='receivable'?'in':'out',category:x.category,description:x.description,amount:Number(x.amount),occurred_at:x.paid_at as string,branch_id:x.branch_id})))
    setEntries(allEntries.filter(x=>x.status==='open') as Entry[])
+   const openCardInvoices=(cardInvoiceResult.data||[]) as unknown as CardInvoice[]
+   setCardInvoices(openCardInvoices.filter(row=>!branchId||row.company_credit_cards?.branch_id===branchId))
 
    const {data:balanceData,error:balanceError}=await supabase.rpc('list_company_financial_account_balances',{p_company_id:companyId})
    if(balanceError)throw balanceError
@@ -67,7 +72,11 @@ export default function CompanyFinanceDashboardPanel({companyId,branchId,compact
  const expense=monthMovements.filter(x=>x.direction==='out').reduce((s,x)=>s+Number(x.amount),0)
  const payables=entries.filter(x=>x.entry_type==='payable')
  const receivables=entries.filter(x=>x.entry_type==='receivable')
- const overdue=[...entries].filter(x=>x.due_date<dateKey(now))
+ const overdue=entries.filter(x=>x.entry_type==='payable'&&x.due_date<dateKey(now))
+ const overdueCardInvoices=cardInvoices.filter(x=>x.due_date<dateKey(now))
+ const overduePayablesTotal=overdue.reduce((sum,row)=>sum+Number(row.amount),0)
+ const overdueCardsTotal=overdueCardInvoices.reduce((sum,row)=>sum+(row.company_credit_card_installments||[]).reduce((total,item)=>total+Number(item.amount),0),0)
+ const cardInvoiceTotal=(invoice:CardInvoice)=>invoice.company_credit_card_installments?.reduce((sum,item)=>sum+Number(item.amount),0)||0
  const monthBars=useMemo(()=>Array.from({length:6},(_,i)=>{
   const d=new Date(now.getFullYear(),now.getMonth()-5+i,1)
   const key=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')
@@ -107,10 +116,11 @@ export default function CompanyFinanceDashboardPanel({companyId,branchId,compact
     <div className="company-finance-open-row"><span>A pagar</span><b>{loading?'—':money(payables.reduce((s,x)=>s+Number(x.amount),0))}</b></div>
     <div className="company-finance-open-row"><span>A receber</span><b>{loading?'—':money(receivables.reduce((s,x)=>s+Number(x.amount),0))}</b></div>
     <div className="company-finance-open-row"><span>Saldo previsto</span><b>{loading?'—':money(receivables.reduce((s,x)=>s+Number(x.amount),0)-payables.reduce((s,x)=>s+Number(x.amount),0))}</b></div>
-    <div className="company-finance-open-row overdue"><span>Contas vencidas</span><b>{loading?'—':overdue.length}</b></div>
+    <div className="company-finance-open-row overdue"><span>Contas vencidas</span><b>{loading?'—':overdue.length+overdueCardInvoices.length}</b></div>
     <small className="company-finance-footnote">Contas em aberto não são somadas novamente às entradas e saídas realizadas.</small>
    </section>
   </div>
+  {(overdue.length>0||overdueCardInvoices.length>0)&&<section className="company-panel" style={{marginBottom:16,border:'1px solid #dc6b6b'}}><div className="company-panel-head"><div><b>⚠️ Atenção: contas vencidas a pagar</b><small>{overdue.length+overdueCardInvoices.length} pendência(s) · Total {money(overduePayablesTotal+overdueCardsTotal)}</small></div></div><div className="company-table-wrap"><table><thead><tr><th>TIPO</th><th>DESCRIÇÃO</th><th>VENCIMENTO</th><th>ATRASO</th><th>VALOR</th></tr></thead><tbody>{overdue.map(item=><tr key={'entry-'+item.id}><td>Conta a pagar</td><td><b>{item.description}</b><small>{item.counterparty||'Sem fornecedor'}</small></td><td>{new Date(item.due_date+'T12:00:00').toLocaleDateString('pt-BR')}</td><td>{Math.floor((new Date(dateKey(now)+'T12:00:00').getTime()-new Date(item.due_date+'T12:00:00').getTime())/86400000)} dia(s)</td><td><b>{money(Number(item.amount))}</b></td></tr>)}{overdueCardInvoices.map(item=><tr key={'card-'+item.id}><td>Fatura de cartão</td><td><b>{item.company_credit_cards?.card_name||'Cartão de crédito'}{item.company_credit_cards?.card_last4?' · final '+item.company_credit_cards.card_last4:''}</b></td><td>{new Date(item.due_date+'T12:00:00').toLocaleDateString('pt-BR')}</td><td>{Math.floor((new Date(dateKey(now)+'T12:00:00').getTime()-new Date(item.due_date+'T12:00:00').getTime())/86400000)} dia(s)</td><td><b>{money(cardInvoiceTotal(item))}</b></td></tr>)}</tbody></table></div></section>}
   <section className="company-panel"><div className="company-panel-head"><div><b>Últimas movimentações</b><small>Registros mais recentes do caixa</small></div></div>
    {loading?<p className="company-empty">Carregando...</p>:recent.length===0?<p className="company-empty">Nenhuma movimentação financeira encontrada.</p>:<div className="company-table-wrap"><table><thead><tr><th>DATA</th><th>TIPO</th><th>DESCRIÇÃO</th><th>CATEGORIA</th><th>VALOR</th></tr></thead><tbody>{recent.map(x=><tr key={x.id}><td>{new Date(x.occurred_at).toLocaleDateString('pt-BR')}</td><td>{x.direction==='in'?'Entrada':'Saída'}</td><td>{x.description}</td><td>{x.category}</td><td><b>{x.direction==='in'?'+':'−'} {money(Number(x.amount))}</b></td></tr>)}</tbody></table></div>}
   </section>
