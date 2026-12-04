@@ -27,6 +27,7 @@ export default function EpartsSupplierPortal(){
   const [paymentRequests,setPaymentRequests]=useState<PaymentRequest[]>([])
   const [stockMovements,setStockMovements]=useState<StockMovement[]>([])
   const [showSalesHistory,setShowSalesHistory]=useState(false)
+  const [showStockHistory,setShowStockHistory]=useState(false)
   const [requestAmount,setRequestAmount]=useState('')
   const [requestNotes,setRequestNotes]=useState('')
   const [username,setUsername]=useState('')
@@ -490,8 +491,11 @@ export default function EpartsSupplierPortal(){
           {showSalesHistory&&<>{visibleItems.length===0?<div className="ep-supplier-empty">Nenhuma venda encontrada neste período.</div>:<div className="ep-supplier-table-wrap"><table><thead><tr><th>PEDIDO</th><th>DATA</th><th>PRODUTO</th><th>QTD.</th><th>VALOR</th><th>EPARTS</th><th>SUA PARTE</th><th>STATUS</th></tr></thead><tbody>{visibleItems.map(item=>{const sale=sales.find(x=>x.id===item.sale_id);return <tr key={item.id}><td>#{sale?.order_number||'—'}</td><td>{sale?date(sale.created_at):date(item.created_at)}</td><td>{item.product_name}</td><td>{item.quantity}</td><td>{money(item.line_total)}</td><td>{money(item.eparts_commission_amount)}</td><td>{money(item.supplier_amount)}</td><td>{statusLabel(sale?.payment_status||sale?.status||'—')}</td></tr>})}</tbody></table></div>}</>}
         </section>
         <section className="ep-supplier-card" style={{marginBottom:14}}>
-          <h2 className="ep-supplier-section-title">Entradas de produtos no estoque</h2>
-          {stockMovements.length===0?<div className="ep-supplier-empty">Ainda não há entradas de estoque registradas para seus produtos.</div>:<div className="ep-supplier-table-wrap"><table><thead><tr><th>DATA</th><th>PRODUTO</th><th>TIPO</th><th>QUANTIDADE</th><th>ESTOQUE ANTERIOR</th><th>ESTOQUE ATUAL</th><th>OBSERVAÇÃO</th></tr></thead><tbody>{stockMovements.map(m=>{const product=products.find(p=>p.id===m.product_id);return <tr key={m.id}><td>{date(m.created_at)}</td><td>{product?.name||'Produto'}</td><td>{m.movement_type==='purchase'?'Entrada':m.movement_type==='adjustment'?'Ajuste':'—'}</td><td>+{Number(m.quantity)}</td><td>{Number(m.stock_before)}</td><td>{Number(m.stock_after)}</td><td>{m.note||'—'}</td></tr>})}</tbody></table></div>}
+          <div className="ep-supplier-products-heading">
+            <h2 className="ep-supplier-section-title">Entradas de produtos no estoque</h2>
+            <button type="button" className="ep-supplier-view-all" aria-expanded={showStockHistory} onClick={()=>setShowStockHistory(v=>!v)}>{showStockHistory?'Recolher histórico':'Ver histórico'} <span>{showStockHistory?'↑':'↓'}</span></button>
+          </div>
+          {showStockHistory&&<>{stockMovements.length===0?<div className="ep-supplier-empty">Ainda não há entradas de estoque registradas para seus produtos.</div>:<div className="ep-supplier-table-wrap"><table><thead><tr><th>DATA</th><th>PRODUTO</th><th>TIPO</th><th>QUANTIDADE</th><th>ESTOQUE ANTERIOR</th><th>ESTOQUE ATUAL</th><th>OBSERVAÇÃO</th></tr></thead><tbody>{stockMovements.map(m=>{const product=products.find(p=>p.id===m.product_id);return <tr key={m.id}><td>{date(m.created_at)}</td><td>{product?.name||'Produto'}</td><td>{m.movement_type==='purchase'?'Entrada':m.movement_type==='adjustment'?'Ajuste':'—'}</td><td>+{Number(m.quantity)}</td><td>{Number(m.stock_before)}</td><td>{Number(m.stock_after)}</td><td>{m.note||'—'}</td></tr>})}</tbody></table></div>}</>}
         </section>
         <section className="ep-supplier-card" style={{marginBottom:14}}>
           <h2 className="ep-supplier-section-title">Solicitar pagamento</h2>
