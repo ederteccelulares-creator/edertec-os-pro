@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import ReactDOM from 'react-dom/client';
 import CompanyAuthGate from './components/CompanyAuthGate';
 import StandaloneFinance from './components/StandaloneFinance';
@@ -26,10 +26,31 @@ const appPath = window.location.pathname.startsWith(basePath)
   : window.location.pathname;
 const isStandaloneFinance = appPath === '/financeiro' || appPath === '/finance';
 
+function EdertecStartupSplash() {
+  const [visible, setVisible] = useState(true)
+  useEffect(() => {
+    const timer = window.setTimeout(() => setVisible(false), 2200)
+    return () => window.clearTimeout(timer)
+  }, [])
+  if (!visible) return null
+  return (
+    <div className="splash-screen" role="status" aria-label="Carregando Edertec OS Pro">
+      <div className="splash-glow" />
+      <div className="splash-logo"><Smartphone size={38} strokeWidth={1.8} /></div>
+      <div className="splash-wordmark">EDERTEC <span>OS PRO</span></div>
+      <p>GESTÃO INTELIGENTE</p>
+      <div className="splash-loader"><span /></div>
+      <small>Inicializando sistema...</small>
+      <em>VERSÃO PROFISSIONAL</em>
+    </div>
+  )
+}
+
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>
     <PWAInstallPrompt />
     <PWAUpdatePrompt />
+    {!customerPortalToken && !trackingToken && !isStandaloneFinance && <EdertecStartupSplash />}
     {customerPortalToken ? <CustomerPortal token={customerPortalToken} /> : trackingToken ? <CustomerOrderTracking token={trackingToken} /> : isStandaloneFinance ? <StandaloneFinance /> : <CompanyAuthGate />}
   </React.StrictMode>
 );
