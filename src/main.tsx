@@ -6,6 +6,7 @@ import CustomerOrderTracking from './components/CustomerOrderTracking';
 import CustomerPortal from './components/CustomerPortal';
 import PWAInstallPrompt from './components/PWAInstallPrompt';
 import PWAUpdatePrompt from './components/PWAUpdatePrompt';
+import { Smartphone } from 'lucide-react';
 import './styles.css';
 import './components/CompanyAuthLogin.css';
 
