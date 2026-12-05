@@ -7,12 +7,14 @@ type Movement={id:string;direction:'in'|'out';category:string;description:string
 type Entry={id:string;entry_type:'payable'|'receivable';amount:number;due_date:string;status:string;branch_id:string|null;description:string;counterparty:string|null}
 type Balance={account_id:string;current_balance:number}
 type Account={id:string;branch_id:string|null}
+type CardPurchase={id:string;description:string;purchase_date:string;total_amount:number;branch_id:string|null}
 const money=(n:number)=>Number(n||0).toLocaleString('pt-BR',{style:'currency',currency:'BRL'})
 const dateKey=(d:Date)=>[d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')
 const monthLabel=(d:Date)=>d.toLocaleDateString('pt-BR',{month:'short'})
 export default function CompanyFinanceDashboardPanel({companyId,branchId,compact=false}:{companyId:string;branchId:string|null;compact?:boolean}){
  const [movements,setMovements]=useState<Movement[]>([])
  const [entries,setEntries]=useState<Entry[]>([])
+ const [cardPurchases,setCardPurchases]=useState<CardPurchase[]>([])
  const [accountBalance,setAccountBalance]=useState<number|null>(null)
  const [branchBalances,setBranchBalances]=useState<{id:string|null;name:string;balance:number}[]>([])
  const [showBranchBalances,setShowBranchBalances]=useState(true)
@@ -31,13 +33,15 @@ export default function CompanyFinanceDashboardPanel({companyId,branchId,compact
    let entryQuery=supabase.from('company_financial_entries').select('id,entry_type,amount,due_date,status,branch_id,description,counterparty,paid_at,category').eq('company_id',companyId).order('due_date',{ascending:true}).limit(1500)
    let accountQuery=supabase.from('company_financial_accounts').select('id,branch_id').eq('company_id',companyId).eq('is_active',true)
    if(branchId){entryQuery=entryQuery.eq('branch_id',branchId);accountQuery=accountQuery.eq('branch_id',branchId)}
-   const [e,a,allAccountsResult,branchRows]=await Promise.all([entryQuery,accountQuery,supabase.from('company_financial_accounts').select('id,branch_id').eq('company_id',companyId).eq('is_active',true),listCompanyBranches(companyId)])
+   const [e,a,allAccountsResult,branchRows,cardPurchasesResult]=await Promise.all([entryQuery,accountQuery,supabase.from('company_financial_accounts').select('id,branch_id').eq('company_id',companyId).eq('is_active',true),listCompanyBranches(companyId),supabase.from('company_credit_card_purchases').select('id,description,purchase_date,total_amount,branch_id').eq('company_id',companyId).order('purchase_date',{ascending:false}).limit(1500)])
    if(e.error)throw e.error
    if(a.error)throw a.error
    if(allAccountsResult.error)throw allAccountsResult.error
+   if(cardPurchasesResult.error)throw cardPurchasesResult.error
    const allEntries=(e.data||[]) as (Entry & {paid_at:string|null;category:string})[]
    setMovements(allEntries.filter(x=>x.status==='paid'&&x.paid_at).map(x=>({id:x.id,direction:x.entry_type==='receivable'?'in':'out',category:x.category,description:x.description,amount:Number(x.amount),occurred_at:x.paid_at as string,branch_id:x.branch_id})))
    setEntries(allEntries.filter(x=>x.status==='open') as Entry[])
+   setCardPurchases(((cardPurchasesResult.data||[]) as CardPurchase[]).filter(row=>!branchId||row.branch_id===branchId))
 
    const {data:balanceData,error:balanceError}=await supabase.rpc('list_company_financial_account_balances',{p_company_id:companyId})
    if(balanceError)throw balanceError
@@ -83,6 +87,8 @@ export default function CompanyFinanceDashboardPanel({companyId,branchId,compact
   return [...totals.entries()].map(([name,total])=>({name,total})).sort((x,y)=>y.total-x.total)
  },[movements,categoryPeriod])
  const categoryTotal=expensesByCategory.reduce((sum,row)=>sum+row.total,0)
+ const cardPurchasesInPeriod=cardPurchases.filter(row=>new Date(row.purchase_date+'T12:00:00')>=categoryStart)
+ const cardSpendTotal=cardPurchasesInPeriod.reduce((sum,row)=>sum+Number(row.total_amount||0),0)
  const maxCategory=Math.max(1,...expensesByCategory.map(row=>row.total))
  const recent=movements.slice(0,8)
  if(compact)return <section className="company-finance-dashboard company-finance-dashboard-compact">
@@ -116,7 +122,11 @@ export default function CompanyFinanceDashboardPanel({companyId,branchId,compact
     </div>)}
    </div>}
   </section>
-  <div className="company-finance-dashboard-grid">
+  <section className="company-panel" style={{marginBottom:16}}>
+   <div className="company-panel-head"><div><b>Gastos no cartão de crédito</b><small>Compras registradas no período selecionado · não soma novamente a quitação das faturas</small></div><div style={{textAlign:'right'}}><strong style={{fontSize:20}}>{loading?'—':money(cardSpendTotal)}</strong><small style={{display:'block'}}>{cardPurchasesInPeriod.length} compra(s)</small></div></div>
+   {loading?<p className="company-empty">Carregando compras no cartão...</p>:cardPurchasesInPeriod.length===0?<p className="company-empty">Nenhuma compra no cartão registrada neste período.</p>:<div className="company-table-wrap"><table><thead><tr><th>DATA DA COMPRA</th><th>DESCRIÇÃO</th><th>VALOR TOTAL</th></tr></thead><tbody>{cardPurchasesInPeriod.slice(0,10).map(row=><tr key={row.id}><td>{new Date(row.purchase_date+'T12:00:00').toLocaleDateString('pt-BR')}</td><td>{row.description}</td><td><b>{money(Number(row.total_amount))}</b></td></tr>)}</tbody></table></div>}
+  </section>
+    <div className="company-finance-dashboard-grid">
    <section className="company-panel"><div className="company-panel-head"><div><b>Movimentação dos últimos 6 meses</b><small>Comparativo de entradas e saídas</small></div></div>
     {loading?<p className="company-empty">Carregando...</p>:<div className="company-finance-bars">{monthBars.map((m,i)=><div className="company-finance-bar-month" key={i}><div className="company-finance-bar-pair"><div className="company-finance-bar income" style={{height:Math.max(3,m.income/maxBar*126)+'px'}} title={'Entradas: '+money(m.income)}/><div className="company-finance-bar expense" style={{height:Math.max(3,m.expense/maxBar*126)+'px'}} title={'Saídas: '+money(m.expense)}/></div><small>{m.label}</small></div>)}</div>}
     <div className="company-finance-legend"><span><i className="income"/> Entradas</span><span><i className="expense"/> Saídas</span></div>
