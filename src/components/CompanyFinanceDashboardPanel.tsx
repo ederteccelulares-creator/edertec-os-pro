@@ -16,6 +16,7 @@ export default function CompanyFinanceDashboardPanel({companyId,branchId,compact
  const [accountBalance,setAccountBalance]=useState<number|null>(null)
  const [branchBalances,setBranchBalances]=useState<{id:string|null;name:string;balance:number}[]>([])
  const [showBranchBalances,setShowBranchBalances]=useState(true)
+ const [categoryPeriod,setCategoryPeriod]=useState<'month'|'3months'|'6months'|'year'>('month')
  const [loading,setLoading]=useState(true)
  const [error,setError]=useState('')
  const [updatedAt,setUpdatedAt]=useState<Date|null>(null)
@@ -75,6 +76,14 @@ export default function CompanyFinanceDashboardPanel({companyId,branchId,compact
   return {label:monthLabel(d),income:rows.filter(x=>x.direction==='in').reduce((s,x)=>s+Number(x.amount),0),expense:rows.filter(x=>x.direction==='out').reduce((s,x)=>s+Number(x.amount),0)}
  }),[movements])
  const maxBar=Math.max(1,...monthBars.flatMap(x=>[x.income,x.expense]))
+ const categoryStart=categoryPeriod==='month'?new Date(now.getFullYear(),now.getMonth(),1):categoryPeriod==='3months'?new Date(now.getFullYear(),now.getMonth()-2,1):categoryPeriod==='6months'?new Date(now.getFullYear(),now.getMonth()-5,1):new Date(now.getFullYear(),0,1)
+ const expensesByCategory=useMemo(()=>{
+  const totals=new Map<string,number>()
+  movements.filter(x=>x.direction==='out'&&new Date(x.occurred_at)>=categoryStart).forEach(x=>{const name=x.category?.trim()||'Sem categoria';totals.set(name,(totals.get(name)||0)+Number(x.amount||0))})
+  return [...totals.entries()].map(([name,total])=>({name,total})).sort((x,y)=>y.total-x.total)
+ },[movements,categoryPeriod])
+ const categoryTotal=expensesByCategory.reduce((sum,row)=>sum+row.total,0)
+ const maxCategory=Math.max(1,...expensesByCategory.map(row=>row.total))
  const recent=movements.slice(0,8)
  if(compact)return <section className="company-finance-dashboard company-finance-dashboard-compact">
   <div className="company-panel-head"><div><b>Financeiro do mês</b><small>Movimentações confirmadas</small></div><button className="company-secondary" onClick={()=>void load()} disabled={loading}><RefreshCw size={14}/></button></div>
@@ -97,6 +106,15 @@ export default function CompanyFinanceDashboardPanel({companyId,branchId,compact
   <section className="company-panel" style={{marginBottom:16}}>
    <div className="company-panel-head"><div><b>Saldo bancário por unidade</b><small>Total consolidado de todas as contas ativas por unidade</small></div><button className="company-secondary" onClick={()=>setShowBranchBalances(value=>!value)}>{showBranchBalances?'Ocultar':'Mostrar saldos'}</button></div>
    {showBranchBalances&&<div className="company-unit-balance-list">{branchBalances.map(unit=><div className="company-unit-balance-row" key={unit.id||'main'}><span><Building2 size={17}/>{unit.name.trim().toLocaleLowerCase('pt-BR')==='matriz'?'Total Matriz':`Total filial · ${unit.name}`}</span><strong>{loading?'—':money(unit.balance)}</strong></div>)}</div>}
+  </section>
+  <section className="company-panel" style={{marginBottom:16}}>
+   <div className="company-panel-head"><div><b>Gastos por categoria</b><small>Total de despesas pagas no período · {money(categoryTotal)}</small></div><select aria-label="Período dos gastos por categoria" value={categoryPeriod} onChange={e=>setCategoryPeriod(e.target.value as 'month'|'3months'|'6months'|'year')}><option value="month">Este mês</option><option value="3months">Últimos 3 meses</option><option value="6months">Últimos 6 meses</option><option value="year">Este ano</option></select></div>
+   {loading?<p className="company-empty">Carregando gastos...</p>:expensesByCategory.length===0?<p className="company-empty">Nenhuma despesa paga encontrada neste período.</p>:<div style={{display:'grid',gap:14,padding:'8px 2px'}}>
+    {expensesByCategory.map(row=><div key={row.name} style={{display:'grid',gap:6}}>
+     <div style={{display:'flex',justifyContent:'space-between',gap:12,alignItems:'center',flexWrap:'wrap'}}><b>{row.name}</b><span style={{fontWeight:700,whiteSpace:'nowrap'}}>{money(row.total)} <small style={{fontWeight:400,color:'var(--muted,#777)'}}>({Math.round(row.total/Math.max(1,categoryTotal)*100)}%)</small></span></div>
+     <div style={{height:9,borderRadius:99,background:'var(--border,#e5e7eb)',overflow:'hidden'}}><div style={{height:'100%',width:(row.total/maxCategory*100)+'%',borderRadius:99,background:'var(--danger,#dc6b45)',minWidth:row.total>0?3:0}}/></div>
+    </div>)}
+   </div>}
   </section>
   <div className="company-finance-dashboard-grid">
    <section className="company-panel"><div className="company-panel-head"><div><b>Movimentação dos últimos 6 meses</b><small>Comparativo de entradas e saídas</small></div></div>
