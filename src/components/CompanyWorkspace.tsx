@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState, type FormEvent, type ChangeEvent } from 'react'
-import { BookOpen, Building2, ClipboardList, Users, Package, Truck, ShoppingCart, Wallet, Plus, RefreshCw, LogOut, Database, Download, LayoutDashboard, Menu, X, Smartphone, Printer, Settings, LifeBuoy, CreditCard, Receipt, ShieldCheck, Copy } from 'lucide-react'
+import { BookOpen, Building2, ClipboardList, Users, Package, Truck, ShoppingCart, Wallet, Plus, RefreshCw, LogOut, Database, Download, LayoutDashboard, Menu, X, Smartphone, Printer, Settings, LifeBuoy, CreditCard, Receipt, ShieldCheck, Copy, AlertTriangle, Info } from 'lucide-react'
 import CompanyInventoryPanel from './CompanyInventoryPanel'
 import CompanyPOSPanel from './CompanyPOSPanel'
 import CompanyPOSReportsPanel from './CompanyPOSReportsPanel'
@@ -108,6 +108,22 @@ export default function CompanyWorkspace({company,role,email,isPrimaryEmail=fals
   const [backupBusy,setBackupBusy] = useState(false)
   const [error,setError] = useState('')
   const [notice,setNotice] = useState('')
+  type PlatformAnnouncement = {active:boolean;notice_type:'maintenance'|'development'|'update';title:string;message:string;ends_at:string|null;updated_at:string}
+  const [platformAnnouncement,setPlatformAnnouncement] = useState<PlatformAnnouncement|null>(null)
+  const [announcementDismissed,setAnnouncementDismissed] = useState('')
+  useEffect(()=>{
+    if(!supabase)return
+    let alive=true
+    const loadAnnouncement=async()=>{
+      const {data,error}=await supabase.rpc('get_active_platform_announcement')
+      if(error){console.warn('Não foi possível consultar o comunicado da plataforma:',error.message);return}
+      if(!alive)return
+      setPlatformAnnouncement((data||null) as PlatformAnnouncement|null)
+    }
+    void loadAnnouncement()
+    const timer=window.setInterval(()=>void loadAnnouncement(),60_000)
+    return()=>{alive=false;window.clearInterval(timer)}
+  },[])
   useEffect(()=>{if(!notice)return;const timer=window.setTimeout(()=>setNotice(''),5000);return()=>window.clearTimeout(timer)},[notice])
   useEffect(()=>{if(!error)return;const timer=window.setTimeout(()=>setError(''),8000);return()=>window.clearTimeout(timer)},[error])
   const [showOrder,setShowOrder] = usePersistentDraft(`edertec-draft:${company.id}:show-order`,false)
@@ -492,6 +508,11 @@ export default function CompanyWorkspace({company,role,email,isPrimaryEmail=fals
       <div className="company-user"><b>{email}</b><small>Perfil: {isFinance?'Financeiro':role}</small><button onClick={onSignOut}><LogOut size={15}/> Sair</button></div>
     </aside>
     <main className="company-main">
+      {platformAnnouncement?.active&&announcementDismissed!==platformAnnouncement.updated_at&&<section className={'platform-announcement-banner '+(platformAnnouncement.notice_type==='maintenance'?'is-maintenance':platformAnnouncement.notice_type==='development'?'is-development':'is-update')} role="status" aria-live="polite">
+        <span className="platform-announcement-icon">{platformAnnouncement.notice_type==='maintenance'?<AlertTriangle size={19}/>:<Info size={19}/>}</span>
+        <div className="platform-announcement-copy"><b>{platformAnnouncement.title}</b><p>{platformAnnouncement.message}</p>{platformAnnouncement.ends_at&&<small>Previsão de término: {new Date(platformAnnouncement.ends_at).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'})}</small>}</div>
+        <button type="button" onClick={()=>setAnnouncementDismissed(platformAnnouncement.updated_at)} aria-label="Fechar aviso"><X size={18}/></button>
+      </section>}
       <div className="company-mobilebar"><button onClick={()=>setMenuOpen(true)} aria-label="Abrir menu"><Menu/></button><div><b>EDERTEC <i>OS PRO</i></b><small>{companyInfo.name} · CÓDIGO: {companyInfo.login_code||'Indisponível'}</small></div><span className="company-mobile-avatar">{(email[0]||'U').toUpperCase()}</span></div>
       {!isFinance&&<nav className="company-bottom-nav" aria-label="Navegação rápida">
         <button className={tab==='dashboard'?'active':''} onClick={()=>navigate('dashboard')}><LayoutDashboard size={19}/><span>Início</span></button>
