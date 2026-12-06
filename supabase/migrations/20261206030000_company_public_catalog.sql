@@ -171,3 +171,55 @@ begin
 end $$;
 revoke all on function public.company_catalog_save_config(uuid,text,boolean,jsonb) from public;
 grant execute on function public.company_catalog_save_config(uuid,text,boolean,jsonb) to authenticated;
+
+-- Atualização transacional do status: devolve o estoque uma única vez
+-- quando o pedido é recusado/cancelado e impede reativar pedidos terminais.
+create or replace function public.company_catalog_update_order_status(
+ p_company_id uuid,
+ p_order_id uuid,
+ p_status text
+) returns boolean
+language plpgsql
+security definer
+set search_path=public
+as $$
+declare
+ v_order public.company_catalog_orders%rowtype;
+begin
+ if not public.has_company_role(p_company_id,array['owner','admin','manager']) then
+  raise exception 'Sem permissão para atualizar pedidos.';
+ end if;
+ if p_status not in ('pending','accepted','rejected','processing','ready','completed','cancelled') then
+  raise exception 'Status de pedido inválido.';
+ end if;
+
+ select * into v_order
+ from public.company_catalog_orders
+ where company_id=p_company_id and id=p_order_id
+ for update;
+ if not found then raise exception 'Pedido não encontrado.'; end if;
+ if v_order.status in ('rejected','cancelled','completed') and v_order.status<>p_status then
+  raise exception 'Este pedido já foi encerrado e não pode ser reaberto ou alterado.';
+ end if;
+
+ if v_order.status not in ('rejected','cancelled','completed')
+    and p_status in ('rejected','cancelled') then
+  update public.products p
+  set stock_quantity=p.stock_quantity+items.quantity
+  from (
+   select product_id,sum(quantity) as quantity
+   from public.company_catalog_order_items
+   where company_id=p_company_id and order_id=p_order_id
+   group by product_id
+  ) items
+  where p.company_id=p_company_id and p.id=items.product_id;
+ end if;
+
+ update public.company_catalog_orders
+ set status=p_status,updated_at=now()
+ where company_id=p_company_id and id=p_order_id;
+ return true;
+end;
+$$;
+revoke all on function public.company_catalog_update_order_status(uuid,uuid,text) from public;
+grant execute on function public.company_catalog_update_order_status(uuid,uuid,text) to authenticated;
