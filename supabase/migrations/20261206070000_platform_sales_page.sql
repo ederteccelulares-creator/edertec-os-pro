@@ -60,8 +60,8 @@ create or replace function public.submit_sales_page_lead(
 declare v_id bigint;
 begin
  if length(trim(coalesce(p_name,''))) not between 2 and 100 then raise exception 'Informe seu nome.'; end if;
- if length(trim(coalesce(p_email,''))) not between 5 and 254 or trim(p_email) !~* '^[A-Z0-9._%+-]+@[A-Z0-9.-]+\\.[A-Z]{2,}$' then raise exception 'Informe um e-mail válido.'; end if;
- if length(regexp_replace(coalesce(p_phone,''),'\\D','','g')) not between 10 and 13 then raise exception 'Informe um telefone válido.'; end if;
+ if length(trim(coalesce(p_email,''))) not between 5 and 254 or trim(p_email) !~* '^[A-Z0-9._%+-]+@[A-Z0-9.-]+[.][A-Z]{2,}$' then raise exception 'Informe um e-mail válido.'; end if;
+ if length(regexp_replace(coalesce(p_phone,''),'[^0-9]','','g')) not between 10 and 13 then raise exception 'Informe um telefone válido.'; end if;
  if length(coalesce(p_company_name,'')) > 120 or length(coalesce(p_message,'')) > 1000 then raise exception 'Os campos excedem o limite permitido.'; end if;
  insert into public.platform_sales_page_leads(name,email,phone,company_name,message)
  values(trim(p_name),lower(trim(p_email)),trim(p_phone),nullif(trim(coalesce(p_company_name,'')),''),nullif(trim(coalesce(p_message,'')),''))
