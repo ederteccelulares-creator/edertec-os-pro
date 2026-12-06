@@ -35,8 +35,8 @@ begin
  select * into c from public.companies where lower(catalog_slug)=lower(trim(p_slug)) and catalog_enabled and status='active' limit 1;
  if not found then return null; end if;
  select * into s from public.company_catalog_settings where company_id=c.id;
- return jsonb_build_object('company',jsonb_build_object('id',c.id,'name',c.name,'logo_url',c.logo_url,'phone',c.phone),
- 'settings',case when s.company_id is null then '{}'::jsonb else to_jsonb(s)-'company_id' end,
+ return jsonb_build_object('company',jsonb_build_object('name',c.name,'logo_url',c.logo_url),
+ 'settings',jsonb_build_object('header_image_url',s.header_image_url,'hero_image_url',s.hero_image_url,'banner_image_url',s.banner_image_url,'description',s.description,'whatsapp',s.whatsapp,'delivery_enabled',coalesce(s.delivery_enabled,true),'pickup_enabled',coalesce(s.pickup_enabled,true)),
  'categories',coalesce((select jsonb_agg(jsonb_build_object('id',x.id,'name',x.name,'image_url',x.image_url,'sort_order',x.sort_order) order by x.sort_order,x.name) from public.company_catalog_categories x where x.company_id=c.id and x.is_active),'[]'::jsonb),
  'products',coalesce((select jsonb_agg(jsonb_build_object('id',p.id,'name',p.name,'description',p.description,'sku',p.sku,'image_url',p.image_url,'sale_price',p.sale_price,'available',(p.stock_quantity>0),'category_id',p.catalog_category_id) order by p.name) from public.products p where p.company_id=c.id and p.is_active),'[]'::jsonb));
 end $$;
