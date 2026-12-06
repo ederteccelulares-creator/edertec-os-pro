@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState, useMemo, type FormEvent } from 'react'
-import { Building2, ShieldCheck, CreditCard, Package, RefreshCw, LogOut, Plus, LifeBuoy, Menu, MessageCircle, HardDrive, UserPlus, X, Activity, Monitor, Users, Clock3 } from 'lucide-react'
+import { Building2, ShieldCheck, CreditCard, Package, RefreshCw, LogOut, Plus, LifeBuoy, Menu, MessageCircle, HardDrive, UserPlus, X, Activity, Monitor, Users, Clock3, Megaphone } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import PlatformSupportPanel from './PlatformSupportPanel'
 import PlatformWhatsAppPanel from './PlatformWhatsAppPanel'
@@ -18,7 +18,7 @@ const intervalLabels:Record<string,string>={monthly:'Mensal',yearly:'Anual',six_
 const PLATFORM_TAB_KEY='edertec-platform-admin-tab-v1'
 
 export default function PlatformAdminPanel({email,onSignOut}:Props) {
-  const [tab,setTab]=useState<'companies'|'plans'|'subscriptions'|'support'|'billing'|'whatsapp'|'coexy'|'storage'|'monitoring'>(()=>{try{const saved=localStorage.getItem(PLATFORM_TAB_KEY);return saved==='storage'||saved==='coexy'||saved==='whatsapp'||saved==='billing'||saved==='plans'||saved==='subscriptions'||saved==='support'||saved==='companies'||saved==='monitoring'?saved:'companies'}catch{return 'companies'}})
+  const [tab,setTab]=useState<'companies'|'plans'|'subscriptions'|'support'|'billing'|'whatsapp'|'coexy'|'storage'|'monitoring'|'announcement'>(()=>{try{const saved=localStorage.getItem(PLATFORM_TAB_KEY);return saved==='storage'||saved==='coexy'||saved==='whatsapp'||saved==='billing'||saved==='plans'||saved==='subscriptions'||saved==='support'||saved==='companies'||saved==='monitoring'?saved:'companies'}catch{return 'companies'}})
   const [menuOpen,setMenuOpen]=useState(false)
   const [companies,setCompanies]=useState<CompanyRow[]>([])
   const [plans,setPlans]=useState<PlanRow[]>([])
@@ -41,6 +41,8 @@ export default function PlatformAdminPanel({email,onSignOut}:Props) {
   const [activation,setActivation]=useState({companyId:'',planId:'',status:'active',startsAt:new Date().toISOString().slice(0,10),endsAt:''})
   const [accessCompany,setAccessCompany]=useState<CompanyRow|null>(null)
   const [accessForm,setAccessForm]=useState({name:'',email:'',username:'admin',pin:''})
+  const [announcementForm,setAnnouncementForm]=useState({active:false,noticeType:'maintenance' as 'maintenance'|'development'|'update',title:'',message:'',endsAt:''})
+  const [announcementLoading,setAnnouncementLoading]=useState(false)
 
   const load=useCallback(async()=>{
     if(!supabase)return
@@ -73,6 +75,43 @@ export default function PlatformAdminPanel({email,onSignOut}:Props) {
     }catch(e){setError(e instanceof Error?e.message:'Não foi possível carregar o monitoramento.')}
     finally{setMonitoringLoading(false)}
   },[])
+
+  useEffect(()=>{
+    if(tab!=='announcement'||!supabase)return
+    let alive=true
+    setAnnouncementLoading(true)
+    supabase.rpc('get_active_platform_announcement').then(({data,error})=>{
+      if(!alive)return
+      if(error){setError(error.message);return}
+      const value=data as {active:boolean;notice_type:'maintenance'|'development'|'update';title:string;message:string;ends_at:string|null}|null
+      setAnnouncementForm({
+        active:value?.active??false,
+        noticeType:value?.notice_type??'maintenance',
+        title:value?.title??'',
+        message:value?.message??'',
+        endsAt:value?.ends_at?new Date(value.ends_at).toISOString().slice(0,16):'',
+      })
+    }).catch(e=>{if(alive)setError(e instanceof Error?e.message:'Não foi possível carregar o comunicado.')})
+      .finally(()=>{if(alive)setAnnouncementLoading(false)})
+    return()=>{alive=false}
+  },[tab])
+
+  async function saveAnnouncement(event:FormEvent){
+    event.preventDefault();if(!supabase)return
+    setBusy(true);setError('');setNotice('')
+    try{
+      const {error}=await supabase.rpc('platform_save_announcement',{
+        p_active:announcementForm.active,
+        p_notice_type:announcementForm.noticeType,
+        p_title:announcementForm.title.trim(),
+        p_message:announcementForm.message.trim(),
+        p_ends_at:announcementForm.endsAt?new Date(announcementForm.endsAt).toISOString():null,
+      })
+      if(error)throw error
+      setNotice(announcementForm.active?'Comunicado publicado para todas as empresas.':'Comunicado desativado para todas as empresas.')
+    }catch(e){setError(e instanceof Error?e.message:'Não foi possível salvar o comunicado.')}
+    finally{setBusy(false)}
+  }
 
   useEffect(()=>{
     if(tab!=='monitoring')return
@@ -275,7 +314,7 @@ export default function PlatformAdminPanel({email,onSignOut}:Props) {
     ...subscriptions.map(item=>({id:'subscription-'+item.id,title:'Assinatura '+({active:'ativada',trial:'em teste',past_due:'em atraso',cancelled:'cancelada',expired:'expirada'}[item.status]||'atualizada')+' · '+(Array.isArray(item.companies)?item.companies[0]?.name:item.companies?.name||'Empresa'),when:item.created_at||item.starts_at,kind:'subscription'})),
   ].sort((a,b)=>new Date(b.when).getTime()-new Date(a.when).getTime()).slice(0,5),[companies,subscriptions])
   return <main className="platform-admin">
-    <header className="platform-head"><div className="platform-brand"><ShieldCheck/><span><b>EDERTEC OS PRO</b><small>SUPER ADMIN · PAINEL DA PLATAFORMA</small></span></div><div className="platform-head-actions"><button type="button" className="platform-menu-toggle" aria-expanded={menuOpen} aria-controls="platform-menu-options" onClick={()=>setMenuOpen(v=>!v)}><Menu size={19}/><span>Menu</span></button><div className="platform-user"><span>{email}</span><button onClick={onSignOut}><LogOut size={15}/> Sair</button></div></div><nav id="platform-menu-options" className={menuOpen?'platform-tabs platform-tabs-open':'platform-tabs'} hidden={!menuOpen}><button className={tab==='companies'?'active':''} onClick={()=>{setTab('companies');setMenuOpen(false)}}>Empresas</button><button className={tab==='monitoring'?'active':''} onClick={()=>{setTab('monitoring');setMenuOpen(false)}}><Activity size={15}/> Monitoramento</button><button className={tab==='plans'?'active':''} onClick={()=>{setTab('plans');setMenuOpen(false)}}>Planos</button><button className={tab==='subscriptions'?'active':''} onClick={()=>{setTab('subscriptions');setMenuOpen(false)}}>Assinaturas</button><button className={tab==='support'?'active':''} onClick={()=>{setTab('support');setMenuOpen(false)}}><LifeBuoy size={15}/> Chamados</button><button className={tab==='billing'?'active':''} onClick={()=>{setTab('billing');setMenuOpen(false)}}><CreditCard size={15}/> Mercado Pago</button><button className={tab==='whatsapp'?'active':''} onClick={()=>{setTab('whatsapp');setMenuOpen(false)}}><MessageCircle size={15}/> WhatsApp</button><button className={tab==='coexy'?'active':''} onClick={()=>{setTab('coexy');setMenuOpen(false)}}><MessageCircle size={15}/> Coexy</button><button className={tab==='storage'?'active':''} onClick={()=>{setTab('storage');setMenuOpen(false)}}><HardDrive size={15}/> Armazenamento</button></nav></header>
+    <header className="platform-head"><div className="platform-brand"><ShieldCheck/><span><b>EDERTEC OS PRO</b><small>SUPER ADMIN · PAINEL DA PLATAFORMA</small></span></div><div className="platform-head-actions"><button type="button" className="platform-menu-toggle" aria-expanded={menuOpen} aria-controls="platform-menu-options" onClick={()=>setMenuOpen(v=>!v)}><Menu size={19}/><span>Menu</span></button><div className="platform-user"><span>{email}</span><button onClick={onSignOut}><LogOut size={15}/> Sair</button></div></div><nav id="platform-menu-options" className={menuOpen?'platform-tabs platform-tabs-open':'platform-tabs'} hidden={!menuOpen}><button className={tab==='companies'?'active':''} onClick={()=>{setTab('companies');setMenuOpen(false)}}>Empresas</button><button className={tab==='monitoring'?'active':''} onClick={()=>{setTab('monitoring');setMenuOpen(false)}}><Activity size={15}/> Monitoramento</button><button className={tab==='plans'?'active':''} onClick={()=>{setTab('plans');setMenuOpen(false)}}>Planos</button><button className={tab==='subscriptions'?'active':''} onClick={()=>{setTab('subscriptions');setMenuOpen(false)}}>Assinaturas</button><button className={tab==='support'?'active':''} onClick={()=>{setTab('support');setMenuOpen(false)}}><LifeBuoy size={15}/> Chamados</button><button className={tab==='billing'?'active':''} onClick={()=>{setTab('billing');setMenuOpen(false)}}><CreditCard size={15}/> Mercado Pago</button><button className={tab==='whatsapp'?'active':''} onClick={()=>{setTab('whatsapp');setMenuOpen(false)}}><MessageCircle size={15}/> WhatsApp</button><button className={tab==='coexy'?'active':''} onClick={()=>{setTab('coexy');setMenuOpen(false)}}><MessageCircle size={15}/> Coexy</button><button className={tab==='storage'?'active':''} onClick={()=>{setTab('storage');setMenuOpen(false)}}><HardDrive size={15}/> Armazenamento</button><button className={tab==='announcement'?'active':''} onClick={()=>{setTab('announcement');setMenuOpen(false)}}><Megaphone size={15}/> Avisos do sistema</button></nav></header>
     <section className="platform-content">
       <div className="platform-title"><div><small>CONTROLE CENTRAL</small><h1>Super Admin</h1><p>Gerencie empresas, planos e assinaturas da plataforma.</p></div><button className="platform-refresh" onClick={()=>void load()}><RefreshCw size={15}/> Atualizar</button></div>
       {error&&<div className="platform-error">{error}</div>}{notice&&<div className="platform-notice">{notice}</div>}
@@ -301,6 +340,19 @@ export default function PlatformAdminPanel({email,onSignOut}:Props) {
         {tab==='whatsapp'&&<PlatformWhatsAppPanel/>}
         {tab==='coexy'&&<PlatformCoexyPanel/>}
         {tab==='storage'&&<PlatformStoragePanel/>}
+        {tab==='announcement'&&<section className="platform-panel platform-announcement-admin">
+          <div className="platform-panel-title"><h2><Megaphone size={19}/> Aviso global do sistema</h2><span className="platform-hint">Visível no topo para todas as empresas</span></div>
+          <p className="platform-hint">Publique um único comunicado geral. O aviso não bloqueia o uso do Edertec OS Pro e pode ser fechado por cada usuário.</p>
+          {announcementLoading?<p className="platform-empty">Carregando comunicado...</p>:<form className="platform-form" onSubmit={saveAnnouncement}>
+            <label className="platform-wide platform-announcement-toggle"><input type="checkbox" checked={announcementForm.active} onChange={e=>setAnnouncementForm(v=>({...v,active:e.target.checked}))}/> Publicar aviso para todas as empresas</label>
+            <label>Tipo de comunicado<select value={announcementForm.noticeType} onChange={e=>setAnnouncementForm(v=>({...v,noticeType:e.target.value as 'maintenance'|'development'|'update'}))}><option value="maintenance">Manutenção do sistema</option><option value="development">Novas aplicações em desenvolvimento</option><option value="update">Atualização e melhorias</option></select></label>
+            <label className="platform-wide">Título<input maxLength={90} value={announcementForm.title} onChange={e=>setAnnouncementForm(v=>({...v,title:e.target.value}))} placeholder="Ex.: Manutenção programada"/></label>
+            <label className="platform-wide">Mensagem<textarea required={announcementForm.active} maxLength={500} rows={4} value={announcementForm.message} onChange={e=>setAnnouncementForm(v=>({...v,message:e.target.value}))} placeholder="Explique o que está acontecendo. O sistema continuará funcionando normalmente."/></label>
+            <label>Previsão de término (opcional)<input type="datetime-local" value={announcementForm.endsAt} onChange={e=>setAnnouncementForm(v=>({...v,endsAt:e.target.value}))}/></label>
+            <div className="platform-form-actions"><button type="button" onClick={()=>setAnnouncementForm(v=>({...v,active:false}))}>Desativar aviso</button><button type="submit" disabled={busy}>{busy?'Salvando...':'Salvar comunicado'}</button></div>
+          </form>}
+          <p className="platform-hint">A alteração é global: todas as assistências verão a mesma mensagem. O aviso é consultado automaticamente pelo sistema a cada minuto.</p>
+        </section>}
         {tab==='billing'&&<section className="platform-panel">
           <div className="platform-panel-title"><h2>Integração de pagamentos · Mercado Pago</h2><span className="platform-hint">Credenciais protegidas</span></div>
           <div className="platform-mp-external"><p className="platform-hint">Primeiro, separe esta tela do Edertec OS Pro em uma nova guia. Assim você mantém as configurações abertas enquanto consulta o Mercado Pago.</p><button type="button" className="platform-mp-open" onClick={()=>{window.open(window.location.href,"_blank","noopener,noreferrer")}}>Abrir esta tela do Edertec OS Pro em nova guia ↗</button><p className="platform-hint">Depois, na outra guia, consulte suas credenciais e configure os Webhooks no Mercado Pago.</p><a className="platform-mp-open" href="https://www.mercadopago.com.br/developers/panel" target="_blank" rel="noopener noreferrer" onClick={(event)=>{event.preventDefault();window.open("https://www.mercadopago.com.br/developers/panel","_blank","noopener,noreferrer")}}>Abrir Mercado Pago em nova guia ↗</a></div>
