@@ -1,5 +1,5 @@
 import { useCallback,useEffect,useState } from 'react'
-import { RefreshCw,Plus,ExternalLink,Image as ImageIcon,ShoppingBag } from 'lucide-react'
+import { RefreshCw,Plus,ExternalLink,ShoppingBag } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import type { Company,CompanyRole } from '../lib/company-data'
 import './CompanyCatalogAdminPanel.css'
@@ -10,7 +10,6 @@ type Settings={header_image_url:string|null;hero_image_url:string|null;banner_im
 const blank:Settings={header_image_url:null,hero_image_url:null,banner_image_url:null,description:'',whatsapp:'',delivery_enabled:true,pickup_enabled:true}
 export default function CompanyCatalogAdminPanel({company,role}:{company:Company;role:CompanyRole}){
  const [slug,setSlug]=useState(''),[enabled,setEnabled]=useState(false),[settings,setSettings]=useState<Settings>(blank),[categories,setCategories]=useState<Category[]>([]),[products,setProducts]=useState<Product[]>([]),[orders,setOrders]=useState<Order[]>([]),[newCategory,setNewCategory]=useState(''),[loading,setLoading]=useState(true),[busy,setBusy]=useState(false),[error,setError]=useState(''),[notice,setNotice]=useState('')
- const canEdit=['owner','admin','manager'].includes(role)
  const load=useCallback(async()=>{if(!supabase)return;setLoading(true);setError('');try{
   const [c,s,k,p,o]=await Promise.all([
    supabase.from('companies').select('catalog_slug,catalog_enabled').eq('id',company.id).single(),
