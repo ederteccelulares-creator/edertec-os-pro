@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState, type FormEvent, type ChangeEvent } from 'react'
-import { BookOpen, Building2, ClipboardList, Users, Package, Truck, ShoppingCart, Wallet, Plus, RefreshCw, LogOut, Database, Download, LayoutDashboard, Menu, X, Smartphone, Printer, Settings, LifeBuoy, CreditCard, Receipt, ShieldCheck, Copy } from 'lucide-react'
+import { BookOpen, Building2, ClipboardList, Users, Package, Truck, ShoppingCart, Wallet, Plus, RefreshCw, LogOut, Database, Download, LayoutDashboard, Menu, X, Smartphone, Printer, Settings, LifeBuoy, CreditCard, Receipt, ShieldCheck, Copy, MessageCircle } from 'lucide-react'
 import CompanyInventoryPanel from './CompanyInventoryPanel'
 import CompanyPOSPanel from './CompanyPOSPanel'
 import CompanyPOSReportsPanel from './CompanyPOSReportsPanel'
@@ -488,6 +488,13 @@ export default function CompanyWorkspace({company,role,email,isPrimaryEmail=fals
           {canAdmin&&<button className={tab==='settings'?'active':''} onClick={()=>navigate('settings')}><Settings size={18}/> Configurações</button>}
         </div>
         </>}
+        <button
+          type="button"
+          className="company-whatsapp-link"
+          onClick={() => window.open('https://chat.whatsapp.com/K9CmpddcAwALtAqyH2oehK?s=cl&p=i&iam=2', '_blank', 'noopener,noreferrer')}
+        >
+          <MessageCircle size={18}/> Grupo WhatsApp
+        </button>
       </nav>
       <div className="company-user"><b>{email}</b><small>Perfil: {isFinance?'Financeiro':role}</small><button onClick={onSignOut}><LogOut size={15}/> Sair</button></div>
     </aside>
