@@ -6,7 +6,7 @@ import CustomerOrderTracking from './components/CustomerOrderTracking';
 import CustomerPortal from './components/CustomerPortal';
 import PWAInstallPrompt from './components/PWAInstallPrompt';
 import PWAUpdatePrompt from './components/PWAUpdatePrompt';
-import { Smartphone } from 'lucide-react';
+import splashImage from './assets/edertec-os-pro-splash.b64?raw';
 import './styles.css';
 import './components/CompanyAuthLogin.css';
 
@@ -37,7 +37,7 @@ function EdertecStartupSplash() {
   return (
     <div className="splash-screen" role="status" aria-label="Carregando Edertec OS Pro">
       <div className="splash-glow" />
-      <div className="splash-logo"><Smartphone size={38} strokeWidth={1.8} /></div>
+      <div className="splash-logo"><img src={`data:image/jpeg;base64,${splashImage.trim()}`} alt="Edertec OS Pro" /></div>
       <div className="splash-wordmark">EDERTEC <span>OS PRO</span></div>
       <p>GESTÃO INTELIGENTE</p>
       <div className="splash-loader"><span /></div>
