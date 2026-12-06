@@ -57,6 +57,7 @@ jobs:
           supabase functions deploy restore-company-backup --project-ref "$SUPABASE_PROJECT_REF"
           supabase functions deploy whatsapp-webhook --project-ref "$SUPABASE_PROJECT_REF"
           supabase functions deploy mercadopago-billing --project-ref "$SUPABASE_PROJECT_REF"
+          supabase functions deploy platform-storage-usage --project-ref "$SUPABASE_PROJECT_REF"
 
       # Database migrations are intentionally not applied by this workflow.
       # Production migration history must be reconciled before enabling db push.
