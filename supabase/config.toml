@@ -15,3 +15,9 @@ verify_jwt = false
 
 [functions.mercadopago-billing]
 verify_jwt = false
+
+[functions.platform-coexy]
+verify_jwt = false
+
+[functions.coexy-webhook]
+verify_jwt = false
