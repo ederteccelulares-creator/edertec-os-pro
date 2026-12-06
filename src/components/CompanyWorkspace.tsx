@@ -494,7 +494,7 @@ export default function CompanyWorkspace({company,role,email,isPrimaryEmail=fals
           </>}
           {canAdmin&&(planInfo?.subscription_status==='trial'||!planInfo?.subscription_status||planInfo?.subscription_status==='expired')&&<button type="button" onClick={()=>navigate('plans')}>{planInfo?.subscription_status==='trial'?'Ver planos':'Contratar plano'}</button>}
         </div>)}<button className="company-icon-button" onClick={()=>void load()} title="Atualizar"><RefreshCw size={16}/></button></div></header>
-      {visitedTabs.includes('catalog')&&<div hidden={tab!=='catalog'}><CompanyCatalogAdminPanel company={company} role={role}/></div>}{visitedTabs.includes('customerPortal')&&<div hidden={tab!=='customerPortal'}><CustomerPortalAdminPanel company={company} customers={customers}/></div>}
+      {visitedTabs.includes('catalog')&&<div hidden={tab!=='catalog'}><CompanyCatalogAdminPanel company={company}/></div>}{visitedTabs.includes('customerPortal')&&<div hidden={tab!=='customerPortal'}><CustomerPortalAdminPanel company={company} customers={customers}/></div>}
       {visitedTabs.includes('support')&&<div hidden={tab!=='support'}><CompanySupportPanel companyId={company.id} companyName={company.name}/></div>}
       {visitedTabs.includes('help')&&<div hidden={tab!=='help'}><CompanyHelpCenterPanel onOpenSupport={()=>navigate('support')}/></div>}
       {canAdmin&&visitedTabs.includes('team')&&<div hidden={tab!=='team'}><CompanyTeamPanel companyId={company.id} actorRole={role} financeUserPreset={financeUserCreate}/></div>}
