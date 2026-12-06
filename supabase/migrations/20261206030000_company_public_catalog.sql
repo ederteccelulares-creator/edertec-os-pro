@@ -25,7 +25,6 @@ drop policy if exists company_catalog_orders_member_read on public.company_catal
 create policy company_catalog_orders_member_read on public.company_catalog_orders for select to authenticated using(public.is_company_member(company_id));
 -- Atualização de status somente pela RPC transacional, para impedir bypass da devolução de estoque.
 drop policy if exists company_catalog_orders_manager_update on public.company_catalog_orders;
-create policy company_catalog_orders_manager_update on public.company_catalog_orders for update to authenticated using(public.has_company_role(company_id,array['owner','admin','manager'])) with check(public.has_company_role(company_id,array['owner','admin','manager']));
 drop policy if exists company_catalog_items_member_read on public.company_catalog_order_items;
 create policy company_catalog_items_member_read on public.company_catalog_order_items for select to authenticated using(public.is_company_member(company_id));
 create or replace function public.company_catalog_public(p_slug text) returns jsonb language plpgsql security definer set search_path=public as $$
