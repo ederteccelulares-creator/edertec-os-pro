@@ -47,7 +47,7 @@ try {
 function EdertecStartupSplash() {
   const [visible, setVisible] = useState(true)
   useEffect(() => {
-    const timer = window.setTimeout(() => setVisible(false), 10000)
+    const timer = window.setTimeout(() => setVisible(false), 5000)
     return () => window.clearTimeout(timer)
   }, [])
   if (!visible) return null
