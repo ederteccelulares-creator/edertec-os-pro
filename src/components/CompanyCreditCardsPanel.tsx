@@ -1,3 +1,4 @@
+import {usePersistentDraft} from '../lib/use-persistent-draft'
 import {useCallback,useEffect,useState,type FormEvent} from 'react'
 import {Plus,ToggleLeft,ToggleRight,CreditCard} from 'lucide-react'
 import {supabase} from '../lib/supabase'
@@ -8,8 +9,8 @@ const money=(n:number)=>Number(n||0).toLocaleString('pt-BR',{style:'currency',cu
 const brands:[Card['brand'],string][]=[['visa','Visa'],['mastercard','Mastercard'],['elo','Elo'],['amex','American Express'],['hipercard','Hipercard'],['other','Outra']]
 export default function CompanyCreditCardsPanel({company,selectedBranchId}:{company:Company;selectedBranchId?:string|null}){
  const [rows,setRows]=useState<Card[]>([]),[branches,setBranches]=useState<CompanyBranch[]>([])
- const [loading,setLoading]=useState(true),[busy,setBusy]=useState(false),[show,setShow]=useState(false),[error,setError]=useState(''),[notice,setNotice]=useState('')
- const [form,setForm]=useState({card_name:'',issuer:'',brand:'visa' as Card['brand'],card_last4:'',credit_limit:'0',billing_day:'10',due_day:'20',branch_id:'',notes:''})
+ const [loading,setLoading]=useState(true),[busy,setBusy]=useState(false),[show,setShow]=usePersistentDraft(`edertec-draft:${company.id}:credit-card-show`,false),[error,setError]=useState(''),[notice,setNotice]=useState('')
+ const [form,setForm]=usePersistentDraft(`edertec-draft:${company.id}:credit-card-form`,{card_name:'',issuer:'',brand:'visa' as Card['brand'],card_last4:'',credit_limit:'0',billing_day:'10',due_day:'20',branch_id:'',notes:''})
  const load=useCallback(async()=>{if(!supabase)return;setLoading(true);setError('');try{const [c,b]=await Promise.all([supabase.from('company_credit_cards').select('*').eq('company_id',company.id).order('created_at',{ascending:false}),listCompanyBranches(company.id)]);if(c.error)throw c.error;setRows(((c.data||[]) as Card[]).filter(row=>!selectedBranchId||row.branch_id===selectedBranchId));setBranches(b)}catch(e){setError(e instanceof Error?e.message:'Não foi possível carregar os cartões.')}finally{setLoading(false)}},[company.id,selectedBranchId])
  useEffect(()=>{void load()},[load])
  async function submit(e:FormEvent){e.preventDefault();if(!supabase)return;setBusy(true);setError('');setNotice('');try{const {error}=await supabase.from('company_credit_cards').insert({company_id:company.id,branch_id:selectedBranchId===undefined?(form.branch_id||null):(selectedBranchId||null),card_name:form.card_name.trim(),issuer:form.issuer.trim(),brand:form.brand,card_last4:form.card_last4.trim()||null,credit_limit:Number(form.credit_limit),billing_day:Number(form.billing_day),due_day:Number(form.due_day),notes:form.notes.trim()||null});if(error)throw error;setForm({card_name:'',issuer:'',brand:'visa',card_last4:'',credit_limit:'0',billing_day:'10',due_day:'20',branch_id:'',notes:''});setShow(false);setNotice('Cartão cadastrado com sucesso.');await load()}catch(e){setError(e instanceof Error?e.message:'Falha ao cadastrar cartão.')}finally{setBusy(false)}}
