@@ -2,3 +2,5 @@
 .catalog-category-name{display:flex;align-items:center;gap:7px;flex-wrap:wrap;min-width:0}.catalog-category-name b{margin-right:3px}.catalog-icon-button{display:inline-flex;align-items:center;justify-content:center;padding:7px;min-width:32px}.catalog-category-name input{max-width:220px}.catalog-category-name button{display:inline-flex;align-items:center;gap:5px}
 
 .catalog-order-filters{display:grid;grid-template-columns:minmax(0,2fr) minmax(180px,1fr);gap:10px;margin:10px 0 14px}.catalog-order-filters input,.catalog-order-filters select{width:100%;box-sizing:border-box}@media(max-width:600px){.catalog-order-filters{grid-template-columns:1fr}}
+
+.catalog-product-filters{display:grid;grid-template-columns:minmax(0,2fr) minmax(180px,1fr);gap:10px;margin:10px 0 14px}.catalog-product-filters input,.catalog-product-filters select{width:100%;box-sizing:border-box}@media(max-width:600px){.catalog-product-filters{grid-template-columns:1fr}}
