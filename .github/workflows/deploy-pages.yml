@@ -37,10 +37,12 @@ jobs:
           sed -i "s/^const CACHE_NAME = .*/const CACHE_NAME = 'edertec-os-pro-shell-${GITHUB_SHA}';/" dist/sw.js
       - name: Prepare direct routes for GitHub Pages
         run: |
-          mkdir -p dist/financeiro dist/catalogo/edertec
+          mkdir -p dist/financeiro dist/catalogo/edertec dist/vendas
           cp dist/index.html dist/financeiro/index.html
           # Garante a rota pública principal do catálogo mesmo em hospedagens estáticas sem rewrite de SPA.
           cp dist/index.html dist/catalogo/edertec/index.html
+          # Garante que a página pública de vendas abra diretamente no GitHub Pages.
+          cp dist/index.html dist/vendas/index.html
           # Fallback para outros slugs de catálogo em hosts compatíveis com 404 de SPA.
           cp dist/index.html dist/404.html
           printf '%s\\n' 'edertecospro.com.br' > dist/CNAME
