@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState, useMemo, type FormEvent } from 'react'
-import { Building2, ShieldCheck, CreditCard, Package, RefreshCw, LogOut, Plus, LifeBuoy, Menu, MessageCircle, HardDrive, UserPlus, X } from 'lucide-react'
+import { Building2, ShieldCheck, CreditCard, Package, RefreshCw, LogOut, Plus, LifeBuoy, Menu, MessageCircle, HardDrive, UserPlus, X, Activity, Monitor, Users, Clock3 } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import PlatformSupportPanel from './PlatformSupportPanel'
 import PlatformWhatsAppPanel from './PlatformWhatsAppPanel'
@@ -11,17 +11,21 @@ type PlanRow = { id:string; code:string; name:string; description:string|null; p
 type SubscriptionRow = { id:string; company_id:string; plan_id:string; status:string; starts_at:string; ends_at:string|null; created_at:string; trial_ends_at?:string|null; companies?:{name:string}|{name:string}[]|null; subscription_plans?:{name:string}|{name:string}[]|null }
 
 type Props = { email:string; onSignOut:()=>void }
+type MonitoringCompany = { company_id:string; company_name:string; users_online:number; last_activity:string }
+type MonitoringSummary = { companies_online:number; users_online:number; visits_today:number; sessions_today:number; updated_at:string; companies:MonitoringCompany[] }
 const money=(value:number)=>Number(value||0).toLocaleString('pt-BR',{style:'currency',currency:'BRL'})
 const intervalLabels:Record<string,string>={monthly:'Mensal',yearly:'Anual',six_months:'Semestral',lifetime:'Vitalício'}
 const PLATFORM_TAB_KEY='edertec-platform-admin-tab-v1'
 
 export default function PlatformAdminPanel({email,onSignOut}:Props) {
-  const [tab,setTab]=useState<'companies'|'plans'|'subscriptions'|'support'|'billing'|'whatsapp'|'coexy'|'storage'>(()=>{try{const saved=localStorage.getItem(PLATFORM_TAB_KEY);return saved==='storage'||saved==='coexy'||saved==='whatsapp'||saved==='billing'||saved==='plans'||saved==='subscriptions'||saved==='support'||saved==='companies'?saved:'companies'}catch{return 'companies'}})
+  const [tab,setTab]=useState<'companies'|'plans'|'subscriptions'|'support'|'billing'|'whatsapp'|'coexy'|'storage'|'monitoring'>(()=>{try{const saved=localStorage.getItem(PLATFORM_TAB_KEY);return saved==='storage'||saved==='coexy'||saved==='whatsapp'||saved==='billing'||saved==='plans'||saved==='subscriptions'||saved==='support'||saved==='companies'||saved==='monitoring'?saved:'companies'}catch{return 'companies'}})
   const [menuOpen,setMenuOpen]=useState(false)
   const [companies,setCompanies]=useState<CompanyRow[]>([])
   const [plans,setPlans]=useState<PlanRow[]>([])
   const [subscriptions,setSubscriptions]=useState<SubscriptionRow[]>([])
   const [openTickets,setOpenTickets]=useState(0)
+  const [monitoring,setMonitoring]=useState<MonitoringSummary|null>(null)
+  const [monitoringLoading,setMonitoringLoading]=useState(false)
   const [loading,setLoading]=useState(true)
   const [busy,setBusy]=useState(false)
   const [error,setError]=useState('')
@@ -58,6 +62,24 @@ export default function PlatformAdminPanel({email,onSignOut}:Props) {
 
   // Keep the billing screen and its unfinished fields when the user switches tabs/apps.
   useEffect(()=>{try{localStorage.setItem(PLATFORM_TAB_KEY,tab)}catch{}},[tab])
+
+  const loadMonitoring=useCallback(async()=>{
+    if(!supabase)return
+    setMonitoringLoading(true)
+    try{
+      const {data,error}=await supabase.rpc('get_platform_monitoring')
+      if(error)throw error
+      setMonitoring((data||null) as MonitoringSummary|null)
+    }catch(e){setError(e instanceof Error?e.message:'Não foi possível carregar o monitoramento.')}
+    finally{setMonitoringLoading(false)}
+  },[])
+
+  useEffect(()=>{
+    if(tab!=='monitoring')return
+    void loadMonitoring()
+    const timer=window.setInterval(()=>void loadMonitoring(),30_000)
+    return()=>window.clearInterval(timer)
+  },[tab,loadMonitoring])
 
   useEffect(()=>{
     const client=supabase
@@ -253,7 +275,7 @@ export default function PlatformAdminPanel({email,onSignOut}:Props) {
     ...subscriptions.map(item=>({id:'subscription-'+item.id,title:'Assinatura '+({active:'ativada',trial:'em teste',past_due:'em atraso',cancelled:'cancelada',expired:'expirada'}[item.status]||'atualizada')+' · '+(Array.isArray(item.companies)?item.companies[0]?.name:item.companies?.name||'Empresa'),when:item.created_at||item.starts_at,kind:'subscription'})),
   ].sort((a,b)=>new Date(b.when).getTime()-new Date(a.when).getTime()).slice(0,5),[companies,subscriptions])
   return <main className="platform-admin">
-    <header className="platform-head"><div className="platform-brand"><ShieldCheck/><span><b>EDERTEC OS PRO</b><small>SUPER ADMIN · PAINEL DA PLATAFORMA</small></span></div><div className="platform-head-actions"><button type="button" className="platform-menu-toggle" aria-expanded={menuOpen} aria-controls="platform-menu-options" onClick={()=>setMenuOpen(v=>!v)}><Menu size={19}/><span>Menu</span></button><div className="platform-user"><span>{email}</span><button onClick={onSignOut}><LogOut size={15}/> Sair</button></div></div><nav id="platform-menu-options" className={menuOpen?'platform-tabs platform-tabs-open':'platform-tabs'} hidden={!menuOpen}><button className={tab==='companies'?'active':''} onClick={()=>{setTab('companies');setMenuOpen(false)}}>Empresas</button><button className={tab==='plans'?'active':''} onClick={()=>{setTab('plans');setMenuOpen(false)}}>Planos</button><button className={tab==='subscriptions'?'active':''} onClick={()=>{setTab('subscriptions');setMenuOpen(false)}}>Assinaturas</button><button className={tab==='support'?'active':''} onClick={()=>{setTab('support');setMenuOpen(false)}}><LifeBuoy size={15}/> Chamados</button><button className={tab==='billing'?'active':''} onClick={()=>{setTab('billing');setMenuOpen(false)}}><CreditCard size={15}/> Mercado Pago</button><button className={tab==='whatsapp'?'active':''} onClick={()=>{setTab('whatsapp');setMenuOpen(false)}}><MessageCircle size={15}/> WhatsApp</button><button className={tab==='coexy'?'active':''} onClick={()=>{setTab('coexy');setMenuOpen(false)}}><MessageCircle size={15}/> Coexy</button><button className={tab==='storage'?'active':''} onClick={()=>{setTab('storage');setMenuOpen(false)}}><HardDrive size={15}/> Armazenamento</button></nav></header>
+    <header className="platform-head"><div className="platform-brand"><ShieldCheck/><span><b>EDERTEC OS PRO</b><small>SUPER ADMIN · PAINEL DA PLATAFORMA</small></span></div><div className="platform-head-actions"><button type="button" className="platform-menu-toggle" aria-expanded={menuOpen} aria-controls="platform-menu-options" onClick={()=>setMenuOpen(v=>!v)}><Menu size={19}/><span>Menu</span></button><div className="platform-user"><span>{email}</span><button onClick={onSignOut}><LogOut size={15}/> Sair</button></div></div><nav id="platform-menu-options" className={menuOpen?'platform-tabs platform-tabs-open':'platform-tabs'} hidden={!menuOpen}><button className={tab==='companies'?'active':''} onClick={()=>{setTab('companies');setMenuOpen(false)}}>Empresas</button><button className={tab==='monitoring'?'active':''} onClick={()=>{setTab('monitoring');setMenuOpen(false)}}><Activity size={15}/> Monitoramento</button><button className={tab==='plans'?'active':''} onClick={()=>{setTab('plans');setMenuOpen(false)}}>Planos</button><button className={tab==='subscriptions'?'active':''} onClick={()=>{setTab('subscriptions');setMenuOpen(false)}}>Assinaturas</button><button className={tab==='support'?'active':''} onClick={()=>{setTab('support');setMenuOpen(false)}}><LifeBuoy size={15}/> Chamados</button><button className={tab==='billing'?'active':''} onClick={()=>{setTab('billing');setMenuOpen(false)}}><CreditCard size={15}/> Mercado Pago</button><button className={tab==='whatsapp'?'active':''} onClick={()=>{setTab('whatsapp');setMenuOpen(false)}}><MessageCircle size={15}/> WhatsApp</button><button className={tab==='coexy'?'active':''} onClick={()=>{setTab('coexy');setMenuOpen(false)}}><MessageCircle size={15}/> Coexy</button><button className={tab==='storage'?'active':''} onClick={()=>{setTab('storage');setMenuOpen(false)}}><HardDrive size={15}/> Armazenamento</button></nav></header>
     <section className="platform-content">
       <div className="platform-title"><div><small>CONTROLE CENTRAL</small><h1>Super Admin</h1><p>Gerencie empresas, planos e assinaturas da plataforma.</p></div><button className="platform-refresh" onClick={()=>void load()}><RefreshCw size={15}/> Atualizar</button></div>
       {error&&<div className="platform-error">{error}</div>}{notice&&<div className="platform-notice">{notice}</div>}
@@ -261,9 +283,21 @@ export default function PlatformAdminPanel({email,onSignOut}:Props) {
       {!loading&&<><section className="platform-dashboard-chart platform-panel"><div className="platform-dashboard-section-head"><div><h2>Evolução de assinaturas</h2><p>Novas ativações por mês · últimos 12 meses</p></div><span className="platform-chart-legend"><i/> Assinaturas</span></div><div className="platform-chart-bars" role="img" aria-label="Novas assinaturas por mês nos últimos 12 meses">{monthlyStarts.map(item=><div className="platform-chart-column" key={item.label}><b>{item.count}</b><span style={{height:`${Math.max(5,item.count/maxMonthly*100)}%`}}/><small>{item.label}</small></div>)}</div>{subscriptions.length===0&&<p className="platform-dashboard-empty">Ainda não há assinaturas para montar o histórico.</p>}</section>
       <section className="platform-dashboard-quick platform-panel"><h2>Ações rápidas</h2><div className="platform-quick-grid"><button className="quick-red" onClick={()=>{setTab('companies');setShowCompany(true);setMenuOpen(false)}}><Building2/><b>Cadastrar empresa</b></button><button className="quick-purple" onClick={()=>{setTab('plans');setShowPlan(true);setEditingPlanId(null);setMenuOpen(false)}}><Package/><b>Novo plano</b></button><button className="quick-green" onClick={()=>{setTab('subscriptions');setMenuOpen(false)}}><CreditCard/><b>Ativar assinatura</b></button><button className="quick-blue" onClick={()=>{setTab('support');setMenuOpen(false)}}><LifeBuoy/><b>Ver chamados</b></button></div></section>
       <section className="platform-dashboard-activity platform-panel"><div className="platform-dashboard-section-head"><h2>Atividade recente</h2><button onClick={()=>setTab('subscriptions')}>Ver assinaturas →</button></div>{recentActivity.length?recentActivity.map(item=><div className="platform-activity-row" key={item.id}><span className={item.kind==='company'?'activity-company':'activity-subscription'}>{item.kind==='company'?<Building2 size={18}/>:<CreditCard size={18}/>}</span><b>{item.title}</b><time>{new Date(item.when).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})}</time></div>):<p className="platform-dashboard-empty">Nenhuma atividade encontrada nos registros disponíveis.</p>}</section></>}
-      <nav className="platform-bottom-nav" aria-label="Navegação rápida"><button className={tab==='companies'?'active':''} onClick={()=>setTab('companies')}><Building2/><span>Empresas</span></button><button className={tab==='plans'?'active':''} onClick={()=>setTab('plans')}><Package/><span>Planos</span></button><button className={tab==='subscriptions'?'active':''} onClick={()=>setTab('subscriptions')}><CreditCard/><span>Assinaturas</span></button><button className={tab==='support'?'active':''} onClick={()=>setTab('support')}><LifeBuoy/><span>Suporte</span></button><button className={tab==='whatsapp'||tab==='billing'||tab==='storage'?'active':''} onClick={()=>setMenuOpen(v=>!v)}><Menu/><span>Mais</span></button></nav>
+      <nav className="platform-bottom-nav" aria-label="Navegação rápida"><button className={tab==='companies'?'active':''} onClick={()=>setTab('companies')}><Building2/><span>Empresas</span></button><button className={tab==='plans'?'active':''} onClick={()=>setTab('plans')}><Package/><span>Planos</span></button><button className={tab==='subscriptions'?'active':''} onClick={()=>setTab('subscriptions')}><CreditCard/><span>Assinaturas</span></button><button className={tab==='support'?'active':''} onClick={()=>setTab('support')}><LifeBuoy/><span>Suporte</span></button><button className={tab==='monitoring'?'active':''} onClick={()=>setTab('monitoring')}><Activity/><span>Online</span></button><button className={tab==='whatsapp'||tab==='billing'||tab==='storage'?'active':''} onClick={()=>setMenuOpen(v=>!v)}><Menu/><span>Mais</span></button></nav>
       {loading?<p className="platform-empty">Carregando dados da plataforma...</p>:<>
         {tab==='support'&&<PlatformSupportPanel/>}
+        {tab==='monitoring'&&<section className="platform-panel platform-monitoring-panel">
+          <div className="platform-dashboard-section-head"><div><h2>Empresas online agora</h2><p>Uma empresa aparece online quando alguém utiliza o sistema nos últimos 2 minutos.</p></div><button type="button" className="platform-refresh" onClick={()=>void loadMonitoring()} disabled={monitoringLoading}><RefreshCw size={15}/> {monitoringLoading?'Atualizando...':'Atualizar agora'}</button></div>
+          <div className="platform-monitoring-stats">
+            <article><Monitor/><small>Empresas online</small><b>{monitoring?monitoring.companies_online:'—'}</b></article>
+            <article><Users/><small>Usuários online</small><b>{monitoring?monitoring.users_online:'—'}</b></article>
+            <article><Activity/><small>Acessos ao site hoje</small><b>{monitoring?monitoring.visits_today:'—'}</b></article>
+            <article><Clock3/><small>Sessões únicas hoje</small><b>{monitoring?monitoring.sessions_today:'—'}</b></article>
+          </div>
+          <div className="platform-monitoring-list-head"><h3>Assistências conectadas</h3><span>{monitoring?.companies.length||0} empresa(s)</span></div>
+          {monitoringLoading&&!monitoring?<p className="platform-empty">Buscando empresas conectadas...</p>:!monitoring?.companies.length?<div className="platform-monitoring-empty"><Monitor size={25}/><b>Nenhuma empresa online neste momento</b><p>Quando um usuário entrar em uma assistência, ela aparecerá aqui automaticamente.</p></div>:<div className="platform-monitoring-list">{monitoring.companies.map(company=><article key={company.company_id}><span className="platform-online-dot"/><div className="platform-monitoring-company"><b>{company.company_name}</b><small>{company.users_online} usuário(s) conectado(s)</small></div><div className="platform-monitoring-last"><small>Última atividade</small><time>{new Date(company.last_activity).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit'})}</time></div></article>)}</div>}
+          <p className="platform-hint">Atualização automática a cada 30 segundos. A presença expira após 2 minutos sem atividade. Não são coletados IPs nem impressões digitais dos visitantes.</p>
+        </section>}
         {tab==='whatsapp'&&<PlatformWhatsAppPanel/>}
         {tab==='coexy'&&<PlatformCoexyPanel/>}
         {tab==='storage'&&<PlatformStoragePanel/>}

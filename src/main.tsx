@@ -10,6 +10,7 @@ import PWAUpdatePrompt from './components/PWAUpdatePrompt';
 import splashImage from './assets/edertec-os-pro-splash.b64?raw';
 import './styles.css';
 import './components/CompanyAuthLogin.css';
+import { supabase } from './lib/supabase';
 
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {
@@ -27,6 +28,21 @@ const appPath = window.location.pathname.startsWith(basePath)
   ? '/' + window.location.pathname.slice(basePath.length).split('/').filter(Boolean).join('/')
   : window.location.pathname;
 const isStandaloneFinance = appPath === '/financeiro' || appPath === '/finance';
+
+// Registra uma visita por carregamento, usando apenas uma chave aleatória da sessão do navegador.
+try {
+  if (supabase) {
+    let visitorKey = window.sessionStorage.getItem('edertec-platform-visitor-session');
+    if (!visitorKey) {
+      visitorKey = window.crypto.randomUUID();
+      window.sessionStorage.setItem('edertec-platform-visitor-session', visitorKey);
+    }
+    void supabase.rpc('record_platform_site_visit', { p_visitor_key: visitorKey, p_path: window.location.pathname })
+      .then(({ error }) => { if (error) console.warn('Não foi possível registrar a visita ao site:', error.message); });
+  }
+} catch (error) {
+  console.warn('Não foi possível iniciar a contagem de visitas desta sessão:', error);
+}
 
 function EdertecStartupSplash() {
   const [visible, setVisible] = useState(true)

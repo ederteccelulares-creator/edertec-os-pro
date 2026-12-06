@@ -8176,3 +8176,27 @@ html body .company-app:not(.eparts-workspace) .company-main > .company-top-actio
 
 /* Imagem oficial da tela de abertura */
 .splash-logo img{display:block;width:100%;height:100%;object-fit:cover;border-radius:inherit}
+
+
+/* Super Admin · monitoramento de presença */
+.platform-monitoring-panel{display:flex;flex-direction:column;gap:18px}
+.platform-monitoring-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.platform-monitoring-stats article{display:flex;flex-direction:column;gap:8px;min-width:0;padding:16px;border:1px solid var(--platform-border,rgba(255,255,255,.09));border-radius:14px;background:rgba(255,255,255,.025)}
+.platform-monitoring-stats article svg{width:19px;height:19px;color:#d6ad60}
+.platform-monitoring-stats article small{color:var(--platform-muted,#aaa);font-size:12px}
+.platform-monitoring-stats article b{font-size:27px;line-height:1.1;font-variant-numeric:tabular-nums}
+.platform-monitoring-list-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-top:4px}
+.platform-monitoring-list-head h3{margin:0;font-size:16px}
+.platform-monitoring-list-head>span{font-size:12px;color:var(--platform-muted,#aaa)}
+.platform-monitoring-list{display:grid;gap:9px}
+.platform-monitoring-list article{display:flex;align-items:center;gap:13px;min-width:0;padding:14px;border:1px solid rgba(34,197,94,.2);border-radius:13px;background:rgba(34,197,94,.045)}
+.platform-online-dot{width:10px;height:10px;flex:0 0 10px;border-radius:50%;background:#22c55e;box-shadow:0 0 0 4px rgba(34,197,94,.12)}
+.platform-monitoring-company{display:flex;flex:1;flex-direction:column;gap:4px;min-width:0}
+.platform-monitoring-company b{overflow-wrap:anywhere;font-size:14px}
+.platform-monitoring-company small,.platform-monitoring-last small{color:var(--platform-muted,#aaa);font-size:12px}
+.platform-monitoring-last{display:flex;flex-direction:column;align-items:flex-end;gap:4px;text-align:right}
+.platform-monitoring-last time{font-size:12px;font-variant-numeric:tabular-nums}
+.platform-monitoring-empty{display:flex;flex-direction:column;align-items:center;gap:8px;padding:30px 16px;text-align:center;border:1px dashed rgba(255,255,255,.15);border-radius:13px;color:var(--platform-muted,#aaa)}
+.platform-monitoring-empty svg{color:#d6ad60}
+.platform-monitoring-empty b{color:inherit}
+@media(max-width:760px){.platform-monitoring-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.platform-monitoring-stats article{padding:13px}.platform-monitoring-list article{align-items:flex-start}.platform-monitoring-last time{max-width:125px;overflow-wrap:anywhere}}
