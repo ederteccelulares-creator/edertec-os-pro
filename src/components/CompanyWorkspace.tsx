@@ -18,7 +18,6 @@ import CompanySupportPanel from './CompanySupportPanel'
 import CompanyHelpCenterPanel from './CompanyHelpCenterPanel'
 import CompanyTeamPanel from './CompanyTeamPanel'
 import CompanyPhoneTransactions from './CompanyPhoneTransactions'
-import CompanyCatalogAdminPanel from './CompanyCatalogAdminPanel'
 import './CompanyMobileNavigation.css'
 import { recordCompanyServiceOrderPayment, type PaymentMethod } from '../lib/company-service-order-payments'
 import { invoiceServiceOrderDueDate, listCustomerOverdueReceivables, type OverdueReceivable } from '../lib/company-financial-entries'
@@ -31,7 +30,7 @@ import { usePersistentDraft } from '../lib/use-persistent-draft'
 type Props = { company: Company; role: CompanyRole; email: string; isPrimaryEmail?: boolean; onSignOut: () => void }
 const statusLabels: Record<string,string> = {received:'Recebido',diagnosis:'Em diagnóstico',waiting_approval:'Aguardando aprovação',approved:'Aprovado',in_repair:'Em conserto',waiting_parts:'Aguardando peça',ready:'Pronto',delivered:'Entregue',cancelled:'Cancelado',rejected:'Serviço recusado'}
 const statusFlow = ['received','diagnosis','waiting_approval','approved','waiting_parts','in_repair','ready','delivered','cancelled','rejected']
-type WorkspaceTab = 'dashboard'|'orders'|'customers'|'inventory'|'suppliers'|'purchases'|'receipts'|'partPurchases'|'phoneTransactions'|'cash'|'entries'|'expenseReport'|'accounts'|'creditCards'|'cardInvoices'|'branches'|'pos'|'posHistory'|'posReports'|'backup'|'settings'|'customerPortal'|'support'|'help'|'team'|'plans'|'catalog'
+type WorkspaceTab = 'dashboard'|'orders'|'customers'|'inventory'|'suppliers'|'purchases'|'receipts'|'partPurchases'|'phoneTransactions'|'cash'|'entries'|'expenseReport'|'accounts'|'creditCards'|'cardInvoices'|'branches'|'pos'|'posHistory'|'posReports'|'backup'|'settings'|'customerPortal'|'support'|'help'|'team'|'plans'
 const money = (n:number) => Number(n||0).toLocaleString('pt-BR',{style:'currency',currency:'BRL'})
 
 export default function CompanyWorkspace({company,role,email,isPrimaryEmail=false,onSignOut}:Props) {
@@ -41,7 +40,7 @@ export default function CompanyWorkspace({company,role,email,isPrimaryEmail=fals
     try {
       const saved = window.localStorage.getItem(tabStorageKey)
       const commonTabs: WorkspaceTab[] = role==='finance' ? financeOnlyTabs : ['dashboard','orders','customers','cash','support','help']
-      const managerTabs: WorkspaceTab[] = ['catalog','inventory','suppliers','purchases','receipts','partPurchases','phoneTransactions','cash','pos','posHistory','posReports','customerPortal','entries','expenseReport','accounts','creditCards','cardInvoices','branches']
+      const managerTabs: WorkspaceTab[] = ['inventory','suppliers','purchases','receipts','partPurchases','phoneTransactions','cash','pos','posHistory','posReports','customerPortal','entries','expenseReport','accounts','creditCards','cardInvoices','branches']
       const adminTabs: WorkspaceTab[] = ['backup','settings','team','plans']
       const allowedTabs = [...commonTabs, ...(['owner','admin','manager'].includes(role) ? managerTabs : []), ...(['owner','admin'].includes(role) ? adminTabs : [])]
       return saved && (role==='finance' ? financeOnlyTabs : allowedTabs).includes(saved as WorkspaceTab) ? saved as WorkspaceTab : 'dashboard'
@@ -389,7 +388,7 @@ export default function CompanyWorkspace({company,role,email,isPrimaryEmail=fals
     if(financialTabs.includes(next)&&!canAccessFinance){setFinanceAccessNotice(true);setMenuOpen(false);return}
     if(isFinance&&!financeOnlyTabs.includes(next))return
     if(next==='plans'&&!canAdmin)return
-    const managementTabs = ['catalog','pos','posHistory','posReports','customerPortal','inventory','suppliers','purchases','phoneTransactions','entries','accounts']
+    const managementTabs = ['pos','posHistory','posReports','customerPortal','inventory','suppliers','purchases','phoneTransactions','entries','accounts']
     if (managementTabs.includes(next) && !canManage && !isFinance) return
     if ((next==='settings'||next==='backup'||next==='team') && !canAdmin) return
     if (next==='backup' && !canAdmin) return
@@ -463,7 +462,7 @@ export default function CompanyWorkspace({company,role,email,isPrimaryEmail=fals
           <span className="company-nav-section-label">OUTROS MÓDULOS</span>
           <button className={tab==='support'?'active':''} onClick={()=>navigate('support')}><LifeBuoy size={18}/> Suporte / Chamados</button>
           <button className={tab==='help'?'active':''} onClick={()=>navigate('help')}><BookOpen size={18}/> Central de Ajuda</button>
-          {canManage&&<button className={tab==='catalog'?'active':''} onClick={()=>navigate('catalog')}><ShoppingCart size={18}/> Catálogo online</button>}{canAdmin&&<button className={tab==='backup'?'active':''} onClick={()=>navigate('backup')}><Database size={18}/> Backup e segurança</button>}
+{canAdmin&&<button className={tab==='backup'?'active':''} onClick={()=>navigate('backup')}><Database size={18}/> Backup e segurança</button>}
           {canAdmin&&<button className={tab==='plans'?'active':''} onClick={()=>navigate('plans')}><CreditCard size={18}/> Planos e assinatura</button>}
           {canAdmin&&<button className={tab==='settings'?'active':''} onClick={()=>navigate('settings')}><Settings size={18}/> Configurações</button>}
         </div>
@@ -481,7 +480,7 @@ export default function CompanyWorkspace({company,role,email,isPrimaryEmail=fals
         <button onClick={()=>setMenuOpen(true)}><Menu size={19}/><span>Mais</span></button>
       </nav>}
       {isFinance&&<nav className="company-bottom-nav" aria-label="Navegação financeira"><button className={tab==='dashboard'?'active':''} onClick={()=>navigate('dashboard')}><LayoutDashboard size={19}/><span>Início</span></button><button className={tab==='entries'?'active':''} onClick={()=>navigateFinance('entries')}><Receipt size={19}/><span>Contas</span></button><button className={tab==='accounts'?'active':''} onClick={()=>navigateFinance('accounts')}><Building2 size={19}/><span>Bancos</span></button><button className={tab==='creditCards'?'active':''} onClick={()=>navigate('creditCards')}><CreditCard size={19}/><span>Cartões</span></button><button onClick={()=>setMenuOpen(true)}><Menu size={19}/><span>Mais</span></button></nav>}
-      <header className="company-top"><div><small>PAINEL DA ASSISTÊNCIA · {companyInfo.name} · CÓDIGO: {companyInfo.login_code||'Indisponível'}</small><h1>{tab==='catalog'?'Catálogo online':tab==='dashboard'?'Dashboard':tab==='orders'?'Ordens de serviço':tab==='customers'?'Clientes':tab==='inventory'?'Estoque e produtos':tab==='suppliers'?'Fornecedores':tab==='purchases'?'Compras e recebimento':tab==='receipts'?'Recibo simples':tab==='partPurchases'?'Registro de compra de peças':tab==='backup'?'Backup de dados':tab==='settings'?'Configurações':tab==='team'?'Funcionários e usuários':tab==='customerPortal'?'Compartilhar Área do Cliente':tab==='support'?'Suporte e chamados':tab==='pos'?'PDV / Vendas':tab==='posHistory'?'Histórico de vendas':tab==='posReports'?'Relatórios do PDV':tab==='plans'?'Planos e assinatura':tab==='accounts'?'Contas bancárias':tab==='creditCards'?'Cartões de crédito':tab==='cardInvoices'?'Faturas e parcelas':tab==='branches'?'Cadastrar filial':tab==='entries'?'Contas a pagar e receber':tab==='expenseReport'?'Relatório de despesas':tab==='help'?'Central de Ajuda':tab==='cash'?'Caixa':'Financeiro'}</h1></div><div className="company-top-actions"><div className="company-brasilia-clock"><b>{brasiliaTime}</b><span>{brasiliaDate}</span><small>Horário de Brasília</small></div>{!isFinance&&(<div className={'company-plan-period '+(planInfo?.subscription_status==='trial'?'is-trial':!planInfo?.subscription_status||planInfo?.subscription_status==='expired'?'is-unsubscribed':'')}>
+      <header className="company-top"><div><small>PAINEL DA ASSISTÊNCIA · {companyInfo.name} · CÓDIGO: {companyInfo.login_code||'Indisponível'}</small><h1>{tab==='dashboard'?'Dashboard':tab==='orders'?'Ordens de serviço':tab==='customers'?'Clientes':tab==='inventory'?'Estoque e produtos':tab==='suppliers'?'Fornecedores':tab==='purchases'?'Compras e recebimento':tab==='receipts'?'Recibo simples':tab==='partPurchases'?'Registro de compra de peças':tab==='backup'?'Backup de dados':tab==='settings'?'Configurações':tab==='team'?'Funcionários e usuários':tab==='customerPortal'?'Compartilhar Área do Cliente':tab==='support'?'Suporte e chamados':tab==='pos'?'PDV / Vendas':tab==='posHistory'?'Histórico de vendas':tab==='posReports'?'Relatórios do PDV':tab==='plans'?'Planos e assinatura':tab==='accounts'?'Contas bancárias':tab==='creditCards'?'Cartões de crédito':tab==='cardInvoices'?'Faturas e parcelas':tab==='branches'?'Cadastrar filial':tab==='entries'?'Contas a pagar e receber':tab==='expenseReport'?'Relatório de despesas':tab==='help'?'Central de Ajuda':tab==='cash'?'Caixa':'Financeiro'}</h1></div><div className="company-top-actions"><div className="company-brasilia-clock"><b>{brasiliaTime}</b><span>{brasiliaDate}</span><small>Horário de Brasília</small></div>{!isFinance&&(<div className={'company-plan-period '+(planInfo?.subscription_status==='trial'?'is-trial':!planInfo?.subscription_status||planInfo?.subscription_status==='expired'?'is-unsubscribed':'')}>
           <b>{planInfo?.plan_name||(planInfo?.subscription_status==='trial'?'Período de teste':'Nenhum plano contratado')}</b>
           {planInfo?.subscription_status==='trial'?<>
             <span>Você está no período de teste</span>
@@ -494,7 +493,7 @@ export default function CompanyWorkspace({company,role,email,isPrimaryEmail=fals
           </>}
           {canAdmin&&(planInfo?.subscription_status==='trial'||!planInfo?.subscription_status||planInfo?.subscription_status==='expired')&&<button type="button" onClick={()=>navigate('plans')}>{planInfo?.subscription_status==='trial'?'Ver planos':'Contratar plano'}</button>}
         </div>)}<button className="company-icon-button" onClick={()=>void load()} title="Atualizar"><RefreshCw size={16}/></button></div></header>
-      {visitedTabs.includes('catalog')&&<div hidden={tab!=='catalog'}><CompanyCatalogAdminPanel company={company}/></div>}{visitedTabs.includes('customerPortal')&&<div hidden={tab!=='customerPortal'}><CustomerPortalAdminPanel company={company} customers={customers}/></div>}
+{visitedTabs.includes('customerPortal')&&<div hidden={tab!=='customerPortal'}><CustomerPortalAdminPanel company={company} customers={customers}/></div>}
       {visitedTabs.includes('support')&&<div hidden={tab!=='support'}><CompanySupportPanel companyId={company.id} companyName={company.name}/></div>}
       {visitedTabs.includes('help')&&<div hidden={tab!=='help'}><CompanyHelpCenterPanel onOpenSupport={()=>navigate('support')}/></div>}
       {canAdmin&&visitedTabs.includes('team')&&<div hidden={tab!=='team'}><CompanyTeamPanel companyId={company.id} actorRole={role} financeUserPreset={financeUserCreate}/></div>}

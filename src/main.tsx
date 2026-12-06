@@ -5,7 +5,6 @@ import CompanyAuthGate from './components/CompanyAuthGate';
 import StandaloneFinance from './components/StandaloneFinance';
 import CustomerOrderTracking from './components/CustomerOrderTracking';
 import CustomerPortal from './components/CustomerPortal';
-import CompanyPublicCatalog from './components/CompanyPublicCatalog';
 import PWAInstallPrompt from './components/PWAInstallPrompt';
 import PWAUpdatePrompt from './components/PWAUpdatePrompt';
 import splashImage from './assets/edertec-os-pro-splash.b64?raw';
@@ -28,7 +27,6 @@ const appPath = window.location.pathname.startsWith(basePath)
   ? '/' + window.location.pathname.slice(basePath.length).split('/').filter(Boolean).join('/')
   : window.location.pathname;
 const isStandaloneFinance = appPath === '/financeiro' || appPath === '/finance';
-const catalogSlug = appPath.startsWith('/catalogo/') ? appPath.slice('/catalogo/'.length).split('/')[0] : '';
 
 function EdertecStartupSplash() {
   const [visible, setVisible] = useState(true)
@@ -64,7 +62,7 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>
     <PWAInstallPrompt />
     <PWAUpdatePrompt />
-    {!customerPortalToken && !trackingToken && !isStandaloneFinance && !catalogSlug && <EdertecStartupSplash />}
-    {catalogSlug ? <CompanyPublicCatalog slug={catalogSlug} /> : customerPortalToken ? <CustomerPortal token={customerPortalToken} /> : trackingToken ? <CustomerOrderTracking token={trackingToken} /> : isStandaloneFinance ? <StandaloneFinance /> : <CompanyAuthGate />}
+    {!customerPortalToken && !trackingToken && !isStandaloneFinance && <EdertecStartupSplash />}
+    {customerPortalToken ? <CustomerPortal token={customerPortalToken} /> : trackingToken ? <CustomerOrderTracking token={trackingToken} /> : isStandaloneFinance ? <StandaloneFinance /> : <CompanyAuthGate />}
   </React.StrictMode>
 );
