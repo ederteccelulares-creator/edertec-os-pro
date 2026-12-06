@@ -4,7 +4,7 @@ import './CompanyPublicCatalog.css'
 
 type CatalogProduct={id:string;name:string;description:string|null;sku:string|null;image_url:string|null;sale_price:number;available:boolean;category_id:string|null}
 type CatalogCategory={id:string;name:string;image_url:string|null;sort_order:number}
-type CatalogData={company:{id:string;name:string;logo_url:string|null;phone:string|null};settings:{header_image_url?:string|null;hero_image_url?:string|null;banner_image_url?:string|null;description?:string|null;whatsapp?:string|null;delivery_enabled?:boolean;pickup_enabled?:boolean};categories:CatalogCategory[];products:CatalogProduct[]}
+type CatalogData={company:{name:string;logo_url:string|null};settings:{header_image_url?:string|null;hero_image_url?:string|null;banner_image_url?:string|null;description?:string|null;whatsapp?:string|null;delivery_enabled?:boolean;pickup_enabled?:boolean};categories:CatalogCategory[];products:CatalogProduct[]}
 type CartItem={product:CatalogProduct;quantity:number}
 const money=(n:number)=>Number(n||0).toLocaleString('pt-BR',{style:'currency',currency:'BRL'})
 export default function CompanyPublicCatalog({slug}:{slug:string}){
