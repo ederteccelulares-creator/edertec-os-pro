@@ -29,6 +29,8 @@ export default function PlatformCoexyPanel() {
   const [status,setStatus] = useState<Status|null>(null)
   const [form,setForm] = useState({apiKey:'',channelToken:'',hmacSecret:'',channelId:'',phoneNumberId:'',wabaId:'',connectUrl:''})
   const [channelName,setChannelName] = useState('Edertec OS Pro')
+  const [recipient,setRecipient] = useState('')
+  const [testMessage,setTestMessage] = useState('Olá! Esta é uma mensagem de teste da Edertec.')
   const [channels,setChannels] = useState<Channel[]>([])
   const [loading,setLoading] = useState(true)
   const [busy,setBusy] = useState(false)
@@ -90,6 +92,17 @@ export default function PlatformCoexyPanel() {
     } catch(e) { setError(e instanceof Error?e.message:'Não foi possível listar canais.') }
     finally { setBusy(false) }
   }
+  async function sendTestMessage() {
+    const to=recipient.replace(/\\D/g,'')
+    if(to.length<10){setError('Informe o telefone com DDI e DDD. Ex.: 5547999999999');return}
+    if(!testMessage.trim()){setError('Digite o texto da mensagem.');return}
+    setBusy(true);setError('');setNotice('')
+    try {
+      const data=await invoke('send-message',{payload:{messaging_product:'whatsapp',to,type:'text',text:{body:testMessage.trim()}}})
+      setNotice('Mensagem enviada à API do WhatsApp. ID: '+(data?.messages?.[0]?.id||'confirmado'))
+    } catch(e) { setError(e instanceof Error?e.message:'Falha ao enviar mensagem.') }
+    finally { setBusy(false) }
+  }
   async function createWebhook() {
     setBusy(true);setError('');setNotice('')
     try {
@@ -132,6 +145,13 @@ export default function PlatformCoexyPanel() {
     </div>
     {form.connectUrl&&<div className="platform-notice"><b>Próximo passo:</b> conecte o número WhatsApp pelo link gerado. <a href={form.connectUrl} target="_blank" rel="noreferrer">Abrir conexão segura <ExternalLink size={13}/></a><button type="button" onClick={()=>void copy(form.connectUrl,'Link de conexão')}><Copy size={14}/> Copiar link</button></div>}
     {channels.length>0&&<div className="platform-table-wrap"><table><thead><tr><th>CANAL</th><th>NÚMERO</th><th>STATUS</th><th>CONEXÃO</th></tr></thead><tbody>{channels.map((channel,i)=><tr key={channel.id||i}><td>{channel.name||channel.id}</td><td>{channel.display_phone_number||'—'}</td><td>{statusLabel[channel.status||'']||channel.status||'—'}</td><td>{channel.connect_url?<a href={channel.connect_url} target="_blank" rel="noreferrer">Abrir link</a>:'—'}</td></tr>)}</tbody></table></div>}
+    <div className="platform-panel-title"><h3><MessageCircle size={18}/> Envio de mensagem de teste</h3></div>
+    <p className="platform-hint">O envio usa POST /{ '{phone_number_id}' }/messages pelo Meta Proxy, com channel_token protegido no servidor. Texto livre só funciona dentro da janela de atendimento de 24 horas; fora dela, use template aprovado.</p>
+    <div className="platform-form">
+      <label>Telefone do destinatário<input value={recipient} onChange={e=>setRecipient(e.target.value)} placeholder="5547999999999"/></label>
+      <label className="platform-wide">Mensagem<input value={testMessage} onChange={e=>setTestMessage(e.target.value)} placeholder="Texto da mensagem"/></label>
+      <div className="platform-form-actions"><button type="button" disabled={busy||!status?.channel_token_configured||!status?.phone_number_id} onClick={()=>void sendTestMessage()}>Enviar teste pelo Coexy</button></div>
+    </div>
     <div className="platform-panel-title"><h3><Webhook size={18}/> Recebimento de eventos</h3></div>
     <p className="platform-hint">Webhook HTTPS: a função recebe o payload original da Meta encaminhado pelo Coexy, valida a assinatura HMAC e registra a entrega sem expor o segredo.</p>
     {status?.webhook_url&&<div className="platform-form"><label className="platform-wide">URL do webhook<input readOnly value={status.webhook_url}/></label><div className="platform-form-actions"><button type="button" onClick={()=>void copy(status.webhook_url||'','URL do webhook')}><Copy size={14}/> Copiar URL</button></div></div>}
