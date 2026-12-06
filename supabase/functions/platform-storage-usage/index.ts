@@ -33,7 +33,7 @@ Deno.serve(async (req) => {
 
     stage = "read-authorization";
     const authorization = req.headers.get("Authorization") || "";
-    const bearerMatch = authorization.match(/^Bearer\\s+(.+)$/i);
+    const bearerMatch = authorization.match(/^Bearer\s+(.+)$/i);
     const jwt = bearerMatch?.[1]?.trim() || "";
     if (!jwt) return json({ error: "Authentication required.", diagnostic_stage: stage }, 401);
 
