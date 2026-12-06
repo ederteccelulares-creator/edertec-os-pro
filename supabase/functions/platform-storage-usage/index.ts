@@ -36,7 +36,9 @@ Deno.serve(async (req) => {
   if (adminError) return json({ error: "Could not verify administrator access." }, 500);
   if (!adminRecord) return json({ error: "Super Admin access required." }, 403);
 
+  let diagnosticStage = "initialization";
   try {
+    diagnosticStage = "list-buckets";
     // Use the supported Storage API. The internal storage schema is not exposed
     // through PostgREST on many Supabase projects.
     const [{ data: buckets, error: bucketsError }, { data: companies, error: companiesError }] = await Promise.all([
@@ -47,6 +49,7 @@ Deno.serve(async (req) => {
     if (companiesError) throw companiesError;
 
     const bucketList = (buckets || []) as BucketInfo[];
+    diagnosticStage = "prepare-company-index";
     const names = new Map((companies || []).map((company: CompanyInfo) => [company.id, company.name]));
     const companyIds = new Set(names.keys());
     const totals = new Map<string, Usage>();
@@ -84,9 +87,11 @@ Deno.serve(async (req) => {
     };
 
     for (const bucket of bucketList) {
+      diagnosticStage = `scan-bucket:${bucket.id}`;
       const pendingFolders = [""];
       while (pendingFolders.length > 0) {
         const folder = pendingFolders.pop()!;
+        diagnosticStage = `list-folder:${bucket.id}:${folder || "/"}`;
         let offset = 0;
         while (true) {
           const { data: entries, error } = await admin.storage.from(bucket.id).list(folder, {
@@ -140,9 +145,17 @@ Deno.serve(async (req) => {
       scan_limit: scanLimit,
     });
   } catch (error) {
+    const diagnosticMessage = error instanceof Error ? error.message : String(error);
     console.error("platform_storage_usage_failed", {
-      message: error instanceof Error ? error.message : String(error),
+      stage: diagnosticStage,
+      message: diagnosticMessage,
     });
-    return json({ error: "Não foi possível consultar o armazenamento agora." }, 500);
+    // This endpoint is Super Admin-only; expose a bounded diagnostic to help
+    // support resolve the failing Storage operation without leaking credentials.
+    return json({
+      error: "Não foi possível consultar o armazenamento.",
+      diagnostic_stage: diagnosticStage,
+      diagnostic_reason: diagnosticMessage.slice(0, 240),
+    }, 500);
   }
 });
