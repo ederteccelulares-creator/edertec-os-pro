@@ -5,7 +5,7 @@ create table if not exists public.company_catalog_categories(id uuid primary key
 alter table public.products add column if not exists catalog_category_id uuid;
 do $$ begin
  if not exists(select 1 from pg_constraint where conname='products_catalog_category_company_fk') then
- alter table public.products add constraint products_catalog_category_company_fk foreign key(company_id,catalog_category_id) references public.company_catalog_categories(company_id,id) on delete set null;
+ alter table public.products add constraint products_catalog_category_company_fk foreign key(company_id,catalog_category_id) references public.company_catalog_categories(company_id,id) on delete no action;
  end if;
 end $$;
 create table if not exists public.company_catalog_settings(company_id uuid primary key references public.companies(id) on delete cascade,header_image_url text,hero_image_url text,banner_image_url text,category_images jsonb not null default '{}'::jsonb,description text,whatsapp text,delivery_enabled boolean not null default true,pickup_enabled boolean not null default true,updated_at timestamptz not null default now());
