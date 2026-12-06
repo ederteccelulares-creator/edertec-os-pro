@@ -19,10 +19,10 @@ export default function CompanyCatalogAdminPanel({company}:{company:Company}){
    supabase.from('products').select('id,name,sku,catalog_category_id,is_active').eq('company_id',company.id).order('name'),
    supabase.from('company_catalog_orders').select('id,order_number,customer_name,customer_phone,customer_email,fulfillment_type,postal_code,address,address_number,address_complement,neighborhood,city,state,customer_notes,subtotal,status,created_at').eq('company_id',company.id).order('created_at',{ascending:false}).limit(100)
   ])
-  for(const x of [c,s,k,p,o])if(x.error)throw x.error
+  for(const [label,x] of [['empresa',c],['configurações',s],['categorias',k],['produtos',p],['pedidos',o]] as const)if(x.error)throw new Error('Falha ao carregar '+label+': '+x.error.message)
   if(!c.data)throw new Error('Empresa não encontrada para configurar o catálogo.')
   setSlug(c.data.catalog_slug||'');setEnabled(!!c.data.catalog_enabled);setSettings({...blank,...s.data});setCategories((k.data||[]) as Category[]);setProducts((p.data||[]) as Product[]);setOrders((o.data||[]) as Order[])
- }catch(e){setError(e instanceof Error?e.message:'Não foi possível carregar o catálogo.')}finally{setLoading(false)}},[company.id])
+ }catch(e){setError(e instanceof Error?e.message:(typeof e==='object'&&e!==null&&'message' in e?String((e as {message:unknown}).message):'Não foi possível carregar o catálogo.'))}finally{setLoading(false)}},[company.id])
  useEffect(()=>{void load()},[load])
  async function save(){if(!supabase)return;setBusy(true);setError('');setNotice('');try{
   const normalized=slug.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9-]+/g,'-').replace(/^-|-$/g,'')
