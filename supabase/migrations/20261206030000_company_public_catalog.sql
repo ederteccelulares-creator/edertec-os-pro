@@ -36,7 +36,7 @@ begin
  return jsonb_build_object('company',jsonb_build_object('id',c.id,'name',c.name,'logo_url',c.logo_url,'phone',c.phone),
  'settings',case when s.company_id is null then '{}'::jsonb else to_jsonb(s)-'company_id' end,
  'categories',coalesce((select jsonb_agg(jsonb_build_object('id',x.id,'name',x.name,'image_url',x.image_url,'sort_order',x.sort_order) order by x.sort_order,x.name) from public.company_catalog_categories x where x.company_id=c.id and x.is_active),'[]'::jsonb),
- 'products',coalesce((select jsonb_agg(jsonb_build_object('id',p.id,'name',p.name,'description',p.description,'sku',p.sku,'image_url',p.image_url,'sale_price',p.sale_price,'available',(p.stock_quantity>0),'category_id',p.catalog_category_id) order by p.name) from public.products p where p.company_id=c.id and p.is_active and p.stock_quantity>0),'[]'::jsonb));
+ 'products',coalesce((select jsonb_agg(jsonb_build_object('id',p.id,'name',p.name,'description',p.description,'sku',p.sku,'image_url',p.image_url,'sale_price',p.sale_price,'available',(p.stock_quantity>0),'category_id',p.catalog_category_id) order by p.name) from public.products p where p.company_id=c.id and p.is_active),'[]'::jsonb));
 end $$;
 create or replace function public.company_catalog_submit_order(p_slug text,p_order jsonb,p_items jsonb)
 returns jsonb language plpgsql security definer set search_path=public as $$
