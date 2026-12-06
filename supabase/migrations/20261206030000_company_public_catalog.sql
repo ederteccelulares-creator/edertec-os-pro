@@ -59,7 +59,7 @@ begin
  if not found then raise exception 'Catálogo indisponível.'; end if;
  select * into s from public.company_catalog_settings where company_id=c.id;
 
- v_name:=regexp_replace(trim(coalesce(p_order->>'customer_name','')),'\\s+',' ','g');
+ v_name:=regexp_replace(trim(coalesce(p_order->>'customer_name','')),'[[:space:]]+',' ','g');
  v_phone:=regexp_replace(coalesce(p_order->>'customer_phone',''),'[^0-9]','','g');
  if array_length(regexp_split_to_array(v_name,' '),1)<2 then
   raise exception 'Informe seu nome completo (nome e sobrenome).';
