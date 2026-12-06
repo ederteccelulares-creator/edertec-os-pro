@@ -8162,3 +8162,7 @@ html body .company-app:not(.eparts-workspace) .company-main > .company-top-actio
     min-height:42px !important;
   }
 }
+
+
+/* Imagem oficial da tela de abertura */
+.splash-logo img{display:block;width:100%;height:100%;object-fit:cover;border-radius:inherit}

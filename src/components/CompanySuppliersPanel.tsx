@@ -6,7 +6,7 @@ import type { Company } from '../lib/company-data'
 
 export default function CompanySuppliersPanel({company}:{company:Company}) {
   const [items,setItems]=useState<CompanySupplier[]>([])
-  const [search,setSearch]=useState('')
+  const [search,setSearch]=usePersistentDraft(`edertec-draft:${company.id}:supplier-search`,'')
   const [loading,setLoading]=useState(true)
   const [busy,setBusy]=useState(false)
   const [show,setShow]=usePersistentDraft(`edertec-draft:${company.id}:supplier-show`,false)

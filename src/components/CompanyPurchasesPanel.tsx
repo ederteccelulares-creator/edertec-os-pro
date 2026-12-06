@@ -17,7 +17,7 @@ export default function CompanyPurchasesPanel({company}:{company:Company}){
  const [error,setError]=useState(''),[notice,setNotice]=useState('')
  const [supplierId,setSupplierId]=usePersistentDraft(`edertec-draft:${company.id}:purchase-supplier`,''),[branchId,setBranchId]=useState('')
  const [discount,setDiscount]=usePersistentDraft(`edertec-draft:${company.id}:purchase-discount`,'0'),[freight,setFreight]=usePersistentDraft(`edertec-draft:${company.id}:purchase-freight`,'0'),[notes,setNotes]=usePersistentDraft(`edertec-draft:${company.id}:purchase-notes`,'')
- const [items,setItems]=useState<PurchaseItemInput[]>([{productId:null,description:'',quantity:1,unitCost:0}])
+ const [items,setItems]=usePersistentDraft(`edertec-draft:${company.id}:purchase-items`,[{productId:null,description:'',quantity:1,unitCost:0}] as PurchaseItemInput[])
  const load=useCallback(async()=>{
   setLoading(true);setError('')
   try{const [p,s,pr,b]=await Promise.all([listCompanyPurchases(company.id),listCompanySuppliers(company.id),listCompanyProducts({companyId:company.id,limit:500}),listCompanyBranches(company.id)]);setPurchases(p);setSuppliers(s);setProducts(pr);setBranches(b)}
