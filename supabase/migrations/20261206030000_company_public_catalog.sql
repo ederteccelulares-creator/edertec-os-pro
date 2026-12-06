@@ -87,9 +87,9 @@ begin
  end if;
  update public.companies set catalog_slug=v_slug,catalog_enabled=p_enabled where id=p_company_id;
  if not found then raise exception 'Empresa não encontrada.'; end if;
- insert into public.company_catalog_settings(company_id,header_image_url,hero_image_url,banner_image_url,description,whatsapp,delivery_enabled,pickup_enabled,updated_at)
- values(p_company_id,nullif(p_settings->>'header_image_url',''),nullif(p_settings->>'hero_image_url',''),nullif(p_settings->>'banner_image_url',''),nullif(p_settings->>'description',''),nullif(p_settings->>'whatsapp',''),coalesce((p_settings->>'delivery_enabled')::boolean,true),coalesce((p_settings->>'pickup_enabled')::boolean,true),now())
- on conflict(company_id) do update set header_image_url=excluded.header_image_url,hero_image_url=excluded.hero_image_url,banner_image_url=excluded.banner_image_url,description=excluded.description,whatsapp=excluded.whatsapp,delivery_enabled=excluded.delivery_enabled,pickup_enabled=excluded.pickup_enabled,updated_at=now();
+ insert into public.company_catalog_settings(company_id,header_image_url,hero_image_url,banner_image_url,category_images,description,whatsapp,delivery_enabled,pickup_enabled,updated_at)
+ values(p_company_id,nullif(p_settings->>'header_image_url',''),nullif(p_settings->>'hero_image_url',''),nullif(p_settings->>'banner_image_url',''),coalesce(p_settings->'category_images','{}'::jsonb),nullif(p_settings->>'description',''),nullif(p_settings->>'whatsapp',''),coalesce((p_settings->>'delivery_enabled')::boolean,true),coalesce((p_settings->>'pickup_enabled')::boolean,true),now())
+ on conflict(company_id) do update set header_image_url=excluded.header_image_url,hero_image_url=excluded.hero_image_url,banner_image_url=excluded.banner_image_url,category_images=excluded.category_images,description=excluded.description,whatsapp=excluded.whatsapp,delivery_enabled=excluded.delivery_enabled,pickup_enabled=excluded.pickup_enabled,updated_at=now();
  return true;
 end $$;
 revoke all on function public.company_catalog_save_config(uuid,text,boolean,jsonb) from public;
