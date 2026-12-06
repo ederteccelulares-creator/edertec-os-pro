@@ -26,8 +26,7 @@ export default function CompanyCatalogAdminPanel({company,role}:{company:Company
  async function save(){if(!supabase)return;setBusy(true);setError('');setNotice('');try{
   const normalized=slug.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9-]+/g,'-').replace(/^-|-$/g,'')
   if(normalized.length<3)throw new Error('O link precisa ter pelo menos 3 caracteres.')
-  const {error:e}=await supabase.from('companies').update({catalog_slug:normalized,catalog_enabled:enabled}).eq('id',company.id);if(e)throw e
-  const {error:se}=await supabase.from('company_catalog_settings').upsert({company_id:company.id,...settings,updated_at:new Date().toISOString()},{onConflict:'company_id'});if(se)throw se
+  const {error:e}=await supabase.rpc('company_catalog_save_config',{p_company_id:company.id,p_slug:normalized,p_enabled:enabled,p_settings:settings});if(e)throw e
   setSlug(normalized);setNotice('Configurações do catálogo salvas.')
  }catch(e){setError(e instanceof Error?e.message:'Falha ao salvar.')}finally{setBusy(false)}}
  async function upload(key:'header_image_url'|'hero_image_url'|'banner_image_url',file?:File){if(!supabase||!file)return;if(file.size>5*1024*1024){setError('Imagem acima de 5 MB.');return}setBusy(true);try{const ext=file.name.split('.').pop()||'jpg';const path=company.id+'/catalog/'+key+'-'+crypto.randomUUID()+'.'+ext;const {error:e}=await supabase.storage.from('product-images').upload(path,file,{upsert:false,contentType:file.type});if(e)throw e;const {data}=supabase.storage.from('product-images').getPublicUrl(path);setSettings(s=>({...s,[key]:data.publicUrl}));setNotice('Imagem carregada. Clique em salvar para aplicar.')}catch(e){setError(e instanceof Error?e.message:'Falha ao enviar imagem.')}finally{setBusy(false)}}
