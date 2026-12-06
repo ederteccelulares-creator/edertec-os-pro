@@ -2,6 +2,7 @@ import {useCallback,useEffect,useMemo,useState} from 'react'
 import {RefreshCw,Wallet,ArrowUpCircle,Users,Building2} from 'lucide-react'
 import {listCompanyBranches,type Company,type CompanyBranch} from '../lib/company-data'
 import {supabase} from '../lib/supabase'
+import {usePersistentDraft} from '../lib/use-persistent-draft'
 
 type CashRow={id:string;branch_id:string|null;direction:'in'|'out';category:string;description:string;amount:number;payment_method:string|null;occurred_at:string}
 type SettlementLink={cash_transaction_id:string;employee_id:string}
@@ -11,9 +12,9 @@ const money=(n:number)=>Number(n||0).toLocaleString('pt-BR',{style:'currency',cu
 const localDate=(d:Date)=>{const y=d.getFullYear(),m=String(d.getMonth()+1).padStart(2,'0'),day=String(d.getDate()).padStart(2,'0');return y+'-'+m+'-'+day}
 export default function CompanyExpenseReportPanel({company}:{company:Company}){
  const now=new Date()
- const [start,setStart]=useState(localDate(new Date(now.getFullYear(),now.getMonth(),1)))
- const [end,setEnd]=useState(localDate(now))
- const [branchId,setBranchId]=useState('all')
+ const [start,setStart]=usePersistentDraft(`edertec-draft:${company.id}:expense-report-start`,localDate(new Date(now.getFullYear(),now.getMonth(),1)))
+ const [end,setEnd]=usePersistentDraft(`edertec-draft:${company.id}:expense-report-end`,localDate(now))
+ const [branchId,setBranchId]=usePersistentDraft(`edertec-draft:${company.id}:expense-report-branch`,'all')
  const [branches,setBranches]=useState<CompanyBranch[]>([])
  const [rows,setRows]=useState<ExpenseRow[]>([])
  const [loading,setLoading]=useState(false)
