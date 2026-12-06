@@ -118,7 +118,7 @@ export default function PlatformCoexyPanel() {
   }
   return <section className="platform-panel">
     <div className="platform-panel-title"><h2><MessageCircle size={20}/> Integração Coexy · WhatsApp</h2><span className="platform-hint">Super Admin geral</span></div>
-    <p className="platform-hint">Conexão central da plataforma. O Coexy faz o relay para a WhatsApp Cloud API da Meta; os envios serão feitos pelo backend, nunca pelo navegador.</p>
+    <p className="platform-hint">Conexão central da plataforma, separada da integração Meta já existente. O Coexy faz o relay para a WhatsApp Cloud API da Meta; os envios serão feitos pelo backend, nunca pelo navegador.</p>
     {error&&<div className="platform-error">{error}</div>}{notice&&<div className="platform-notice">{notice}</div>}
     {loading?<p className="platform-empty">Consultando configuração segura...</p>:<div className="platform-stats">
       <article><ShieldCheck/><small>API Key Coexy</small><b>{status?.api_key_configured?'Configurada':'Pendente'}</b></article>
