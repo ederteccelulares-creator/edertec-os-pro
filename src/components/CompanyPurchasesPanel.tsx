@@ -15,7 +15,7 @@ export default function CompanyPurchasesPanel({company}:{company:Company}){
  const [branches,setBranches]=useState<CompanyBranch[]>([])
  const [loading,setLoading]=useState(true),[busy,setBusy]=useState(false),[show,setShow]=usePersistentDraft(`edertec-draft:${company.id}:purchase-show`,false)
  const [error,setError]=useState(''),[notice,setNotice]=useState('')
- const [supplierId,setSupplierId]=usePersistentDraft(`edertec-draft:${company.id}:purchase-supplier`,''),[branchId,setBranchId]=useState('')
+ const [supplierId,setSupplierId]=usePersistentDraft(`edertec-draft:${company.id}:purchase-supplier`,''),[branchId,setBranchId]=usePersistentDraft(`edertec-draft:${company.id}:purchase-branch`,'')
  const [discount,setDiscount]=usePersistentDraft(`edertec-draft:${company.id}:purchase-discount`,'0'),[freight,setFreight]=usePersistentDraft(`edertec-draft:${company.id}:purchase-freight`,'0'),[notes,setNotes]=usePersistentDraft(`edertec-draft:${company.id}:purchase-notes`,'')
  const [items,setItems]=usePersistentDraft(`edertec-draft:${company.id}:purchase-items`,[{productId:null,description:'',quantity:1,unitCost:0}] as PurchaseItemInput[])
  const load=useCallback(async()=>{

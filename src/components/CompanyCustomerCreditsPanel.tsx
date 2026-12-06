@@ -1,6 +1,7 @@
 import {useEffect,useMemo,useState,type FormEvent} from 'react'
 import {Plus,RefreshCw,Wallet} from 'lucide-react'
 import {supabase} from '../lib/supabase'
+import {usePersistentDraft} from '../lib/use-persistent-draft'
 import {listCompanyCustomers,listCompanyBranches,type Company,type CompanyCustomer,type CompanyBranch} from '../lib/company-data'
 
 const money=(value:number)=>Number(value||0).toLocaleString('pt-BR',{style:'currency',currency:'BRL'})
@@ -11,12 +12,12 @@ export default function CompanyCustomerCreditsPanel({company}:{company:Company})
  const [customers,setCustomers]=useState<CompanyCustomer[]>([])
  const [branches,setBranches]=useState<CompanyBranch[]>([])
  const [credits,setCredits]=useState<Credit[]>([])
- const [customerId,setCustomerId]=useState('')
- const [branchId,setBranchId]=useState('')
- const [amount,setAmount]=useState('')
- const [description,setDescription]=useState('Crédito manual')
- const [notes,setNotes]=useState('')
- const [search,setSearch]=useState('')
+ const [customerId,setCustomerId]=usePersistentDraft(`edertec-draft:${company.id}:customer-credit-customer`,'')
+ const [branchId,setBranchId]=usePersistentDraft(`edertec-draft:${company.id}:customer-credit-branch`,'')
+ const [amount,setAmount]=usePersistentDraft(`edertec-draft:${company.id}:customer-credit-amount`,'')
+ const [description,setDescription]=usePersistentDraft(`edertec-draft:${company.id}:customer-credit-description`,'Crédito manual')
+ const [notes,setNotes]=usePersistentDraft(`edertec-draft:${company.id}:customer-credit-notes`,'')
+ const [search,setSearch]=usePersistentDraft(`edertec-draft:${company.id}:customer-credit-search`,'')
  const [loading,setLoading]=useState(true)
  const [busy,setBusy]=useState(false)
  const [error,setError]=useState('')

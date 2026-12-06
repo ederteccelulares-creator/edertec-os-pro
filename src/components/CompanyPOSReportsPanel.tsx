@@ -2,6 +2,7 @@ import {useCallback,useEffect,useMemo,useState} from 'react'
 import {BarChart3,RefreshCw,TrendingUp,ShoppingBag,Wallet,Package} from 'lucide-react'
 import {listCompanyBranches,type Company,type CompanyBranch} from '../lib/company-data'
 import {supabase} from '../lib/supabase'
+import {usePersistentDraft} from '../lib/use-persistent-draft'
 
 type Sale={id:string;sale_number:number;branch_id:string|null;created_at:string;subtotal:number;discount:number;total:number;payment_method:string;status:string;seller_employee_id:string|null;commission_rate:number;commission_amount:number;commission_settlement_id:string|null}
 type Employee={id:string;name:string;branch_id:string|null;commission_percent:number;is_active:boolean}
@@ -13,20 +14,20 @@ const dateValue=(d:Date)=>{const y=d.getFullYear(),m=String(d.getMonth()+1).padS
 const methods:Record<string,string>={pix:'PIX',cash:'Dinheiro',debit_card:'Débito',credit_card:'Crédito',bank_transfer:'Transferência',other:'Outro'}
 export default function CompanyPOSReportsPanel({company}:{company:Company}){
  const today=new Date()
- const [start,setStart]=useState(dateValue(new Date(today.getFullYear(),today.getMonth(),1)))
- const [end,setEnd]=useState(dateValue(today))
- const [branchId,setBranchId]=useState('')
+ const [start,setStart]=usePersistentDraft(`edertec-draft:${company.id}:pos-report-start`,dateValue(new Date(today.getFullYear(),today.getMonth(),1)))
+ const [end,setEnd]=usePersistentDraft(`edertec-draft:${company.id}:pos-report-end`,dateValue(today))
+ const [branchId,setBranchId]=usePersistentDraft(`edertec-draft:${company.id}:pos-report-branch`,'')
  const [branches,setBranches]=useState<CompanyBranch[]>([])
  const [sales,setSales]=useState<Sale[]>([])
  const [items,setItems]=useState<Item[]>([])
  const [employees,setEmployees]=useState<Employee[]>([])
  const [settlements,setSettlements]=useState<CommissionSettlement[]>([])
  const [financialAccounts,setFinancialAccounts]=useState<FinancialAccount[]>([])
- const [paymentDraft,setPaymentDraft]=useState<{settlementId:string;method:string;accountId:string;reference:string}|null>(null)
- const [settlementEmployeeFilter,setSettlementEmployeeFilter]=useState('')
- const [settlementStatusFilter,setSettlementStatusFilter]=useState<'all'|'pending'|'paid'>('all')
+ const [paymentDraft,setPaymentDraft]=usePersistentDraft<{settlementId:string;method:string;accountId:string;reference:string}|null>(`edertec-draft:${company.id}:pos-report-payment-draft`,null)
+ const [settlementEmployeeFilter,setSettlementEmployeeFilter]=usePersistentDraft(`edertec-draft:${company.id}:pos-report-employee-filter`,'')
+ const [settlementStatusFilter,setSettlementStatusFilter]=usePersistentDraft(`edertec-draft:${company.id}:pos-report-status-filter`,'all' as 'all'|'pending'|'paid')
  const [settlementBusy,setSettlementBusy]=useState<string|null>(null)
- const [commissionDrafts,setCommissionDrafts]=useState<Record<string,string>>({})
+ const [commissionDrafts,setCommissionDrafts]=usePersistentDraft<Record<string,string>>(`edertec-draft:${company.id}:pos-report-commission-drafts`,{})
  const [savingEmployee,setSavingEmployee]=useState<string|null>(null)
  const [commissionNotice,setCommissionNotice]=useState('')
  const [loading,setLoading]=useState(false)
