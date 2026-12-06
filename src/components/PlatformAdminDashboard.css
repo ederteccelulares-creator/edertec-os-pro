@@ -78,3 +78,19 @@
  .platform-admin .platform-bottom-nav button.active{color:#ff4b54}
  .platform-admin .platform-bottom-nav button.active svg{filter:drop-shadow(0 0 6px #ff3c48)}
 }
+
+.platform-admin .home-alert-summary{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-bottom:12px}
+.platform-admin .home-alert-summary>div{display:flex;align-items:center;gap:7px;padding:10px;border:1px solid #343943;border-radius:8px;background:#11161e;color:#bfc6d0;font-size:10px}
+.platform-admin .home-alert-summary b{margin-left:auto;color:#fff;font-size:17px}
+.platform-admin .home-alert-summary i{width:8px;height:8px;border-radius:50%;flex:0 0 8px}
+.platform-admin .home-alert-summary .alert-overdue{background:#ff4650;box-shadow:0 0 8px #ff4650}
+.platform-admin .home-alert-summary .alert-soon{background:#f0b64b;box-shadow:0 0 8px #f0b64b}
+.platform-admin .home-alert-list{display:grid;gap:5px}
+.platform-admin .home-alert-list button{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:9px;padding:9px 7px;border:0;border-bottom:1px solid #2d333d;background:transparent;text-align:left}
+.platform-admin .home-alert-list button:hover{background:#ffffff08}
+.platform-admin .home-alert-list b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#e7eaf0;font-size:10px}
+.platform-admin .home-alert-list small{color:#98a1ae;font-size:9px;white-space:nowrap}
+.platform-admin .alert-tag{padding:4px 6px;border-radius:5px;font-size:8px;font-weight:800;letter-spacing:.35px}
+.platform-admin .alert-tag.overdue{color:#ff8188;background:#4a1b21}
+.platform-admin .alert-tag.soon{color:#f5ca77;background:#44351b}
+@media(max-width:700px){.platform-admin .home-alert-summary{grid-template-columns:1fr}.platform-admin .home-alert-list button{grid-template-columns:auto minmax(0,1fr);}.platform-admin .home-alert-list small{grid-column:2}}
