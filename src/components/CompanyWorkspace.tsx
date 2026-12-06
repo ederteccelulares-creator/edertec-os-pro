@@ -35,6 +35,13 @@ const money = (n:number) => Number(n||0).toLocaleString('pt-BR',{style:'currency
 
 export default function CompanyWorkspace({company,role,email,isPrimaryEmail=false,onSignOut}:Props) {
   const tabStorageKey = `edertec-os-pro-active-tab:${company.id}`
+  const visualPreferenceKey = `edertec-os-pro-visual-v2:${company.id}`
+  const themePreferenceKey = `edertec-os-pro-theme:${company.id}`
+  type CompanyTheme = 'default'|'blue'|'premium'|'light'|'dark'
+  const [companyTheme,setCompanyTheme] = useState<CompanyTheme>(()=>{try{const saved=window.localStorage.getItem(themePreferenceKey);return (['default','blue','premium','light','dark'].includes(saved||'')?saved:'default') as CompanyTheme}catch{return 'default'}})
+  const chooseCompanyTheme = (theme:CompanyTheme)=>{setCompanyTheme(theme);try{window.localStorage.setItem(themePreferenceKey,theme)}catch{/* preferência local indisponível */}}
+  const [visualV2,setVisualV2] = useState(()=>{try{return window.localStorage.getItem(visualPreferenceKey)==='1'}catch{return false}})
+  const toggleVisualV2 = () => setVisualV2(current=>{const next=!current;try{window.localStorage.setItem(visualPreferenceKey,next?'1':'0')}catch{/* preferência visual indisponível */}return next})
   const financeOnlyTabs: WorkspaceTab[] = ['dashboard','entries','expenseReport','accounts','creditCards','cardInvoices','branches','support','help'];
   const [tab,setTab] = useState<WorkspaceTab>(() => {
     try {
@@ -426,7 +433,7 @@ export default function CompanyWorkspace({company,role,email,isPrimaryEmail=fals
     finally{setBusy(false)}
   }
 
-  return <div className={isFinance?"company-app company-finance-app":"company-app"}>
+  return <div className={`${isFinance?"company-app company-finance-app":"company-app"}${visualV2&&!isFinance?" company-visual-v2":""}${!isFinance?` company-theme-${companyTheme}`:""}`}>
     {financeAccessNotice&&<div className="company-modal-overlay" role="presentation" onMouseDown={e=>{if(e.target===e.currentTarget)setFinanceAccessNotice(false)}}><section className="company-modal company-finance-create-modal" role="dialog" aria-modal="true" aria-labelledby="finance-access-title"><div className="company-finance-create-visual" aria-hidden="true"><span className="company-finance-create-orbit company-finance-create-orbit-one"/><span className="company-finance-create-orbit company-finance-create-orbit-two"/><div className="company-finance-create-icon"><Users size={34}/><span><Wallet size={19}/></span></div></div><div className="company-finance-create-copy"><span className="company-finance-create-eyebrow">ACESSO RESTRITO · EDERTEC OS PRO</span><h2 id="finance-access-title">Módulo Financeiro</h2><p>Para acessar o Financeiro, é necessário criar um usuário com permissão exclusiva para essa área.</p><small>O usuário terá acesso às contas bancárias, lançamentos, despesas, cartões, faturas e relatórios financeiros, sem acesso às áreas operacionais.</small></div><div className="company-finance-create-actions"><button className="company-primary" onClick={()=>{setFinanceAccessNotice(false);setFinanceUserCreate(true);navigate('team')}}><Users size={17}/> Criar usuário do Financeiro</button><button className="company-finance-create-cancel" onClick={()=>setFinanceAccessNotice(false)}>Agora não</button></div></section></div>}
     <button className={menuOpen?'company-drawer-scrim visible':'company-drawer-scrim'} onClick={()=>setMenuOpen(false)} aria-label="Fechar menu"/>
     <aside className={menuOpen?'company-sidebar drawer-open':'company-sidebar'}>
@@ -552,7 +559,7 @@ export default function CompanyWorkspace({company,role,email,isPrimaryEmail=fals
       </section>}
 
       {tab==='dashboard'&&(isFinance?<section className="company-dashboard"><p className="company-dashboard-subtitle">Área financeira da empresa</p><CompanyFinanceDashboardPanel companyId={company.id} branchId={branchId||null}/></section>:<section className="company-dashboard company-dashboard-clean">
-        <p className="company-dashboard-subtitle">Visão geral da sua assistência técnica</p>
+        <div className="company-visual-toolbar"><p className="company-dashboard-subtitle">Visão geral da sua assistência técnica</p><button type="button" className={visualV2?"company-visual-toggle is-active":"company-visual-toggle"} onClick={toggleVisualV2} aria-pressed={visualV2}>{visualV2?"Reverter visual":"Experimentar visual novo"}</button></div>
         <div className="company-dashboard-clean-stats">
           <article className="clean-stat-red"><span><ClipboardList/></span><div><b>OS em andamento</b><strong>{activeOrders.length}</strong></div></article>
           <article className="clean-stat-green"><span><ShieldCheck/></span><div><b>OS concluídas</b><strong>{orders.filter(o=>o.status==='delivered').length}</strong></div></article>
@@ -659,6 +666,23 @@ export default function CompanyWorkspace({company,role,email,isPrimaryEmail=fals
         {loading?<p className="company-empty">Carregando...</p>:customers.length===0?<p className="company-empty">Nenhum cliente cadastrado.</p>:<div className="company-table-wrap"><table><thead><tr><th>NOME</th><th>TELEFONE</th><th>E-MAIL</th><th>DOCUMENTO</th></tr></thead><tbody>{customers.map(c=><tr key={c.id}><td>{c.name}</td><td>{c.phone||'—'}</td><td>{c.email||'—'}</td><td>{c.document||'—'}</td></tr>)}</tbody></table></div>}
       </section>}
       {tab==='settings'&&<section className="company-settings-stack">
+        <div className="company-panel company-theme-settings">
+          <div className="company-panel-head"><div><b>Aparência / Temas</b><small>Escolha as cores do Edertec OS Pro. A alteração é salva neste dispositivo e pode ser revertida quando quiser.</small></div><Settings size={22}/></div>
+          <div className="company-theme-options" role="group" aria-label="Tema do sistema">
+            {([
+              {id:'default',name:'Padrão Edertec',description:'Preto e vermelho',swatches:['#08090c','#e3263e','#f4f4f5']},
+              {id:'blue',name:'Azul',description:'Preto e azul tecnológico',swatches:['#080d14','#08a9ef','#e9f7ff']},
+              {id:'premium',name:'Premium',description:'Preto e dourado',swatches:['#0c0b09','#d6a83f','#fff4d4']},
+              {id:'light',name:'Claro',description:'Branco e vermelho',swatches:['#f5f5f6','#c9152b','#18181b']},
+              {id:'dark',name:'Escuro total',description:'Preto e cinza',swatches:['#050505','#858585','#eeeeee']}
+            ] as const).map(option=><button type="button" key={option.id} className={companyTheme===option.id?'company-theme-option selected':'company-theme-option'} onClick={()=>chooseCompanyTheme(option.id)} aria-pressed={companyTheme===option.id}>
+              <span className="company-theme-swatch">{option.swatches.map((color,index)=><i key={index} style={{backgroundColor:color}}/>)}</span>
+              <span className="company-theme-option-copy"><b>{option.name}</b><small>{option.description}</small></span>
+              <span className="company-theme-check">{companyTheme===option.id?'✓':'○'}</span>
+            </button>)}
+          </div>
+          <div className="company-theme-actions"><button type="button" className="company-secondary" onClick={()=>chooseCompanyTheme('default')}>Restaurar tema padrão</button><small>Tema atual: {({default:'Padrão Edertec',blue:'Azul',premium:'Premium',light:'Claro',dark:'Escuro total'} as Record<CompanyTheme,string>)[companyTheme]}</small></div>
+        </div>
         <div className="company-panel">
           <div className="company-panel-head"><div><b>Dados para login com PIN</b><small>Compartilhe este código com os usuários da sua assistência</small></div><ShieldCheck size={22}/></div>
           <div className="company-print-settings">
