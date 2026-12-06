@@ -38,26 +38,102 @@ begin
  'categories',coalesce((select jsonb_agg(jsonb_build_object('id',x.id,'name',x.name,'image_url',x.image_url,'sort_order',x.sort_order) order by x.sort_order,x.name) from public.company_catalog_categories x where x.company_id=c.id and x.is_active),'[]'::jsonb),
  'products',coalesce((select jsonb_agg(jsonb_build_object('id',p.id,'name',p.name,'description',p.description,'sku',p.sku,'image_url',p.image_url,'sale_price',p.sale_price,'stock_quantity',p.stock_quantity,'category_id',p.catalog_category_id) order by p.name) from public.products p where p.company_id=c.id and p.is_active and p.stock_quantity>0),'[]'::jsonb));
 end $$;
-create or replace function public.company_catalog_submit_order(p_slug text,p_order jsonb,p_items jsonb) returns jsonb language plpgsql security definer set search_path=public as $$
-declare c public.companies%rowtype; s public.company_catalog_settings%rowtype; oid uuid; ono bigint; total numeric(12,2):=0; it jsonb; p public.products%rowtype; q numeric(12,3);
+create or replace function public.company_catalog_submit_order(p_slug text,p_order jsonb,p_items jsonb)
+returns jsonb language plpgsql security definer set search_path=public as $$
+declare
+ c public.companies%rowtype;
+ s public.company_catalog_settings%rowtype;
+ oid uuid;
+ ono bigint;
+ total numeric(12,2):=0;
+ it jsonb;
+ grp record;
+ p public.products%rowtype;
+ q numeric(12,3);
+ v_name text;
+ v_phone text;
 begin
- select * into c from public.companies where lower(catalog_slug)=lower(trim(p_slug)) and catalog_enabled and status='active' limit 1;
+ select * into c from public.companies
+ where lower(catalog_slug)=lower(trim(p_slug)) and catalog_enabled and status='active'
+ limit 1;
  if not found then raise exception 'Catálogo indisponível.'; end if;
  select * into s from public.company_catalog_settings where company_id=c.id;
- if length(trim(coalesce(p_order->>'customer_name','')))<2 or length(regexp_replace(coalesce(p_order->>'customer_phone',''),'\D','','g'))<8 or jsonb_typeof(p_items)<>'array' or jsonb_array_length(p_items)=0 or jsonb_array_length(p_items)>100 then raise exception 'Dados do pedido inválidos.'; end if;
- if p_order->>'fulfillment_type' not in('delivery','pickup') then raise exception 'Selecione entrega ou retirada.'; end if;
- if p_order->>'fulfillment_type'='delivery' and not coalesce(s.delivery_enabled,true) then raise exception 'Entrega indisponível.'; end if;
- if p_order->>'fulfillment_type'='pickup' and not coalesce(s.pickup_enabled,true) then raise exception 'Retirada indisponível.'; end if;
- for it in select * from jsonb_array_elements(p_items) loop
-  q:=(it->>'quantity')::numeric; select * into p from public.products where id=(it->>'product_id')::uuid and company_id=c.id and is_active for share;
-  if not found or q<=0 or q>p.stock_quantity then raise exception 'Produto indisponível ou quantidade maior que o estoque.'; end if;
-  total:=total+round(p.sale_price*q,2);
+
+ v_name:=regexp_replace(trim(coalesce(p_order->>'customer_name','')),'\\s+',' ','g');
+ v_phone:=regexp_replace(coalesce(p_order->>'customer_phone',''),'[^0-9]','','g');
+ if array_length(regexp_split_to_array(v_name,' '),1)<2 then
+  raise exception 'Informe seu nome completo (nome e sobrenome).';
+ end if;
+ if length(v_phone)<10 or length(v_phone)>15 then
+  raise exception 'Informe um WhatsApp válido com DDD.';
+ end if;
+ if p_items is null or jsonb_typeof(p_items)<>'array' or jsonb_array_length(p_items)=0 or jsonb_array_length(p_items)>30 then
+  raise exception 'O carrinho deve conter de 1 a 30 itens.';
+ end if;
+ for it in select value from jsonb_array_elements(p_items) loop
+  if jsonb_typeof(it)<>'object'
+   or coalesce(it->>'product_id','') !~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
+   or coalesce(it->>'quantity','') !~ '^[0-9]+([.][0-9]+)?$'
+   or (it->>'quantity')::numeric<=0 then
+   raise exception 'Produto ou quantidade inválida.';
+  end if;
  end loop;
- insert into public.company_catalog_orders(company_id,customer_name,customer_phone,customer_email,fulfillment_type,postal_code,address,address_number,address_complement,neighborhood,city,state,customer_notes,subtotal)
- values(c.id,trim(p_order->>'customer_name'),trim(p_order->>'customer_phone'),nullif(trim(p_order->>'customer_email'),''),p_order->>'fulfillment_type',nullif(trim(p_order->>'postal_code'),''),nullif(trim(p_order->>'address'),''),nullif(trim(p_order->>'address_number'),''),nullif(trim(p_order->>'address_complement'),''),nullif(trim(p_order->>'neighborhood'),''),nullif(trim(p_order->>'city'),''),nullif(trim(p_order->>'state'),''),nullif(trim(p_order->>'customer_notes'),''),total) returning id,order_number into oid,ono;
- for it in select * from jsonb_array_elements(p_items) loop
-  q:=(it->>'quantity')::numeric; select * into p from public.products where id=(it->>'product_id')::uuid and company_id=c.id and is_active;
-  insert into public.company_catalog_order_items(company_id,order_id,product_id,product_name,sku,unit_price,quantity,line_total) values(c.id,oid,p.id,p.name,p.sku,p.sale_price,q,round(p.sale_price*q,2));
+ if p_order->>'fulfillment_type' not in('delivery','pickup') then
+  raise exception 'Selecione entrega ou retirada.';
+ end if;
+ if p_order->>'fulfillment_type'='delivery' and not coalesce(s.delivery_enabled,true) then
+  raise exception 'Entrega indisponível para esta empresa.';
+ end if;
+ if p_order->>'fulfillment_type'='pickup' and not coalesce(s.pickup_enabled,true) then
+  raise exception 'Retirada indisponível para esta empresa.';
+ end if;
+ if p_order->>'fulfillment_type'='delivery' and (
+  length(trim(coalesce(p_order->>'address','')))<3 or
+  length(trim(coalesce(p_order->>'address_number','')))<1 or
+  length(trim(coalesce(p_order->>'neighborhood','')))<2 or
+  length(trim(coalesce(p_order->>'city','')))<2
+ ) then raise exception 'Preencha o endereço completo para entrega.'; end if;
+
+ -- Agrupa itens repetidos e bloqueia as linhas em ordem determinística,
+ -- impedindo pedidos simultâneos de ultrapassarem o estoque disponível.
+ for grp in
+  select (value->>'product_id')::uuid as product_id,sum((value->>'quantity')::numeric) as quantity
+  from jsonb_array_elements(p_items) group by (value->>'product_id')::uuid
+  order by (value->>'product_id')::uuid
+ loop
+  select * into p from public.products
+   where id=grp.product_id and company_id=c.id and is_active=true
+   for update;
+  if not found then raise exception 'Um produto não está mais disponível.'; end if;
+  if grp.quantity<=0 or grp.quantity>p.stock_quantity then
+   raise exception 'Estoque insuficiente para: %.',p.name;
+  end if;
+  total:=total+round(p.sale_price*grp.quantity,2);
+ end loop;
+
+ insert into public.company_catalog_orders(
+  company_id,customer_name,customer_phone,customer_email,fulfillment_type,
+  postal_code,address,address_number,address_complement,neighborhood,city,state,
+  customer_notes,subtotal
+ ) values (
+  c.id,v_name,v_phone,nullif(trim(p_order->>'customer_email'),''),
+  p_order->>'fulfillment_type',nullif(trim(p_order->>'postal_code'),''),
+  nullif(trim(p_order->>'address'),''),nullif(trim(p_order->>'address_number'),''),
+  nullif(trim(p_order->>'address_complement'),''),nullif(trim(p_order->>'neighborhood'),''),
+  nullif(trim(p_order->>'city'),''),nullif(trim(p_order->>'state'),''),
+  nullif(trim(p_order->>'customer_notes'),''),total
+ ) returning id,order_number into oid,ono;
+
+ for grp in
+  select (value->>'product_id')::uuid as product_id,sum((value->>'quantity')::numeric) as quantity
+  from jsonb_array_elements(p_items) group by (value->>'product_id')::uuid
+  order by (value->>'product_id')::uuid
+ loop
+  select * into p from public.products where id=grp.product_id and company_id=c.id;
+  insert into public.company_catalog_order_items(company_id,order_id,product_id,product_name,sku,unit_price,quantity,line_total)
+  values(c.id,oid,p.id,p.name,p.sku,p.sale_price,grp.quantity,round(p.sale_price*grp.quantity,2));
+  update public.products set stock_quantity=stock_quantity-grp.quantity
+   where id=grp.product_id and company_id=c.id;
  end loop;
  return jsonb_build_object('id',oid,'order_number',ono,'subtotal',total);
 end $$;
