@@ -20,6 +20,7 @@ export default function CompanyCatalogAdminPanel({company,role}:{company:Company
    supabase.from('company_catalog_orders').select('id,order_number,customer_name,customer_phone,fulfillment_type,subtotal,status,created_at').eq('company_id',company.id).order('created_at',{ascending:false}).limit(100)
   ])
   for(const x of [c,s,k,p,o])if(x.error)throw x.error
+  if(!c.data)throw new Error('Empresa não encontrada para configurar o catálogo.')
   setSlug(c.data.catalog_slug||'');setEnabled(!!c.data.catalog_enabled);setSettings({...blank,...s.data});setCategories((k.data||[]) as Category[]);setProducts((p.data||[]) as Product[]);setOrders((o.data||[]) as Order[])
  }catch(e){setError(e instanceof Error?e.message:'Não foi possível carregar o catálogo.')}finally{setLoading(false)}},[company.id])
  useEffect(()=>{void load()},[load])
