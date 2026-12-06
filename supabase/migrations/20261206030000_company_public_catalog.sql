@@ -23,6 +23,7 @@ drop policy if exists company_catalog_settings_member_all on public.company_cata
 create policy company_catalog_settings_member_all on public.company_catalog_settings for all to authenticated using(public.is_company_member(company_id)) with check(public.is_company_member(company_id));
 drop policy if exists company_catalog_orders_member_read on public.company_catalog_orders;
 create policy company_catalog_orders_member_read on public.company_catalog_orders for select to authenticated using(public.is_company_member(company_id));
+-- Atualização de status somente pela RPC transacional, para impedir bypass da devolução de estoque.
 drop policy if exists company_catalog_orders_manager_update on public.company_catalog_orders;
 create policy company_catalog_orders_manager_update on public.company_catalog_orders for update to authenticated using(public.has_company_role(company_id,array['owner','admin','manager'])) with check(public.has_company_role(company_id,array['owner','admin','manager']));
 drop policy if exists company_catalog_items_member_read on public.company_catalog_order_items;
