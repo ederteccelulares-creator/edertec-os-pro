@@ -53,6 +53,20 @@ export default function CompanyWorkspace({company,role,email,isPrimaryEmail=fals
     try { window.localStorage.setItem(tabStorageKey, tab) } catch { /* armazenamento local indisponível */ }
     setVisitedTabs(current=>current.includes(tab)?current:[...current,tab])
   }, [tabStorageKey, tab])
+
+  // Heartbeat de presença: o Super Admin considera online quem atualizou nos últimos 2 minutos.
+  useEffect(()=>{
+    const client=supabase
+    if(!client)return
+    const heartbeat=()=>{
+      void client.rpc('record_company_presence',{p_company_id:company.id}).then(({error})=>{
+        if(error)console.warn('Não foi possível atualizar a presença da empresa:',error.message)
+      })
+    }
+    heartbeat()
+    const timer=window.setInterval(heartbeat,30_000)
+    return()=>window.clearInterval(timer)
+  },[company.id])
   // Rola somente o conteúdo; preserva a posição do menu lateral.
   useEffect(()=>{
     const main=document.querySelector('.company-main')
