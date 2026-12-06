@@ -23,7 +23,19 @@ export default function PlatformStoragePanel() {
     setLoading(true);setError('')
     try{
       const {data,error}=await supabase.functions.invoke('platform-storage-usage',{method:'GET'})
-      if(error)throw error
+      if(error){
+        const context = (error as {context?:Response}).context
+        if(context){
+          try{
+            const payload = await context.clone().json() as {error?:string;diagnostic_stage?:string;diagnostic_reason?:string}
+            const detail = [payload.diagnostic_stage,payload.diagnostic_reason].filter(Boolean).join(' — ')
+            throw new Error([payload.error || error.message,detail].filter(Boolean).join(': '))
+          }catch(parseError){
+            if(parseError instanceof Error && parseError.message!==error.message) throw parseError
+          }
+        }
+        throw error
+      }
       if(data?.error)throw new Error(data.error)
       setUsage(data as Usage)
     }catch(e){setError(e instanceof Error?e.message:'Não foi possível carregar o armazenamento.')}
