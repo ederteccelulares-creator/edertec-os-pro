@@ -8392,3 +8392,34 @@ html body .company-app:not(.eparts-workspace) .company-main > .company-top-actio
 .company-app.company-theme-light:not(.eparts-workspace) .company-plan-period{background:#fff!important;color:#25262a!important;border-color:#e1b4bb!important}
 .company-app.company-theme-light:not(.eparts-workspace) .company-visual-toggle{background:#fff!important;color:#b51229!important}
 @media(max-width:760px){.company-theme-settings .company-theme-options{grid-template-columns:1fr}.company-theme-settings .company-theme-actions{align-items:flex-start;flex-direction:column}}
+
+
+/* Link do grupo WhatsApp — exclusivo da navegação do Edertec OS Pro. */
+html body .company-app:not(.eparts-workspace) > .company-sidebar .company-mobile-organized-nav > .company-whatsapp-link {
+  display:flex;
+  align-items:center;
+  width:100%;
+  min-height:46px;
+  margin:12px 0 8px;
+  padding:0 14px;
+  gap:11px;
+  border:1px solid rgba(37,211,102,.28);
+  border-radius:12px;
+  background:rgba(37,211,102,.10);
+  color:#25d366;
+  font:inherit;
+  font-size:13px;
+  font-weight:700;
+  text-align:left;
+  cursor:pointer;
+  transition:background .18s ease,border-color .18s ease,transform .18s ease;
+}
+html body .company-app:not(.eparts-workspace) > .company-sidebar .company-mobile-organized-nav > .company-whatsapp-link:hover {
+  background:rgba(37,211,102,.17);
+  border-color:rgba(37,211,102,.48);
+  transform:translateY(-1px);
+}
+html body .company-app:not(.eparts-workspace) > .company-sidebar .company-mobile-organized-nav > .company-whatsapp-link svg {
+  color:#25d366;
+  flex:0 0 20px;
+}
