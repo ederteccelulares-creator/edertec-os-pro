@@ -1,14 +1,14 @@
 import { useCallback,useEffect,useState } from 'react'
 import { RefreshCw,Plus,ExternalLink,ShoppingBag } from 'lucide-react'
 import { supabase } from '../lib/supabase'
-import type { Company,CompanyRole } from '../lib/company-data'
+import type { Company } from '../lib/company-data'
 import './CompanyCatalogAdminPanel.css'
 type Category={id:string;name:string;image_url:string|null;sort_order:number;is_active:boolean}
 type Product={id:string;name:string;sku:string|null;catalog_category_id:string|null;is_active:boolean}
 type Order={id:string;order_number:number;customer_name:string;customer_phone:string;fulfillment_type:string;subtotal:number;status:string;created_at:string}
 type Settings={header_image_url:string|null;hero_image_url:string|null;banner_image_url:string|null;description:string;whatsapp:string;delivery_enabled:boolean;pickup_enabled:boolean}
 const blank:Settings={header_image_url:null,hero_image_url:null,banner_image_url:null,description:'',whatsapp:'',delivery_enabled:true,pickup_enabled:true}
-export default function CompanyCatalogAdminPanel({company,role}:{company:Company;role:CompanyRole}){
+export default function CompanyCatalogAdminPanel({company}:{company:Company}){
  const [slug,setSlug]=useState(''),[enabled,setEnabled]=useState(false),[settings,setSettings]=useState<Settings>(blank),[categories,setCategories]=useState<Category[]>([]),[products,setProducts]=useState<Product[]>([]),[orders,setOrders]=useState<Order[]>([]),[newCategory,setNewCategory]=useState(''),[loading,setLoading]=useState(true),[busy,setBusy]=useState(false),[error,setError]=useState(''),[notice,setNotice]=useState('')
  const load=useCallback(async()=>{if(!supabase)return;setLoading(true);setError('');try{
   const [c,s,k,p,o]=await Promise.all([
