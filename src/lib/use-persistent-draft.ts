@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 
 const DRAFT_MAX_AGE = 7 * 24 * 60 * 60 * 1000
 
@@ -21,8 +21,10 @@ export function usePersistentDraft<T>(key: string, initialValue: T) {
       return initialValue
     }
   })
+  const valueRef = useRef(value)
 
   useEffect(() => {
+    valueRef.current = value
     try {
       window.localStorage.setItem(key, JSON.stringify({ savedAt: Date.now(), value }))
     } catch {
@@ -30,5 +32,39 @@ export function usePersistentDraft<T>(key: string, initialValue: T) {
     }
   }, [key, value])
 
-  return [value, setValue] as const
+  const persistNow = useCallback(() => {
+    try {
+      window.localStorage.setItem(key, JSON.stringify({ savedAt: Date.now(), value: valueRef.current }))
+    } catch {
+      // Keep the form usable when browser storage is unavailable or full.
+    }
+  }, [key])
+
+  useEffect(() => {
+    const handlePageHide = () => persistNow()
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === 'hidden') persistNow()
+    }
+    window.addEventListener('pagehide', handlePageHide)
+    document.addEventListener('visibilitychange', handleVisibilityChange)
+    return () => {
+      window.removeEventListener('pagehide', handlePageHide)
+      document.removeEventListener('visibilitychange', handleVisibilityChange)
+    }
+  }, [persistNow])
+
+  const updateValue = useCallback((next: T | ((current: T) => T)) => {
+    const resolved = typeof next === 'function'
+      ? (next as (current: T) => T)(valueRef.current)
+      : next
+    valueRef.current = resolved
+    setValue(resolved)
+    try {
+      window.localStorage.setItem(key, JSON.stringify({ savedAt: Date.now(), value: resolved }))
+    } catch {
+      // The in-memory form remains usable if persistence is unavailable.
+    }
+  }, [key])
+
+  return [value, updateValue] as const
 }
