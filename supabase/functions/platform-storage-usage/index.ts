@@ -39,21 +39,32 @@ Deno.serve(async (req) => {
 
     stage = "initialize-admin-client";
     const admin = createClient(url, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
+    const anonKey = Deno.env.get("SUPABASE_ANON_KEY")
+      || (() => {
+        try { return JSON.parse(Deno.env.get("SUPABASE_PUBLISHABLE_KEYS") || "{}").default || ""; }
+        catch { return ""; }
+      })();
+    if (!anonKey) {
+      return json({ error: "Public API key is not configured.", diagnostic_stage: "initialize-user-client" }, 503);
+    }
 
     stage = "validate-user-session";
-    const { data: userData, error: userError } = await admin.auth.getUser(jwt);
+    const userClient = createClient(url, anonKey, {
+      global: { headers: { Authorization: `Bearer ${jwt}` } },
+      auth: { persistSession: false, autoRefreshToken: false },
+    });
+    const { data: userData, error: userError } = await userClient.auth.getUser(jwt);
     if (userError || !userData.user) {
       return json({ error: "Invalid session.", diagnostic_stage: stage, diagnostic_reason: userError?.message || "No user returned." }, 401);
     }
 
     stage = "verify-platform-admin";
-    const { data: adminRecord, error: adminError } = await admin.from("platform_admins")
-      .select("user_id").eq("user_id", userData.user.id).maybeSingle();
+    const { data: isPlatformAdmin, error: adminError } = await userClient.rpc("is_platform_admin");
     if (adminError) {
       console.error("platform_storage_admin_check_failed", { code: adminError.code, message: adminError.message });
       return json({ error: "Could not verify administrator access.", diagnostic_stage: stage, diagnostic_reason: adminError.message.slice(0, 220) }, 500);
     }
-    if (!adminRecord) return json({ error: "Super Admin access required.", diagnostic_stage: stage }, 403);
+    if (isPlatformAdmin !== true) return json({ error: "Super Admin access required.", diagnostic_stage: stage }, 403);
 
     stage = "list-buckets-and-companies";
     const [{ data: buckets, error: bucketsError }, { data: companies, error: companiesError }] = await Promise.all([
