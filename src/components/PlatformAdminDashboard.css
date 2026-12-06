@@ -94,3 +94,17 @@
 .platform-admin .alert-tag.overdue{color:#ff8188;background:#4a1b21}
 .platform-admin .alert-tag.soon{color:#f5ca77;background:#44351b}
 @media(max-width:700px){.platform-admin .home-alert-summary{grid-template-columns:1fr}.platform-admin .home-alert-list button{grid-template-columns:auto minmax(0,1fr);}.platform-admin .home-alert-list small{grid-column:2}}
+
+.platform-admin .platform-home-health .home-card-heading>span{padding:5px 8px;border-radius:6px;font-size:9px;font-weight:800;letter-spacing:.5px}
+.platform-admin .platform-home-health .health-attention{color:#ff9ba0;background:#451c22;border:1px solid #743039}
+.platform-admin .platform-home-health .health-ok{color:#91d8ae;background:#183729;border:1px solid #2d6547}
+.platform-admin .home-health-list{display:grid;gap:3px}
+.platform-admin .home-health-list button{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:11px 8px;border:0;border-bottom:1px solid #2d333d;background:transparent;color:#cbd1da;text-align:left;font-size:11px}
+.platform-admin .home-health-list button:hover{background:#ffffff08}
+.platform-admin .home-health-list button span{display:flex;align-items:center;gap:9px}
+.platform-admin .home-health-list button b{color:#fff;font-size:15px}
+.platform-admin .home-health-list i{width:8px;height:8px;border-radius:50%;flex:0 0 8px}
+.platform-admin .home-health-list .health-red{background:#ff5964}
+.platform-admin .home-health-list .health-amber{background:#eab84f}
+.platform-admin .home-health-list .health-blue{background:#65a9f5}
+.platform-admin .home-health-footnote{margin:10px 0 0;color:#8993a1;font-size:9px;line-height:1.5}
