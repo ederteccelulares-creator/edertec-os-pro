@@ -106,6 +106,26 @@ Deno.serve(async (req: Request) => {
       return json({ channel });
     }
 
+    if (action === "send-message") {
+      const current = await secrets();
+      if (!current?.channel_token || !current?.phone_number_id) {
+        return json({ error: "Conecte um canal e confirme o channel_token e phone_number_id antes de enviar." }, 400);
+      }
+      const payload = input.payload;
+      if (!payload || typeof payload !== "object" || Array.isArray(payload)) return json({ error: "Informe um payload válido da WhatsApp Cloud API." }, 400);
+      const response = await fetch(`https://api.coexy.com.br/functions/v1/meta-proxy/${encodeURIComponent(current.phone_number_id)}/messages`, {
+        method: "POST",
+        headers: { "Authorization": `Bearer ${current.channel_token}`, "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        const retry = response.headers.get("Retry-After");
+        return json({ error: (result as {error?:string})?.error || `Meta Proxy respondeu HTTP ${response.status}${retry ? ` — aguarde ${retry}s` : ""}.`, details: result }, response.status);
+      }
+      return json(result);
+    }
+
     if (action === "create-webhook") {
       const current = await secrets();
       if (!current?.api_key) return json({ error: "Cadastre primeiro a COEXY_API_KEY." }, 400);
