@@ -1,0 +1,80 @@
+name: Edertec OS Pro - Audit Health Check
+
+on:
+  push:
+    branches:
+      - audit/continuous-health-check
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: edertec-audit-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  frontend-build:
+    name: TypeScript and production build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - name: Install dependencies
+        run: npm install
+      - name: Check TypeScript and build
+        run: npm run build
+
+  database-security:
+    name: Isolated database security regression tests
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: edertec_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d edertec_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Install PostgreSQL client
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y postgresql-client
+      - name: Create isolated Supabase Auth test harness
+        env:
+          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/edertec_test
+        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/postgres_auth_harness.sql
+      - name: Apply migrations to disposable test database
+        env:
+          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/edertec_test
+        run: |
+          for migration in supabase/migrations/*.sql; do
+            echo "Applying $migration"
+            psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f "$migration"
+          done
+      - name: Run tenant and company security tests
+        env:
+          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/edertec_test
+        run: |
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/company_schema_security.sql
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/tenant_isolation_rls.sql
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/finance_role_rls.sql
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/company_backup_export.sql
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/backup_restore_transactional.sql
