@@ -4,3 +4,5 @@
 .catalog-order-filters{display:grid;grid-template-columns:minmax(0,2fr) minmax(180px,1fr);gap:10px;margin:10px 0 14px}.catalog-order-filters input,.catalog-order-filters select{width:100%;box-sizing:border-box}@media(max-width:600px){.catalog-order-filters{grid-template-columns:1fr}}
 
 .catalog-product-filters{display:grid;grid-template-columns:minmax(0,2fr) minmax(180px,1fr);gap:10px;margin:10px 0 14px}.catalog-product-filters input,.catalog-product-filters select{width:100%;box-sizing:border-box}@media(max-width:600px){.catalog-product-filters{grid-template-columns:1fr}}
+
+.catalog-order-summary{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:12px 0}.catalog-order-summary>div{display:grid;gap:5px;padding:12px;border:1px solid #383838;border-radius:9px;background:#171717}.catalog-order-summary small{font-size:12px;color:#aaa}.catalog-order-summary b{font-size:23px;color:#e3b64f}@media(max-width:600px){.catalog-order-summary{grid-template-columns:repeat(2,minmax(0,1fr))}}
