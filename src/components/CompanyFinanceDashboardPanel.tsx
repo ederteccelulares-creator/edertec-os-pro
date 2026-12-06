@@ -1,6 +1,7 @@
 import {useCallback,useEffect,useMemo,useState} from 'react'
 import {ArrowDownCircle,ArrowUpCircle,Wallet,CalendarClock,RefreshCw,TrendingUp,Building2} from 'lucide-react'
 import {supabase} from '../lib/supabase'
+import {usePersistentDraft} from '../lib/use-persistent-draft'
 import {listCompanyBranches,type CompanyBranch} from '../lib/company-data'
 
 type Movement={id:string;direction:'in'|'out';category:string;description:string;amount:number;occurred_at:string;branch_id:string|null}
@@ -17,8 +18,8 @@ export default function CompanyFinanceDashboardPanel({companyId,branchId,compact
  const [cardPurchases,setCardPurchases]=useState<CardPurchase[]>([])
  const [accountBalance,setAccountBalance]=useState<number|null>(null)
  const [branchBalances,setBranchBalances]=useState<{id:string|null;name:string;balance:number}[]>([])
- const [showBranchBalances,setShowBranchBalances]=useState(true)
- const [categoryPeriod,setCategoryPeriod]=useState<'month'|'3months'|'6months'|'year'>('month')
+ const [showBranchBalances,setShowBranchBalances]=usePersistentDraft(`edertec-draft:${companyId}:finance-dashboard-branches-open`,true)
+ const [categoryPeriod,setCategoryPeriod]=usePersistentDraft(`edertec-draft:${companyId}:finance-dashboard-period`,'month' as 'month'|'3months'|'6months'|'year')
  const [loading,setLoading]=useState(true)
  const [error,setError]=useState('')
  const [updatedAt,setUpdatedAt]=useState<Date|null>(null)
