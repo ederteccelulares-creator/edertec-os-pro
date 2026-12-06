@@ -5,6 +5,7 @@ import CompanyAuthGate from './components/CompanyAuthGate';
 import StandaloneFinance from './components/StandaloneFinance';
 import CustomerOrderTracking from './components/CustomerOrderTracking';
 import CustomerPortal from './components/CustomerPortal';
+import PublicSalesPage from './components/PublicSalesPage';
 import PWAInstallPrompt from './components/PWAInstallPrompt';
 import PWAUpdatePrompt from './components/PWAUpdatePrompt';
 import splashImage from './assets/edertec-os-pro-splash.b64?raw';
@@ -28,6 +29,7 @@ const appPath = window.location.pathname.startsWith(basePath)
   ? '/' + window.location.pathname.slice(basePath.length).split('/').filter(Boolean).join('/')
   : window.location.pathname;
 const isStandaloneFinance = appPath === '/financeiro' || appPath === '/finance';
+const isPublicSalesPage = appPath === '/vendas';
 
 // Registra uma visita por carregamento, usando apenas uma chave aleatória da sessão do navegador.
 try {
@@ -78,7 +80,7 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>
     <PWAInstallPrompt />
     <PWAUpdatePrompt />
-    {!customerPortalToken && !trackingToken && !isStandaloneFinance && <EdertecStartupSplash />}
-    {customerPortalToken ? <CustomerPortal token={customerPortalToken} /> : trackingToken ? <CustomerOrderTracking token={trackingToken} /> : isStandaloneFinance ? <StandaloneFinance /> : <CompanyAuthGate />}
+    {!customerPortalToken && !trackingToken && !isStandaloneFinance && !isPublicSalesPage && <EdertecStartupSplash />}
+    {customerPortalToken ? <CustomerPortal token={customerPortalToken} /> : trackingToken ? <CustomerOrderTracking token={trackingToken} /> : isStandaloneFinance ? <StandaloneFinance /> : isPublicSalesPage ? <PublicSalesPage /> : <CompanyAuthGate />}
   </React.StrictMode>
 );
