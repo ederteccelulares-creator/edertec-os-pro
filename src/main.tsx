@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import ReactDOM from 'react-dom/client';
+import { Wrench, Package, ShoppingCart, ChartNoAxesCombined } from 'lucide-react';
 import CompanyAuthGate from './components/CompanyAuthGate';
 import StandaloneFinance from './components/StandaloneFinance';
 import CustomerOrderTracking from './components/CustomerOrderTracking';
@@ -30,18 +31,28 @@ const isStandaloneFinance = appPath === '/financeiro' || appPath === '/finance';
 function EdertecStartupSplash() {
   const [visible, setVisible] = useState(true)
   useEffect(() => {
-    const timer = window.setTimeout(() => setVisible(false), 2200)
+    const timer = window.setTimeout(() => setVisible(false), 10000)
     return () => window.clearTimeout(timer)
   }, [])
   if (!visible) return null
   return (
     <div className="splash-screen" role="status" aria-label="Carregando Edertec OS Pro">
+      <div className="splash-beam splash-beam-top" />
+      <div className="splash-beam splash-beam-bottom" />
       <div className="splash-glow" />
-      <div className="splash-logo"><img src={`data:image/jpeg;base64,${splashImage.trim()}`} alt="Edertec OS Pro" /></div>
-      <div className="splash-wordmark">EDERTEC <span>OS PRO</span></div>
-      <p>GESTÃO INTELIGENTE</p>
-      <div className="splash-loader"><span /></div>
-      <small>Inicializando sistema...</small>
+      <div className="splash-content">
+        <div className="splash-logo"><img src={`data:image/jpeg;base64,${splashImage.trim()}`} alt="Logo Edertec OS Pro" /></div>
+        <div className="splash-wordmark">EDERTEC <span>OS PRO</span></div>
+        <p className="splash-tagline">GESTÃO INTELIGENTE DE ORDENS DE SERVIÇO</p>
+        <div className="splash-modules" aria-label="Módulos do sistema">
+          <div><Wrench aria-hidden="true" /><span>Assistência<br />Técnica</span></div>
+          <div><Package aria-hidden="true" /><span>Estoque</span></div>
+          <div><ShoppingCart aria-hidden="true" /><span>Vendas (PDV)</span></div>
+          <div><ChartNoAxesCombined aria-hidden="true" /><span>Financeiro</span></div>
+        </div>
+        <div className="splash-loader"><span /></div>
+        <small>Inicializando sistema...</small>
+      </div>
       <em>VERSÃO PROFISSIONAL</em>
     </div>
   )
