@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { LayoutDashboard, Package, Boxes, Tags, Truck, ShoppingCart, Wallet, Users, LogOut, RefreshCw, ExternalLink, Menu, X, ChevronRight, Store, BarChart3, FileText, Zap, ImagePlus, Bell, Volume2, VolumeX } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import EpartsCatalogAdminPanel from './EpartsCatalogAdminPanel'
@@ -10,6 +10,24 @@ type Props = { companyId:string; companyName:string; email:string; role:string; 
 type Tab = 'dashboard'|'products'|'brands'|'suppliers'|'customers'|'categories'|'sales'|'catalogOrders'|'payouts'|'pos'|'appearance'
 const money=(n:number)=>Number(n||0).toLocaleString('pt-BR',{style:'currency',currency:'BRL'})
 type EpartsNotification={id:string;kind:'catalog'|'payment';title:string;detail:string;createdAt:string}
+
+type EpartsKeepAliveProps = { activeKey:string; children:ReactNode }
+
+// Mantém os módulos visitados montados ao trocar de aba, preservando formulários,
+// filtros, carrinho do PDV e relatórios durante a navegação no workspace EPARTS.
+function EpartsKeepAlive({activeKey,children}:EpartsKeepAliveProps){
+  const [cache,setCache]=useState<Record<string,ReactNode>>({})
+  const activeRef=useRef({key:activeKey,children})
+  if(activeRef.current.key!==activeKey){
+    const previous=activeRef.current
+    setCache(current=>({...current,[previous.key]:previous.children}))
+    activeRef.current={key:activeKey,children}
+  }else{
+    activeRef.current.children=children
+  }
+  const rendered={...cache,[activeKey]:children}
+  return <>{Object.entries(rendered).map(([key,node])=><div key={key} hidden={key!==activeKey} aria-hidden={key!==activeKey}>{node}</div>)}</>
+}
 
 export default function EpartsWorkspace({companyId,companyName,email,role,onSignOut}:Props) {
   const [tab,setTab]=useState<Tab>(() => {
@@ -1578,6 +1596,7 @@ export default function EpartsWorkspace({companyId,companyName,email,role,onSign
       <button type="button" className={menuOpen?'active':''} aria-expanded={menuOpen} aria-controls="eparts-mobile-drawer" onClick={()=>setMenuOpen(v=>!v)}>{menuOpen?<X size={19}/>:<Menu size={19}/>}<span>Menu</span></button>
     </nav>
     <main className="company-main">
+      <EpartsKeepAlive activeKey={tab}>
       <header className="company-top"><div><small>EPARTS / PAINEL DE GESTÃO</small><h1>{title}</h1></div><div className="eparts-header-actions">
         <div className="eparts-notification-wrap">
           <button type="button" className="company-icon-button eparts-notification-button" onClick={()=>setNotificationsOpen(value=>!value)} aria-label="Notificações" title="Notificações"><Bell size={18}/>{notifications.length>0&&<span className="eparts-notification-count">{notifications.length>99?'99+':notifications.length}</span>}</button>
@@ -1645,6 +1664,7 @@ export default function EpartsWorkspace({companyId,companyName,email,role,onSign
           </div>
         </section>
       </div>:<EpartsCatalogAdminPanel key={tab+'-'+createVersion} companyId={companyId} companyName={companyName} initialTab={tab as 'products'|'suppliers'|'brands'|'sales'|'payouts'|'customers'} initialCreate={quickCreate===tab}/>}
+      </EpartsKeepAlive>
       <footer className="company-footer">EPARTS · Painel comercial exclusivo · Acesso protegido por empresa</footer>
     </main>
   </div>
