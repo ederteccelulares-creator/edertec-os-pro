@@ -8200,3 +8200,150 @@ html body .company-app:not(.eparts-workspace) .company-main > .company-top-actio
 .platform-monitoring-empty svg{color:#d6ad60}
 .platform-monitoring-empty b{color:inherit}
 @media(max-width:760px){.platform-monitoring-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.platform-monitoring-stats article{padding:13px}.platform-monitoring-list article{align-items:flex-start}.platform-monitoring-last time{max-width:125px;overflow-wrap:anywhere}}
+
+
+/* EDERTEC OS PRO — atualização visual reversível v1.
+   Escopo exclusivo do dashboard da assistência; não altera Eparts,
+   dados, permissões, rotas ou regras de negócio. */
+.company-app.company-visual-v2:not(.eparts-workspace) .company-visual-toolbar {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:12px;
+  margin:0 0 18px;
+}
+.company-app.company-visual-v2:not(.eparts-workspace) .company-visual-toolbar .company-dashboard-subtitle {
+  margin:0;
+  color:#c8c0c2;
+  font-size:13px;
+  font-weight:600;
+}
+.company-app.company-visual-v2:not(.eparts-workspace) .company-visual-toggle {
+  min-height:36px;
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  gap:7px;
+  padding:0 13px;
+  border:1px solid rgba(255,65,82,.55);
+  border-radius:10px;
+  background:linear-gradient(135deg,#321116,#171012);
+  color:#ff6875;
+  font-size:11px;
+  font-weight:700;
+  cursor:pointer;
+  white-space:nowrap;
+  transition:background .18s ease,border-color .18s ease,transform .18s ease;
+}
+.company-app.company-visual-v2:not(.eparts-workspace) .company-visual-toggle:hover {
+  border-color:#ff4052;
+  transform:translateY(-1px);
+}
+.company-app.company-visual-v2:not(.eparts-workspace) .company-visual-toggle.is-active {
+  background:linear-gradient(135deg,#a90d25,#5c0b18);
+  color:#fff;
+}
+.company-app.company-visual-v2:not(.eparts-workspace) .company-dashboard-clean-stats {
+  gap:14px;
+}
+.company-app.company-visual-v2:not(.eparts-workspace) .company-dashboard-clean-stats article {
+  border-color:#493237;
+  border-radius:15px;
+  background:linear-gradient(145deg,#1b1518,#0d0b0d 82%);
+  box-shadow:0 8px 24px rgba(0,0,0,.24);
+  transition:transform .18s ease,border-color .18s ease;
+}
+.company-app.company-visual-v2:not(.eparts-workspace) .company-dashboard-clean-stats article:hover {
+  transform:translateY(-2px);
+  border-color:#a83b48;
+}
+.company-app.company-visual-v2:not(.eparts-workspace) .company-dashboard-clean-stats .clean-stat-red>span {
+  color:#ff5968;
+  background:#35131a;
+}
+.company-app.company-visual-v2:not(.eparts-workspace) .company-dashboard-clean-stats .clean-stat-green>span {
+  color:#39d995;
+  background:#10271d;
+}
+.company-app.company-visual-v2:not(.eparts-workspace) .company-dashboard-clean-stats .clean-stat-blue>span {
+  color:#55c4f5;
+  background:#102432;
+}
+.company-app.company-visual-v2:not(.eparts-workspace) .company-dashboard-clean-actions {
+  gap:12px;
+}
+.company-app.company-visual-v2:not(.eparts-workspace) .company-dashboard-clean-actions button {
+  border-color:#69303a;
+  border-radius:15px;
+  background:linear-gradient(145deg,#241317,#0e0c0e 80%);
+  box-shadow:0 8px 22px rgba(0,0,0,.22);
+  transition:transform .18s ease,border-color .18s ease;
+}
+.company-app.company-visual-v2:not(.eparts-workspace) .company-dashboard-clean-actions button:hover {
+  transform:translateY(-2px);
+  border-color:#ff4052;
+}
+.company-app.company-visual-v2:not(.eparts-workspace) .company-dashboard-clean-lower>.company-panel,
+.company-app.company-visual-v2:not(.eparts-workspace) .company-dashboard-clean-lower>.company-finance-dashboard {
+  border-color:#493237;
+  border-radius:15px;
+  box-shadow:0 8px 24px rgba(0,0,0,.2);
+}
+.company-app.company-visual-v2:not(.eparts-workspace) .company-dashboard-clean .company-panel-head b {
+  letter-spacing:-.2px;
+}
+@media(max-width:760px) {
+  .company-app.company-visual-v2:not(.eparts-workspace) .company-visual-toolbar {
+    align-items:flex-start;
+    flex-direction:column;
+    gap:9px;
+    margin-bottom:14px;
+  }
+  .company-app.company-visual-v2:not(.eparts-workspace) .company-visual-toggle {
+    min-height:34px;
+    padding:0 11px;
+    font-size:10px;
+  }
+  .company-app.company-visual-v2:not(.eparts-workspace) .company-dashboard-clean-stats {
+    gap:9px;
+  }
+  .company-app.company-visual-v2:not(.eparts-workspace) .company-dashboard-clean-stats article {
+    min-height:96px;
+    padding:12px;
+    gap:10px;
+    border-radius:13px;
+  }
+  .company-app.company-visual-v2:not(.eparts-workspace) .company-dashboard-clean-stats article>span {
+    width:40px;
+    height:40px;
+    flex-basis:40px;
+    border-radius:11px;
+  }
+  .company-app.company-visual-v2:not(.eparts-workspace) .company-dashboard-clean-stats article>span svg {
+    width:22px;
+    height:22px;
+  }
+  .company-app.company-visual-v2:not(.eparts-workspace) .company-dashboard-clean-stats b {
+    font-size:11px;
+    line-height:1.25;
+  }
+  .company-app.company-visual-v2:not(.eparts-workspace) .company-dashboard-clean-stats strong {
+    font-size:25px;
+  }
+  .company-app.company-visual-v2:not(.eparts-workspace) .company-dashboard-clean-actions {
+    gap:8px;
+  }
+  .company-app.company-visual-v2:not(.eparts-workspace) .company-dashboard-clean-actions button {
+    min-height:94px;
+    padding:11px 7px;
+    gap:7px;
+    border-radius:13px;
+  }
+  .company-app.company-visual-v2:not(.eparts-workspace) .company-dashboard-clean-actions button svg {
+    width:25px;
+    height:25px;
+  }
+  .company-app.company-visual-v2:not(.eparts-workspace) .company-dashboard-clean-actions button b {
+    font-size:12px;
+  }
+}
