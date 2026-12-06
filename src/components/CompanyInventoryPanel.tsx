@@ -13,7 +13,7 @@ export default function CompanyInventoryPanel({company}:{company:Company}) {
   const [busy,setBusy] = useState(false)
   const [error,setError] = useState('')
   const [notice,setNotice] = useState('')
-  const [search,setSearch] = useState('')
+  const [search,setSearch] = usePersistentDraft(`edertec-draft:${company.id}:inventory-search`,'')
   const [showForm,setShowForm] = usePersistentDraft(`edertec-draft:${company.id}:inventory-show-form`,false)
   const [movementProduct,setMovementProduct] = useState<CompanyProduct|null>(null)
   const [movement,setMovement] = usePersistentDraft(`edertec-draft:${company.id}:inventory-movement`,{type:'in' as 'in'|'out'|'adjustment',quantity:'1',unitCost:'0',reason:''})
@@ -21,7 +21,7 @@ export default function CompanyInventoryPanel({company}:{company:Company}) {
   const [imageFile,setImageFile] = useState<File|null>(null)
   const [editingProduct,setEditingProduct] = useState<CompanyProduct|null>(null)
   const [editImageFile,setEditImageFile] = useState<File|null>(null)
-  const [editForm,setEditForm] = useState({sku:'',name:'',description:'',costPrice:'0',salePrice:'0',minimumStock:'0'})
+  const [editForm,setEditForm] = usePersistentDraft(`edertec-draft:${company.id}:inventory-edit-form`,{sku:'',name:'',description:'',costPrice:'0',salePrice:'0',minimumStock:'0'})
 
   const load = useCallback(async()=>{
     setLoading(true);setError('')
