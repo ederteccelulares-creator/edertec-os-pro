@@ -93,7 +93,7 @@ export default function PlatformCoexyPanel() {
     finally { setBusy(false) }
   }
   async function sendTestMessage() {
-    const to=recipient.replace(/\\D/g,'')
+    const to=recipient.replace(/\D/g,'')
     if(to.length<10){setError('Informe o telefone com DDI e DDD. Ex.: 5547999999999');return}
     if(!testMessage.trim()){setError('Digite o texto da mensagem.');return}
     setBusy(true);setError('');setNotice('')
