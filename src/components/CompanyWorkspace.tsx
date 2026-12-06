@@ -35,6 +35,9 @@ const money = (n:number) => Number(n||0).toLocaleString('pt-BR',{style:'currency
 
 export default function CompanyWorkspace({company,role,email,isPrimaryEmail=false,onSignOut}:Props) {
   const tabStorageKey = `edertec-os-pro-active-tab:${company.id}`
+  const visualPreferenceKey = `edertec-os-pro-visual-v2:${company.id}`
+  const [visualV2,setVisualV2] = useState(()=>{try{return window.localStorage.getItem(visualPreferenceKey)==='1'}catch{return false}})
+  const toggleVisualV2 = () => setVisualV2(current=>{const next=!current;try{window.localStorage.setItem(visualPreferenceKey,next?'1':'0')}catch{/* preferência visual indisponível */}return next})
   const financeOnlyTabs: WorkspaceTab[] = ['dashboard','entries','expenseReport','accounts','creditCards','cardInvoices','branches','support','help'];
   const [tab,setTab] = useState<WorkspaceTab>(() => {
     try {
@@ -426,7 +429,7 @@ export default function CompanyWorkspace({company,role,email,isPrimaryEmail=fals
     finally{setBusy(false)}
   }
 
-  return <div className={isFinance?"company-app company-finance-app":"company-app"}>
+  return <div className={`${isFinance?"company-app company-finance-app":"company-app"}${visualV2&&!isFinance?" company-visual-v2":""}`}>
     {financeAccessNotice&&<div className="company-modal-overlay" role="presentation" onMouseDown={e=>{if(e.target===e.currentTarget)setFinanceAccessNotice(false)}}><section className="company-modal company-finance-create-modal" role="dialog" aria-modal="true" aria-labelledby="finance-access-title"><div className="company-finance-create-visual" aria-hidden="true"><span className="company-finance-create-orbit company-finance-create-orbit-one"/><span className="company-finance-create-orbit company-finance-create-orbit-two"/><div className="company-finance-create-icon"><Users size={34}/><span><Wallet size={19}/></span></div></div><div className="company-finance-create-copy"><span className="company-finance-create-eyebrow">ACESSO RESTRITO · EDERTEC OS PRO</span><h2 id="finance-access-title">Módulo Financeiro</h2><p>Para acessar o Financeiro, é necessário criar um usuário com permissão exclusiva para essa área.</p><small>O usuário terá acesso às contas bancárias, lançamentos, despesas, cartões, faturas e relatórios financeiros, sem acesso às áreas operacionais.</small></div><div className="company-finance-create-actions"><button className="company-primary" onClick={()=>{setFinanceAccessNotice(false);setFinanceUserCreate(true);navigate('team')}}><Users size={17}/> Criar usuário do Financeiro</button><button className="company-finance-create-cancel" onClick={()=>setFinanceAccessNotice(false)}>Agora não</button></div></section></div>}
     <button className={menuOpen?'company-drawer-scrim visible':'company-drawer-scrim'} onClick={()=>setMenuOpen(false)} aria-label="Fechar menu"/>
     <aside className={menuOpen?'company-sidebar drawer-open':'company-sidebar'}>
@@ -552,7 +555,7 @@ export default function CompanyWorkspace({company,role,email,isPrimaryEmail=fals
       </section>}
 
       {tab==='dashboard'&&(isFinance?<section className="company-dashboard"><p className="company-dashboard-subtitle">Área financeira da empresa</p><CompanyFinanceDashboardPanel companyId={company.id} branchId={branchId||null}/></section>:<section className="company-dashboard company-dashboard-clean">
-        <p className="company-dashboard-subtitle">Visão geral da sua assistência técnica</p>
+        <div className="company-visual-toolbar"><p className="company-dashboard-subtitle">Visão geral da sua assistência técnica</p><button type="button" className={visualV2?"company-visual-toggle is-active":"company-visual-toggle"} onClick={toggleVisualV2} aria-pressed={visualV2}>{visualV2?"Reverter visual":"Experimentar visual novo"}</button></div>
         <div className="company-dashboard-clean-stats">
           <article className="clean-stat-red"><span><ClipboardList/></span><div><b>OS em andamento</b><strong>{activeOrders.length}</strong></div></article>
           <article className="clean-stat-green"><span><ShieldCheck/></span><div><b>OS concluídas</b><strong>{orders.filter(o=>o.status==='delivered').length}</strong></div></article>
