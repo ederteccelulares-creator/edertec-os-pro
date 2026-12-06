@@ -22,11 +22,13 @@ create policy company_catalog_categories_member_all on public.company_catalog_ca
 drop policy if exists company_catalog_settings_member_all on public.company_catalog_settings;
 create policy company_catalog_settings_member_all on public.company_catalog_settings for all to authenticated using(public.is_company_member(company_id)) with check(public.is_company_member(company_id));
 drop policy if exists company_catalog_orders_member_read on public.company_catalog_orders;
-create policy company_catalog_orders_member_read on public.company_catalog_orders for select to authenticated using(public.is_company_member(company_id));
+drop policy if exists company_catalog_orders_manager_read on public.company_catalog_orders;
+create policy company_catalog_orders_manager_read on public.company_catalog_orders for select to authenticated using(public.has_company_role(company_id,array['owner','admin','manager']));
 -- Atualização de status somente pela RPC transacional, para impedir bypass da devolução de estoque.
 drop policy if exists company_catalog_orders_manager_update on public.company_catalog_orders;
 drop policy if exists company_catalog_items_member_read on public.company_catalog_order_items;
-create policy company_catalog_items_member_read on public.company_catalog_order_items for select to authenticated using(public.is_company_member(company_id));
+drop policy if exists company_catalog_items_manager_read on public.company_catalog_order_items;
+create policy company_catalog_items_manager_read on public.company_catalog_order_items for select to authenticated using(public.has_company_role(company_id,array['owner','admin','manager']));
 create or replace function public.company_catalog_public(p_slug text) returns jsonb language plpgsql security definer set search_path=public as $$
 declare c public.companies%rowtype; s public.company_catalog_settings%rowtype;
 begin
