@@ -64,3 +64,33 @@ revoke all on function public.company_catalog_public(text) from public;
 grant execute on function public.company_catalog_public(text) to anon,authenticated;
 revoke all on function public.company_catalog_submit_order(text,jsonb,jsonb) from public;
 grant execute on function public.company_catalog_submit_order(text,jsonb,jsonb) to anon,authenticated;
+
+drop policy if exists company_catalog_categories_member_all on public.company_catalog_categories;
+create policy company_catalog_categories_member_all on public.company_catalog_categories
+ for all to authenticated using(public.has_company_role(company_id,array['owner','admin','manager']))
+ with check(public.has_company_role(company_id,array['owner','admin','manager']));
+drop policy if exists company_catalog_settings_member_all on public.company_catalog_settings;
+create policy company_catalog_settings_member_all on public.company_catalog_settings
+ for all to authenticated using(public.has_company_role(company_id,array['owner','admin','manager']))
+ with check(public.has_company_role(company_id,array['owner','admin','manager']));
+
+create or replace function public.company_catalog_save_config(p_company_id uuid,p_slug text,p_enabled boolean,p_settings jsonb)
+returns boolean language plpgsql security definer set search_path=public as $$
+declare v_slug text;
+begin
+ if not public.has_company_role(p_company_id,array['owner','admin','manager']) then
+  raise exception 'Sem permissão para administrar o catálogo.';
+ end if;
+ v_slug:=lower(trim(p_slug));
+ if v_slug !~ '^[a-z0-9]+(-[a-z0-9]+)*$' or length(v_slug)<3 or length(v_slug)>70 then
+  raise exception 'Link do catálogo inválido.';
+ end if;
+ update public.companies set catalog_slug=v_slug,catalog_enabled=p_enabled where id=p_company_id;
+ if not found then raise exception 'Empresa não encontrada.'; end if;
+ insert into public.company_catalog_settings(company_id,header_image_url,hero_image_url,banner_image_url,description,whatsapp,delivery_enabled,pickup_enabled,updated_at)
+ values(p_company_id,nullif(p_settings->>'header_image_url',''),nullif(p_settings->>'hero_image_url',''),nullif(p_settings->>'banner_image_url',''),nullif(p_settings->>'description',''),nullif(p_settings->>'whatsapp',''),coalesce((p_settings->>'delivery_enabled')::boolean,true),coalesce((p_settings->>'pickup_enabled')::boolean,true),now())
+ on conflict(company_id) do update set header_image_url=excluded.header_image_url,hero_image_url=excluded.hero_image_url,banner_image_url=excluded.banner_image_url,description=excluded.description,whatsapp=excluded.whatsapp,delivery_enabled=excluded.delivery_enabled,pickup_enabled=excluded.pickup_enabled,updated_at=now();
+ return true;
+end $$;
+revoke all on function public.company_catalog_save_config(uuid,text,boolean,jsonb) from public;
+grant execute on function public.company_catalog_save_config(uuid,text,boolean,jsonb) to authenticated;
