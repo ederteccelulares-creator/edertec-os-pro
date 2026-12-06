@@ -5,7 +5,8 @@ import {usePersistentDraft} from '../lib/use-persistent-draft'
 import type {Company} from '../lib/company-data'
 
 type ReceiptRow={id:string;receipt_number:number;customer_name:string;description:string;amount:number;receipt_date:string;notes:string|null}
-type PartRow={id:string;brand:string;part_description:string;amount:number;purchase_date:string;supplier_name:string;warranty_days:number;warranty_until:string;financial_account_id:string|null}\ntype PurchaseAccount={id:string;account_name:string;bank_name:string;branch_id:string|null}
+type PartRow={id:string;brand:string;part_description:string;amount:number;purchase_date:string;supplier_name:string;warranty_days:number;warranty_until:string;financial_account_id:string|null}
+type PurchaseAccount={id:string;account_name:string;bank_name:string;branch_id:string|null}
 const today=()=>{const d=new Date();return new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,10)}
 const money=(n:number)=>Number(n||0).toLocaleString('pt-BR',{style:'currency',currency:'BRL'})
 export function SimpleReceiptsPage({company}:{company:Company}){
