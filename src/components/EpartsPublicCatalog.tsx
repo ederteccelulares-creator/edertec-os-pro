@@ -591,9 +591,11 @@ export default function EpartsPublicCatalog(){
    .ep-store-promo-prev{left:5px}
    .ep-store-promo-next{right:5px}
    .ep-store-promo-next svg{transform:rotate(180deg)}
-   .ep-store-promo-dots{display:flex;justify-content:center;align-items:center;gap:8px;padding:0 0 5px}
-   .ep-store-promo-dots button{width:7px;height:7px;padding:0;border:0;border-radius:50%;background:#666;cursor:pointer;transition:width .2s,background .2s}
-   .ep-store-promo-dots button.active{width:19px;border-radius:99px;background:#ef4058;box-shadow:0 0 8px #ed142c66}
+   .ep-store-promo-pagination{display:flex;align-items:center;justify-content:center;gap:12px;width:min(210px,70%);margin:2px auto 8px;padding:8px 12px;color:#8f8f96}
+   .ep-store-promo-page-current{font-size:11px;font-weight:800;letter-spacing:.12em;color:#f05a70;font-variant-numeric:tabular-nums}
+   .ep-store-promo-page-total{font-size:10px;font-weight:600;letter-spacing:.1em;color:#777;font-variant-numeric:tabular-nums}
+   .ep-store-promo-progress{position:relative;flex:1;height:3px;overflow:hidden;border-radius:99px;background:#34343a}
+   .ep-store-promo-progress span{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#a91f39,#ff526b);box-shadow:0 0 8px #ed142c55;transition:width .35s ease}
    @media(max-width:640px){
     .ep-public .ep-store-promo-track{gap:10px;padding:10px calc((100% - min(78vw,320px))/2) 16px}
     .ep-public .ep-store-promo-track>.ep-store-promo-slide{flex:0 0 min(78vw,320px);width:min(78vw,320px);max-width:320px;transform:scale(.97)}
@@ -675,8 +677,12 @@ export default function EpartsPublicCatalog(){
      </div>
      <button type="button" className="ep-store-promo-arrow ep-store-promo-next" aria-label="Próxima promoção" onClick={()=>goToPromo(activePromoIndex+1)} disabled={activePromotions.length<2}><ArrowLeft size={22}/></button>
     </div>
-    <div className="ep-store-promo-dots" aria-label="Selecionar promoção">
-     {activePromotions.map((p,index)=><button type="button" key={p.product_id} className={index===activePromoIndex?'active':''} aria-label={`Ver promoção ${index+1}: ${p.name}`} aria-current={index===activePromoIndex?'true':undefined} onClick={()=>goToPromo(index)}/>)}
+    <div className="ep-store-promo-pagination" aria-label={`Promoção ${activePromoIndex+1} de ${activePromotions.length}`}>
+     <span className="ep-store-promo-page-current">{String(activePromoIndex+1).padStart(2,'0')}</span>
+     <div className="ep-store-promo-progress" role="progressbar" aria-valuemin={1} aria-valuemax={activePromotions.length} aria-valuenow={activePromoIndex+1}>
+      <span style={{width:`${((activePromoIndex+1)/Math.max(activePromotions.length,1))*100}%`}}/>
+     </div>
+     <span className="ep-store-promo-page-total">{String(activePromotions.length).padStart(2,'0')}</span>
     </div>
    </section>}
    {loading?<div className="ep-store-empty">Carregando produtos…</div>:regularVisible.length===0&&activePromotions.length===0?<div className="ep-store-empty">Nenhum produto encontrado. Tente outro nome ou código.</div>:regularVisible.length===0?null:<>
