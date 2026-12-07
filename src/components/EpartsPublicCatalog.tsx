@@ -529,13 +529,13 @@ export default function EpartsPublicCatalog(){
       `}
 
    /* Promoções usam exatamente a mesma grade e proporção dos cards comuns */
-   .ep-public .ep-store-promo-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,245px),1fr));gap:18px;align-items:stretch}
+   .ep-public .ep-store-promo-grid{display:grid;align-items:stretch}
    .ep-public .ep-store-promo-grid>.ep-store-product{display:flex;flex-direction:column;min-width:0;height:100%}
    .ep-public .ep-store-promo-grid>.ep-store-product .ep-store-product-image{width:100%;height:220px!important;min-height:220px!important;max-height:220px;flex:0 0 220px!important;padding:10px!important;overflow:hidden!important}
    .ep-public .ep-store-promo-grid>.ep-store-product .ep-store-product-body{display:flex;flex:1 1 auto;flex-direction:column;min-width:0;padding:17px}
    .ep-public .ep-store-promo-grid>.ep-store-product h3{min-height:2.7em;max-height:2.7em;overflow:hidden}
    @media(max-width:640px){
-    .ep-public .ep-store-promo-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:10px}
+    .ep-public .ep-store-promo-grid{align-items:stretch}
     .ep-public .ep-store-promo-grid>.ep-store-product{border-radius:13px}
     .ep-public .ep-store-promo-grid>.ep-store-product .ep-store-product-image{height:150px!important;min-height:150px!important;max-height:150px;flex-basis:150px!important;padding:9px!important}
     .ep-public .ep-store-promo-grid>.ep-store-product .ep-store-product-body{padding:10px}
@@ -583,7 +583,7 @@ export default function EpartsPublicCatalog(){
    <div className="ep-store-section-head"><div><small>SELEÇÃO EPARTS</small><h2>{category==='Todas'?'Produtos em sequência por categoria':category}</h2></div><span className="ep-store-count">{loading?'Atualizando catálogo…':visible.length+' produtos'}</span></div>
    {!loading&&activePromotions.length>0&&<section className="ep-store-promo-section">
     <div className="ep-store-promo-head"><div><small>OFERTAS IMPERDÍVEIS</small><h2>Promoções em destaque</h2></div><span className="ep-store-count">{activePromotions.length} oferta(s)</span></div>
-    <div className="ep-store-promo-grid">{activePromotions.map(p=><article className="ep-store-product" key={"promo-"+p.product_id}>
+    <div className="ep-store-products ep-store-promo-grid">{activePromotions.map(p=><article className="ep-store-product" key={"promo-"+p.product_id}>
      <div className="ep-store-product-image">{p.image_url?<button type="button" className="ep-store-product-image-open" onClick={()=>setImagePreview({url:p.image_url!,name:p.name})} aria-label={"Ampliar foto de "+p.name}><img src={p.image_url} alt={p.name} loading="lazy" decoding="async"/></button>:<span className="ep-store-product-placeholder"><ShoppingBag size={44}/></span>}</div>
      <div className="ep-store-product-body"><span className="ep-store-promo-badge">PROMOÇÃO</span>{p.brand_name&&<div className="ep-store-product-brand" style={{marginTop:10}}>{p.brand_name}</div>}<h3>{p.name}</h3><p className="ep-store-product-desc">{p.description||"Produto selecionado no catálogo EPARTS."}</p><span className="ep-store-price-old">De {money(p.sale_price)}</span><div className="ep-store-price-current">{money(productPrice(p))}<span className="ep-store-discount">-{discountPercent(p)}%</span></div><div className="ep-store-stock" style={{color:p.in_stock?"#83d7a0":"#f18c99"}}>{p.in_stock?"Disponível: "+Number(p.stock_quantity||0)+" unidades":"Sem estoque"}</div><button className="ep-store-add" disabled={!p.in_stock} onClick={()=>openAdd(p)}>{p.in_stock?"Adicionar ao carrinho":"Indisponível"}</button></div>
     </article>)}</div>
