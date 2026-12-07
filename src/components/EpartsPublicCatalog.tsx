@@ -3,10 +3,13 @@ import {Search,ShoppingBag,Plus,Minus,ArrowLeft,RefreshCw,Store,Smartphone,Film,
 import {supabase} from '../lib/supabase'
 
 const COMPANY_ID='336c5941-6f23-418e-968e-730442650d98'
-type Product={product_id:string;category_name:string|null;name:string;description:string|null;sku:string|null;image_url:string|null;sale_price:number;brand_name:string|null;stock_quantity:number;in_stock:boolean}
+type Product={product_id:string;category_name:string|null;name:string;description:string|null;sku:string|null;image_url:string|null;sale_price:number;brand_name:string|null;stock_quantity:number;in_stock:boolean;promotion_price:number|null;promotion_starts_at:string|null;promotion_ends_at:string|null}
 type CartItem={product:Product;quantity:number}
 type CatalogSettings={header_image_url:string|null;hero_image_url:string|null;banner_image_url:string|null;category_images:Record<string,string>}
 const money=(v:number)=>Number(v||0).toLocaleString('pt-BR',{style:'currency',currency:'BRL'})
+const promotionIsActive=(p:Product)=>p.promotion_price!==null&&Number(p.promotion_price)>0&&Number(p.promotion_price)<Number(p.sale_price)&&(!p.promotion_starts_at||new Date(p.promotion_starts_at).getTime()<=Date.now())&&(!p.promotion_ends_at||new Date(p.promotion_ends_at).getTime()>Date.now())
+const productPrice=(p:Product)=>promotionIsActive(p)?Number(p.promotion_price):Number(p.sale_price)
+const discountPercent=(p:Product)=>Math.round((1-Number(p.promotion_price)/Number(p.sale_price))*100)
 
 export default function EpartsPublicCatalog(){
  const [products,setProducts]=useState<Product[]>([])
@@ -74,7 +77,9 @@ export default function EpartsPublicCatalog(){
   })
   return ()=>window.cancelAnimationFrame(frame)
  },[search,loading,visible])
- const total=cart.reduce((n,i)=>n+i.product.sale_price*i.quantity,0)
+ const activePromotions=visible.filter(promotionIsActive)
+ const regularVisible=visible.filter(p=>!promotionIsActive(p))
+ const total=cart.reduce((n,i)=>n+productPrice(i.product)*i.quantity,0)
  const quantity=cart.reduce((n,i)=>n+i.quantity,0)
  useEffect(()=>{if(!cartToast)return;const timer=window.setTimeout(()=>setCartToast(''),2000);return()=>window.clearTimeout(timer)},[cartToast])
  function openAdd(product:Product){
