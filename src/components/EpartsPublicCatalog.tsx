@@ -526,8 +526,6 @@ export default function EpartsPublicCatalog(){
     .ep-public .ep-store-product-image{height:150px!important;min-height:150px!important;max-height:150px;flex-basis:150px!important;padding:9px}
     .ep-public .ep-store-product h3{min-height:2.6em;max-height:2.6em}
    }
-      `}
-
    /* Promoções usam exatamente a mesma grade e proporção dos cards comuns */
    .ep-public .ep-store-promo-grid{display:grid;align-items:stretch}
    .ep-public .ep-store-promo-grid>.ep-store-product{display:flex;flex-direction:column;min-width:0;height:100%}
@@ -545,6 +543,8 @@ export default function EpartsPublicCatalog(){
     .ep-public .ep-store-promo-grid>.ep-store-product .ep-store-stock{font-size:9px;margin:7px 0 10px}
     .ep-public .ep-store-promo-grid>.ep-store-product .ep-store-add{min-height:38px;border-radius:9px;font-size:10px}
    }
+      `}
+
    </style>
   <header className="ep-store-header"><div className="ep-store-head-inner">
    <button className="ep-store-mobile-menu-button" onClick={()=>setMobileMenu(v=>!v)} aria-label={mobileMenu?'Fechar menu':'Abrir menu'}>{mobileMenu?<X size={23}/>:<Menu size={23}/>}</button>
