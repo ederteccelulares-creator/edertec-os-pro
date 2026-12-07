@@ -1,4 +1,4 @@
-import {useEffect,useMemo,useState,type FormEvent,type CSSProperties} from 'react'
+import {useEffect,useMemo,useRef,useState,type FormEvent,type CSSProperties} from 'react'
 import {Search,ShoppingBag,Plus,Minus,ArrowLeft,RefreshCw,Store,Smartphone,Film,Plug,Cable,Headphones,Speaker,Package,Truck,ShieldCheck,CreditCard,MapPin,Menu,X,Home,Grid2X2} from 'lucide-react'
 import {supabase} from '../lib/supabase'
 
@@ -13,6 +13,9 @@ const discountPercent=(p:Product)=>Math.round((1-Number(p.promotion_price)/Numbe
 
 export default function EpartsPublicCatalog(){
  const [products,setProducts]=useState<Product[]>([])
+ const promoTrackRef=useRef<HTMLDivElement|null>(null)
+ const [activePromoIndex,setActivePromoIndex]=useState(0)
+ const [promoPaused,setPromoPaused]=useState(false)
  const [catalogCategoryNames,setCatalogCategoryNames]=useState<string[]>([])
  const [catalogSettings,setCatalogSettings]=useState<CatalogSettings>({header_image_url:null,hero_image_url:null,banner_image_url:null,category_images:{}})
  const [cart,setCart]=useState<CartItem[]>([])
@@ -79,6 +82,37 @@ export default function EpartsPublicCatalog(){
  },[search,loading,visible])
  const activePromotions=visible.filter(promotionIsActive)
  const regularVisible=visible.filter(p=>!promotionIsActive(p))
+ useEffect(()=>{
+  if(activePromotions.length<2||promoPaused)return
+  const timer=window.setInterval(()=>{
+   setActivePromoIndex(current=>{
+    const next=(current+1)%activePromotions.length
+    const slide=promoTrackRef.current?.children[next] as HTMLElement|undefined
+    slide?.scrollIntoView({behavior:'smooth',block:'nearest',inline:'center'})
+    return next
+   })
+  },4000)
+  return ()=>window.clearInterval(timer)
+ },[activePromotions.length,promoPaused])
+ function goToPromo(index:number){
+  if(!activePromotions.length)return
+  const next=(index+activePromotions.length)%activePromotions.length
+  setActivePromoIndex(next)
+  const slide=promoTrackRef.current?.children[next] as HTMLElement|undefined
+  slide?.scrollIntoView({behavior:'smooth',block:'nearest',inline:'center'})
+ }
+ function handlePromoScroll(){
+  const track=promoTrackRef.current
+  if(!track)return
+  const center=track.scrollLeft+track.clientWidth/2
+  let nearest=0,nearestDistance=Number.POSITIVE_INFINITY
+  Array.from(track.children).forEach((child,index)=>{
+   const slide=child as HTMLElement
+   const distance=Math.abs(slide.offsetLeft+slide.offsetWidth/2-center)
+   if(distance<nearestDistance){nearestDistance=distance;nearest=index}
+  })
+  setActivePromoIndex(current=>current===nearest?current:nearest)
+ }
  const total=cart.reduce((n,i)=>n+productPrice(i.product)*i.quantity,0)
  const quantity=cart.reduce((n,i)=>n+i.quantity,0)
  useEffect(()=>{if(!cartToast)return;const timer=window.setTimeout(()=>setCartToast(''),2000);return()=>window.clearTimeout(timer)},[cartToast])
@@ -528,6 +562,36 @@ export default function EpartsPublicCatalog(){
     .ep-public .ep-store-product-image{height:150px!important;min-height:150px!important;max-height:150px;flex-basis:150px!important;padding:9px}
     .ep-public .ep-store-product h3{min-height:2.6em;max-height:2.6em}
    }
+   /* Carrossel premium de promoções EPARTS */
+   .ep-public .ep-store-promo-carousel{position:relative;width:100%;margin:0 auto}
+   .ep-public .ep-store-promo-track{display:flex;align-items:stretch;gap:16px;width:100%;overflow-x:auto;overflow-y:hidden;padding:16px max(9%,calc((100% - 620px)/2)) 24px;scroll-snap-type:x mandatory;scroll-behavior:smooth;scrollbar-width:none;overscroll-behavior-x:contain}
+   .ep-public .ep-store-promo-track::-webkit-scrollbar{display:none}
+   .ep-public .ep-store-promo-track>.ep-store-promo-slide{flex:0 0 min(82%,620px);width:min(82%,620px);min-width:0;scroll-snap-align:center;scroll-snap-stop:always;transform:scale(.93);transform-origin:center;opacity:.76;transition:transform .28s ease,opacity .28s ease,border-color .28s ease,box-shadow .28s ease;border-color:#56303a;box-shadow:0 12px 35px #0008}
+   .ep-public .ep-store-promo-track>.ep-store-promo-slide.is-active{transform:scale(1);opacity:1;border-color:#ff4057;box-shadow:0 0 0 1px #ff344b55,0 0 32px #ed142c35,0 24px 55px #000b}
+   .ep-public .ep-store-promo-track>.ep-store-promo-slide .ep-store-product-image{height:260px!important;min-height:260px!important;max-height:260px;flex:0 0 260px!important;background:radial-gradient(ellipse at center,#38202a,#111114 72%)}
+   .ep-public .ep-store-promo-track>.ep-store-promo-slide .ep-store-product-image img{filter:drop-shadow(0 12px 15px #0009)}
+   .ep-public .ep-store-promo-track>.ep-store-promo-slide .ep-store-product-body{padding:20px}
+   .ep-public .ep-store-promo-track>.ep-store-promo-slide.is-active .ep-store-promo-price{border-color:#ff4057;box-shadow:inset 0 0 22px #ed142c1a,0 0 18px #ed142c18}
+   .ep-store-promo-arrow{position:absolute;z-index:2;top:42%;width:44px;height:44px;display:grid;place-items:center;border:1px solid #ff5267;border-radius:50%;background:#170a0eeb;color:#fff;box-shadow:0 0 22px #ed142c55;cursor:pointer}
+   .ep-store-promo-arrow:disabled{opacity:.35;cursor:default}
+   .ep-store-promo-prev{left:8px}
+   .ep-store-promo-next{right:8px}
+   .ep-store-promo-next svg{transform:rotate(180deg)}
+   .ep-store-promo-dots{display:flex;justify-content:center;align-items:center;gap:9px;padding:0 0 8px}
+   .ep-store-promo-dots button{width:8px;height:8px;padding:0;border:0;border-radius:50%;background:#777;cursor:pointer;transition:width .2s,background .2s,box-shadow .2s}
+   .ep-store-promo-dots button.active{width:23px;border-radius:99px;background:#ff344d;box-shadow:0 0 12px #ed142c99}
+   @media(max-width:640px){
+    .ep-public .ep-store-promo-track{gap:10px;padding:12px 7% 20px}
+    .ep-public .ep-store-promo-track>.ep-store-promo-slide{flex-basis:86%;width:86%;transform:scale(.95)}
+    .ep-public .ep-store-promo-track>.ep-store-promo-slide.is-active{transform:scale(1)}
+    .ep-public .ep-store-promo-track>.ep-store-promo-slide .ep-store-product-image{height:185px!important;min-height:185px!important;max-height:185px;flex-basis:185px!important;padding:9px!important}
+    .ep-public .ep-store-promo-track>.ep-store-promo-slide .ep-store-product-body{padding:13px}
+    .ep-public .ep-store-promo-track>.ep-store-promo-slide h3{font-size:14px;min-height:0;max-height:2.7em}
+    .ep-public .ep-store-promo-track>.ep-store-promo-slide .ep-store-promo-price .ep-store-price-current{font-size:21px}
+    .ep-store-promo-arrow{width:36px;height:36px;top:37%}
+    .ep-store-promo-prev{left:2px}.ep-store-promo-next{right:2px}
+   }
+   @media(prefers-reduced-motion:reduce){.ep-public .ep-store-promo-track{scroll-behavior:auto}.ep-public .ep-store-promo-track>.ep-store-promo-slide,.ep-store-promo-dots button{transition:none}}
    /* Promoções usam exatamente a mesma grade e proporção dos cards comuns */
    .ep-public .ep-store-promo-grid{display:grid;align-items:stretch}
    .ep-public .ep-store-promo-grid>.ep-store-product{display:flex;flex-direction:column;min-width:0;height:100%}
@@ -585,10 +649,19 @@ export default function EpartsPublicCatalog(){
    <div className="ep-store-section-head"><div><small>SELEÇÃO EPARTS</small><h2>{category==='Todas'?'Produtos em sequência por categoria':category}</h2></div><span className="ep-store-count">{loading?'Atualizando catálogo…':visible.length+' produtos'}</span></div>
    {!loading&&activePromotions.length>0&&<section className="ep-store-promo-section">
     <div className="ep-store-promo-head"><div><small>OFERTAS IMPERDÍVEIS</small><h2>Promoções em destaque</h2></div><span className="ep-store-count">{activePromotions.length} oferta(s)</span></div>
-    <div className="ep-store-products ep-store-promo-grid">{activePromotions.map(p=><article className="ep-store-product" key={"promo-"+p.product_id}>
-     <div className="ep-store-product-image">{p.image_url?<button type="button" className="ep-store-product-image-open" onClick={()=>setImagePreview({url:p.image_url!,name:p.name})} aria-label={"Ampliar foto de "+p.name}><img src={p.image_url} alt={p.name} loading="lazy" decoding="async"/></button>:<span className="ep-store-product-placeholder"><ShoppingBag size={44}/></span>}</div>
-     <div className="ep-store-product-body"><span className="ep-store-promo-badge">PROMOÇÃO</span>{p.brand_name&&<div className="ep-store-product-brand" style={{marginTop:10}}>{p.brand_name}</div>}<h3>{p.name}</h3><p className="ep-store-product-desc">{p.description||"Produto selecionado no catálogo EPARTS."}</p><div className="ep-store-promo-prices"><div className="ep-store-normal-price"><span>PREÇO NORMAL</span><s>{money(p.sale_price)}</s></div><div className="ep-store-promo-price"><span>PREÇO PROMOCIONAL</span><div className="ep-store-price-current">{money(productPrice(p))}<span className="ep-store-discount">-{discountPercent(p)}%</span></div></div></div><div className="ep-store-stock" style={{color:p.in_stock?"#83d7a0":"#f18c99"}}>{p.in_stock?"Disponível: "+Number(p.stock_quantity||0)+" unidades":"Sem estoque"}</div><button className="ep-store-add" disabled={!p.in_stock} onClick={()=>openAdd(p)}>{p.in_stock?"Adicionar ao carrinho":"Indisponível"}</button></div>
-    </article>)}</div>
+    <div className="ep-store-promo-carousel">
+     <button type="button" className="ep-store-promo-arrow ep-store-promo-prev" aria-label="Promoção anterior" onClick={()=>goToPromo(activePromoIndex-1)} disabled={activePromotions.length<2}><ArrowLeft size={22}/></button>
+     <div className="ep-store-promo-track" ref={promoTrackRef} onScroll={handlePromoScroll} onPointerEnter={()=>setPromoPaused(true)} onPointerLeave={()=>setPromoPaused(false)} onTouchStart={()=>setPromoPaused(true)} onTouchEnd={()=>setPromoPaused(false)} aria-label="Carrossel de promoções">
+      {activePromotions.map((p,index)=><article className={`ep-store-product ep-store-promo-slide ${index===activePromoIndex?'is-active':''}`} key={"promo-"+p.product_id}>
+       <div className="ep-store-product-image">{p.image_url?<button type="button" className="ep-store-product-image-open" onClick={()=>setImagePreview({url:p.image_url!,name:p.name})} aria-label={"Ampliar foto de "+p.name}><img src={p.image_url} alt={p.name} loading="lazy" decoding="async"/></button>:<span className="ep-store-product-placeholder"><ShoppingBag size={44}/></span>}</div>
+       <div className="ep-store-product-body"><span className="ep-store-promo-badge">PROMOÇÃO</span>{p.brand_name&&<div className="ep-store-product-brand" style={{marginTop:10}}>{p.brand_name}</div>}<h3>{p.name}</h3><p className="ep-store-product-desc">{p.description||"Produto selecionado no catálogo EPARTS."}</p><div className="ep-store-promo-prices"><div className="ep-store-normal-price"><span>PREÇO NORMAL</span><s>{money(p.sale_price)}</s></div><div className="ep-store-promo-price"><span>PREÇO PROMOCIONAL</span><div className="ep-store-price-current">{money(productPrice(p))}<span className="ep-store-discount">-{discountPercent(p)}%</span></div></div></div><div className="ep-store-stock" style={{color:p.in_stock?"#83d7a0":"#f18c99"}}>{p.in_stock?"Disponível: "+Number(p.stock_quantity||0)+" unidades":"Sem estoque"}</div><button className="ep-store-add" disabled={!p.in_stock} onClick={()=>openAdd(p)}>{p.in_stock?"Adicionar ao carrinho":"Indisponível"}</button></div>
+      </article>)}
+     </div>
+     <button type="button" className="ep-store-promo-arrow ep-store-promo-next" aria-label="Próxima promoção" onClick={()=>goToPromo(activePromoIndex+1)} disabled={activePromotions.length<2}><ArrowLeft size={22}/></button>
+    </div>
+    <div className="ep-store-promo-dots" aria-label="Selecionar promoção">
+     {activePromotions.map((p,index)=><button type="button" key={p.product_id} className={index===activePromoIndex?'active':''} aria-label={`Ver promoção ${index+1}: ${p.name}`} aria-current={index===activePromoIndex?'true':undefined} onClick={()=>goToPromo(index)}/>)}
+    </div>
    </section>}
    {loading?<div className="ep-store-empty">Carregando produtos…</div>:regularVisible.length===0&&activePromotions.length===0?<div className="ep-store-empty">Nenhum produto encontrado. Tente outro nome ou código.</div>:regularVisible.length===0?null:<>
     {activePromotions.length>0&&<div className="ep-store-regular-separator"><div><small>CATÁLOGO COMPLETO</small><h2>Todos os produtos</h2></div><span className="ep-store-count">{regularVisible.length} produto(s)</span></div>}
