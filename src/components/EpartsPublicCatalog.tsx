@@ -562,34 +562,46 @@ export default function EpartsPublicCatalog(){
     .ep-public .ep-store-product-image{height:150px!important;min-height:150px!important;max-height:150px;flex-basis:150px!important;padding:9px}
     .ep-public .ep-store-product h3{min-height:2.6em;max-height:2.6em}
    }
-   /* Carrossel premium de promoções EPARTS */
-   .ep-public .ep-store-promo-carousel{position:relative;width:100%;margin:0 auto}
-   .ep-public .ep-store-promo-track{display:flex;align-items:stretch;gap:16px;width:100%;overflow-x:auto;overflow-y:hidden;padding:16px max(9%,calc((100% - 620px)/2)) 24px;scroll-snap-type:x mandatory;scroll-behavior:smooth;scrollbar-width:none;overscroll-behavior-x:contain}
+   /* Carrossel compacto e responsivo de promoções EPARTS */
+   .ep-public .ep-store-promo-carousel{position:relative;width:100%;max-width:100%;margin:0 auto}
+   .ep-public .ep-store-promo-track{display:flex;align-items:stretch;gap:14px;width:100%;max-width:100%;box-sizing:border-box;overflow-x:auto;overflow-y:hidden;padding:12px max(12px,calc((100% - 390px)/2)) 18px;scroll-snap-type:x mandatory;scroll-behavior:smooth;scrollbar-width:none;overscroll-behavior-x:contain}
    .ep-public .ep-store-promo-track::-webkit-scrollbar{display:none}
-   .ep-public .ep-store-promo-track>.ep-store-promo-slide{flex:0 0 min(82%,620px);width:min(82%,620px);min-width:0;scroll-snap-align:center;scroll-snap-stop:always;transform:scale(.93);transform-origin:center;opacity:.76;transition:transform .28s ease,opacity .28s ease,border-color .28s ease,box-shadow .28s ease;border-color:#56303a;box-shadow:0 12px 35px #0008}
-   .ep-public .ep-store-promo-track>.ep-store-promo-slide.is-active{transform:scale(1);opacity:1;border-color:#ff4057;box-shadow:0 0 0 1px #ff344b55,0 0 32px #ed142c35,0 24px 55px #000b}
-   .ep-public .ep-store-promo-track>.ep-store-promo-slide .ep-store-product-image{height:260px!important;min-height:260px!important;max-height:260px;flex:0 0 260px!important;background:radial-gradient(ellipse at center,#38202a,#111114 72%)}
-   .ep-public .ep-store-promo-track>.ep-store-promo-slide .ep-store-product-image img{filter:drop-shadow(0 12px 15px #0009)}
-   .ep-public .ep-store-promo-track>.ep-store-promo-slide .ep-store-product-body{padding:20px}
-   .ep-public .ep-store-promo-track>.ep-store-promo-slide.is-active .ep-store-promo-price{border-color:#ff4057;box-shadow:inset 0 0 22px #ed142c1a,0 0 18px #ed142c18}
-   .ep-store-promo-arrow{position:absolute;z-index:2;top:42%;width:44px;height:44px;display:grid;place-items:center;border:1px solid #ff5267;border-radius:50%;background:#170a0eeb;color:#fff;box-shadow:0 0 22px #ed142c55;cursor:pointer}
-   .ep-store-promo-arrow:disabled{opacity:.35;cursor:default}
-   .ep-store-promo-prev{left:8px}
-   .ep-store-promo-next{right:8px}
+   .ep-public .ep-store-promo-track>.ep-store-promo-slide{box-sizing:border-box;flex:0 0 min(82%,390px);width:min(82%,390px);min-width:0;max-width:390px;overflow:hidden;scroll-snap-align:center;scroll-snap-stop:always;transform:scale(.96);transform-origin:center;opacity:.82;transition:transform .25s ease,opacity .25s ease,border-color .25s ease,box-shadow .25s ease;border-color:#493039;box-shadow:0 10px 28px #0007}
+   .ep-public .ep-store-promo-track>.ep-store-promo-slide.is-active{transform:scale(1);opacity:1;border-color:#d9475b;box-shadow:0 0 0 1px #ff344b30,0 8px 24px #ed142c20,0 18px 38px #0009}
+   .ep-public .ep-store-promo-track>.ep-store-promo-slide .ep-store-product-image{box-sizing:border-box;width:100%;height:180px!important;min-height:180px!important;max-height:180px;flex:0 0 180px!important;padding:12px!important;background:radial-gradient(ellipse at center,#261b20,#111114 72%)}
+   .ep-public .ep-store-promo-track>.ep-store-promo-slide .ep-store-product-image img{filter:drop-shadow(0 8px 10px #0008)}
+   .ep-public .ep-store-promo-track>.ep-store-promo-slide .ep-store-product-body{box-sizing:border-box;display:flex;flex-direction:column;gap:0;min-width:0;width:100%;padding:14px}
+   .ep-public .ep-store-promo-track>.ep-store-promo-slide .ep-store-product-body>*{min-width:0;max-width:100%;overflow-wrap:anywhere}
+   .ep-public .ep-store-promo-track>.ep-store-promo-slide .ep-store-product-body .ep-store-promo-badge{align-self:flex-start;font-size:10px;padding:5px 9px}
+   .ep-public .ep-store-promo-track>.ep-store-promo-slide .ep-store-product-brand{margin-top:7px!important}
+   .ep-public .ep-store-promo-track>.ep-store-promo-slide h3{font-size:15px;line-height:1.3;min-height:0;margin:6px 0 8px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+   .ep-public .ep-store-promo-track>.ep-store-promo-slide .ep-store-product-desc{display:none}
+   .ep-public .ep-store-promo-track>.ep-store-promo-slide .ep-store-promo-prices{display:grid;grid-template-columns:1fr;gap:7px;margin:6px 0 2px}
+   .ep-public .ep-store-promo-track>.ep-store-promo-slide .ep-store-normal-price{padding:7px 9px}
+   .ep-public .ep-store-promo-track>.ep-store-promo-slide .ep-store-promo-price{padding:8px 10px}
+   .ep-public .ep-store-promo-track>.ep-store-promo-slide .ep-store-promo-price .ep-store-price-current{font-size:21px;line-height:1.15;flex-wrap:wrap}
+   .ep-public .ep-store-promo-track>.ep-store-promo-slide .ep-store-stock{font-size:11px;margin:8px 0 10px}
+   .ep-public .ep-store-promo-track>.ep-store-promo-slide .ep-store-add{min-height:41px;font-size:13px;border-radius:10px}
+   .ep-store-promo-arrow{position:absolute;z-index:2;top:39%;width:36px;height:36px;display:grid;place-items:center;border:1px solid #c94a5d;border-radius:50%;background:#151014ed;color:#fff;box-shadow:0 5px 15px #0008;cursor:pointer}
+   .ep-store-promo-arrow:disabled{opacity:.3;cursor:default}
+   .ep-store-promo-prev{left:5px}
+   .ep-store-promo-next{right:5px}
    .ep-store-promo-next svg{transform:rotate(180deg)}
-   .ep-store-promo-dots{display:flex;justify-content:center;align-items:center;gap:9px;padding:0 0 8px}
-   .ep-store-promo-dots button{width:8px;height:8px;padding:0;border:0;border-radius:50%;background:#777;cursor:pointer;transition:width .2s,background .2s,box-shadow .2s}
-   .ep-store-promo-dots button.active{width:23px;border-radius:99px;background:#ff344d;box-shadow:0 0 12px #ed142c99}
+   .ep-store-promo-dots{display:flex;justify-content:center;align-items:center;gap:8px;padding:0 0 5px}
+   .ep-store-promo-dots button{width:7px;height:7px;padding:0;border:0;border-radius:50%;background:#666;cursor:pointer;transition:width .2s,background .2s}
+   .ep-store-promo-dots button.active{width:19px;border-radius:99px;background:#ef4058;box-shadow:0 0 8px #ed142c66}
    @media(max-width:640px){
-    .ep-public .ep-store-promo-track{gap:10px;padding:12px 7% 20px}
-    .ep-public .ep-store-promo-track>.ep-store-promo-slide{flex-basis:86%;width:86%;transform:scale(.95)}
+    .ep-public .ep-store-promo-track{gap:10px;padding:10px calc((100% - min(78vw,320px))/2) 16px}
+    .ep-public .ep-store-promo-track>.ep-store-promo-slide{flex:0 0 min(78vw,320px);width:min(78vw,320px);max-width:320px;transform:scale(.97)}
     .ep-public .ep-store-promo-track>.ep-store-promo-slide.is-active{transform:scale(1)}
-    .ep-public .ep-store-promo-track>.ep-store-promo-slide .ep-store-product-image{height:185px!important;min-height:185px!important;max-height:185px;flex-basis:185px!important;padding:9px!important}
-    .ep-public .ep-store-promo-track>.ep-store-promo-slide .ep-store-product-body{padding:13px}
-    .ep-public .ep-store-promo-track>.ep-store-promo-slide h3{font-size:14px;min-height:0;max-height:2.7em}
-    .ep-public .ep-store-promo-track>.ep-store-promo-slide .ep-store-promo-price .ep-store-price-current{font-size:21px}
-    .ep-store-promo-arrow{width:36px;height:36px;top:37%}
-    .ep-store-promo-prev{left:2px}.ep-store-promo-next{right:2px}
+    .ep-public .ep-store-promo-track>.ep-store-promo-slide .ep-store-product-image{height:138px!important;min-height:138px!important;max-height:138px;flex-basis:138px!important;padding:9px!important}
+    .ep-public .ep-store-promo-track>.ep-store-promo-slide .ep-store-product-body{padding:11px}
+    .ep-public .ep-store-promo-track>.ep-store-promo-slide h3{font-size:13px;line-height:1.25;margin:5px 0 6px}
+    .ep-public .ep-store-promo-track>.ep-store-promo-slide .ep-store-normal-price span,.ep-public .ep-store-promo-track>.ep-store-promo-slide .ep-store-promo-price>span{font-size:8px}
+    .ep-public .ep-store-promo-track>.ep-store-promo-slide .ep-store-normal-price s{font-size:12px}
+    .ep-public .ep-store-promo-track>.ep-store-promo-slide .ep-store-promo-price .ep-store-price-current{font-size:19px}
+    .ep-store-promo-arrow{width:32px;height:32px;top:34%}
+    .ep-store-promo-prev{left:3px}.ep-store-promo-next{right:3px}
    }
    @media(prefers-reduced-motion:reduce){.ep-public .ep-store-promo-track{scroll-behavior:auto}.ep-public .ep-store-promo-track>.ep-store-promo-slide,.ep-store-promo-dots button{transition:none}}
    /* Promoções usam exatamente a mesma grade e proporção dos cards comuns */
