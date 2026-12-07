@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Flame, Plus, Pencil, XCircle, RefreshCw, Tag } from 'lucide-react'
+import { Flame, Plus, Pencil, XCircle, RefreshCw, Tag, Search, Image as ImageIcon } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 
-type Product = { id:string; name:string; sku:string|null; sale_price:number; promotion_price:number|null; promotion_starts_at:string|null; promotion_ends_at:string|null; stock_quantity:number; show_in_catalog:boolean; is_active:boolean }
+type Product = { id:string; name:string; sku:string|null; image_url:string|null; sale_price:number; promotion_price:number|null; promotion_starts_at:string|null; promotion_ends_at:string|null; stock_quantity:number; show_in_catalog:boolean; is_active:boolean }
 type Props = { companyId:string }
 const money=(n:number)=>Number(n||0).toLocaleString('pt-BR',{style:'currency',currency:'BRL'})
 const localDate=(value:string|null)=>value?new Date(value).toLocaleString('pt-BR'):'Sem término'
@@ -14,6 +14,7 @@ export default function EpartsPromotionsPanel({companyId}:Props){
  const [error,setError]=useState('')
  const [notice,setNotice]=useState('')
  const [selectedId,setSelectedId]=useState('')
+ const [productSearch,setProductSearch]=useState('')
  const [price,setPrice]=useState('')
  const [starts,setStarts]=useState('')
  const [ends,setEnds]=useState('')
@@ -21,15 +22,16 @@ export default function EpartsPromotionsPanel({companyId}:Props){
  const load=useCallback(async()=>{
   if(!supabase)return
   setLoading(true);setError('')
-  const {data,error}=await supabase.from('eparts_products').select('id,name,sku,sale_price,promotion_price,promotion_starts_at,promotion_ends_at,stock_quantity,show_in_catalog,is_active').eq('company_id',companyId).order('name')
+  const {data,error}=await supabase.from('eparts_products').select('id,name,sku,image_url,sale_price,promotion_price,promotion_starts_at,promotion_ends_at,stock_quantity,show_in_catalog,is_active').eq('company_id',companyId).order('name')
   if(error)setError('Não foi possível carregar os produtos: '+error.message)
   else setProducts((data||[]) as Product[])
   setLoading(false)
  },[companyId])
  useEffect(()=>{void load()},[load])
  const selected=products.find(p=>p.id===selectedId)
+ const filteredProducts=products.filter(p=>p.is_active&&(`${p.name} ${p.sku||''}`).toLocaleLowerCase('pt-BR').includes(productSearch.trim().toLocaleLowerCase('pt-BR')))
  const offers=useMemo(()=>products.filter(p=>p.promotion_price!==null&&Number(p.promotion_price)>0),[products])
- const clearForm=()=>{setSelectedId('');setPrice('');setStarts('');setEnds('');setEditing(false)}
+ const clearForm=()=>{setSelectedId('');setProductSearch('');setPrice('');setStarts('');setEnds('');setEditing(false)}
  const choose=(p:Product)=>{setSelectedId(p.id);setPrice(String(p.promotion_price??''));setStarts(p.promotion_starts_at?new Date(p.promotion_starts_at).toISOString().slice(0,16):'');setEnds(p.promotion_ends_at?new Date(p.promotion_ends_at).toISOString().slice(0,16):'');setEditing(true);setError('');setNotice('')}
  const save=async(e:React.FormEvent)=>{e.preventDefault();if(!supabase||!selected)return
   const amount=Number(price)
@@ -64,13 +66,25 @@ export default function EpartsPromotionsPanel({companyId}:Props){
   </div>
   <form onSubmit={save} style={{padding:18,border:'1px solid rgba(216,179,106,.2)',borderRadius:14,display:'grid',gap:13}}>
    <b style={{display:'flex',alignItems:'center',gap:8}}><Plus size={17}/> {editing?'Editar promoção':'Adicionar produto em promoção'}</b>
+   <label style={{display:'grid',gap:6,fontSize:13}}>Procurar produto pelo nome ou SKU
+    <div style={{position:'relative'}}>
+     <Search size={17} style={{position:'absolute',left:12,top:14,color:'#aaa'}}/>
+     <input type="search" value={productSearch} onChange={e=>setProductSearch(e.target.value)} placeholder="Digite o nome ou código do produto..." style={{paddingLeft:38}}/>
+    </div>
+   </label>
    <label style={{display:'grid',gap:6,fontSize:13}}>Produto existente
     <select required value={selectedId} onChange={e=>{const p=products.find(x=>x.id===e.target.value);if(p){setSelectedId(p.id);setPrice('');setStarts('');setEnds('');setEditing(false)}}} style={{minHeight:44}}>
-     <option value="">Selecione um produto do estoque</option>
-     {products.filter(p=>p.is_active).map(p=><option key={p.id} value={p.id}>{p.name} · {money(p.sale_price)} · estoque {p.stock_quantity}</option>)}
+     <option value="">Selecione um produto do estoque ({filteredProducts.length})</option>
+     {filteredProducts.map(p=><option key={p.id} value={p.id}>{p.name} · {money(p.sale_price)} · estoque {p.stock_quantity}</option>)}
     </select>
+    {productSearch&&filteredProducts.length===0&&<small style={{color:'#ff8793'}}>Nenhum produto encontrado com esse nome ou SKU.</small>}
    </label>
-   {selected&&<div style={{padding:12,background:'#111',borderRadius:10,fontSize:13}}>Preço normal: <b>{money(selected.sale_price)}</b> · Estoque: <b>{selected.stock_quantity}</b></div>}
+   {selected&&<div style={{display:'grid',gridTemplateColumns:'104px minmax(0,1fr)',gap:14,alignItems:'center',padding:12,background:'#111',border:'1px solid rgba(216,179,106,.2)',borderRadius:12}}>
+    <div style={{width:104,height:104,borderRadius:10,overflow:'hidden',background:'#1b1b1b',display:'grid',placeItems:'center',border:'1px solid #393939'}}>
+     {selected.image_url?<img src={selected.image_url} alt={selected.name} style={{width:'100%',height:'100%',objectFit:'contain'}}/>:<div style={{display:'grid',justifyItems:'center',gap:5,color:'#888'}}><ImageIcon size={28}/><small>Sem foto</small></div>}
+    </div>
+    <div style={{minWidth:0}}><b style={{display:'block',overflowWrap:'anywhere'}}>{selected.name}</b><small style={{display:'block',color:'#aaa',marginTop:5}}>{selected.sku||'Sem SKU'}</small><div style={{marginTop:7,fontSize:13}}>Preço normal: <b>{money(selected.sale_price)}</b></div><div style={{fontSize:13}}>Estoque: <b>{selected.stock_quantity}</b></div></div>
+   </div>}
    <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(190px,1fr))',gap:12}}>
     <label style={{display:'grid',gap:6,fontSize:13}}>Preço promocional (R$)<input required type="number" min="0.01" step="0.01" value={price} onChange={e=>setPrice(e.target.value)} placeholder="Ex.: 29,90"/></label>
     <label style={{display:'grid',gap:6,fontSize:13}}>Início da promoção<input type="datetime-local" value={starts} onChange={e=>setStarts(e.target.value)}/></label>
