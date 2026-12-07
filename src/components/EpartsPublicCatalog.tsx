@@ -86,13 +86,19 @@ export default function EpartsPublicCatalog(){
   return discountPercent(b)-discountPercent(a)
  })
  const regularVisible=visible.filter(p=>!promotionIsActive(p))
+ function scrollPromoToIndex(index:number){
+  const track=promoTrackRef.current
+  const slide=track?.children[index] as HTMLElement|undefined
+  if(!track||!slide)return
+  const left=slide.offsetLeft-(track.clientWidth-slide.offsetWidth)/2
+  track.scrollTo({left,behavior:'smooth'})
+ }
  useEffect(()=>{
   if(activePromotions.length<2||promoPaused)return
   const timer=window.setInterval(()=>{
    setActivePromoIndex(current=>{
     const next=(current+1)%activePromotions.length
-    const slide=promoTrackRef.current?.children[next] as HTMLElement|undefined
-    slide?.scrollIntoView({behavior:'smooth',block:'nearest',inline:'center'})
+    scrollPromoToIndex(next)
     return next
    })
   },4000)
@@ -102,8 +108,7 @@ export default function EpartsPublicCatalog(){
   if(!activePromotions.length)return
   const next=(index+activePromotions.length)%activePromotions.length
   setActivePromoIndex(next)
-  const slide=promoTrackRef.current?.children[next] as HTMLElement|undefined
-  slide?.scrollIntoView({behavior:'smooth',block:'nearest',inline:'center'})
+  scrollPromoToIndex(next)
  }
  function handlePromoScroll(){
   const track=promoTrackRef.current
