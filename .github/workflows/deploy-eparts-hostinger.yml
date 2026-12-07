@@ -2,9 +2,6 @@ name: Deploy Eparts to Hostinger
 
 on:
   workflow_dispatch:
-  push:
-    branches:
-      - eparts-dedicated-workspace
 
 permissions:
   contents: read
