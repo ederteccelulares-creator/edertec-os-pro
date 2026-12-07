@@ -80,7 +80,11 @@ export default function EpartsPublicCatalog(){
   })
   return ()=>window.cancelAnimationFrame(frame)
  },[search,loading,visible])
- const activePromotions=visible.filter(promotionIsActive)
+ const activePromotions=visible.filter(promotionIsActive).sort((a,b)=>{
+  const stockOrder=Number(Boolean(b.in_stock))-Number(Boolean(a.in_stock))
+  if(stockOrder!==0)return stockOrder
+  return discountPercent(b)-discountPercent(a)
+ })
  const regularVisible=visible.filter(p=>!promotionIsActive(p))
  useEffect(()=>{
   if(activePromotions.length<2||promoPaused)return
