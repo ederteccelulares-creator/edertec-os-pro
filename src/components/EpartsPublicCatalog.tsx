@@ -613,6 +613,31 @@ export default function EpartsPublicCatalog(){
     .ep-store-promo-prev{left:3px}.ep-store-promo-next{right:3px}
    }
    @media(prefers-reduced-motion:reduce){.ep-public .ep-store-promo-track{scroll-behavior:auto}.ep-public .ep-store-promo-track>.ep-store-promo-slide,.ep-store-promo-dots button{transition:none}}
+   /* Moldura neon aplicada somente aos cards normais do catálogo; carrossel preservado */
+   .ep-public .ep-store-products>.ep-store-product{
+    position:relative;
+    border:1px solid rgba(255,55,78,.72)!important;
+    box-shadow:0 0 0 1px rgba(255,35,60,.12),0 0 12px rgba(255,30,55,.2),inset 0 0 18px rgba(255,25,50,.07)!important;
+    transition:transform .24s ease,border-color .24s ease,box-shadow .24s ease!important;
+    animation:eparts-normal-card-glow 5s ease-in-out infinite;
+   }
+   .ep-public .ep-store-products>.ep-store-product:hover,
+   .ep-public .ep-store-products>.ep-store-product:focus-within{
+    transform:translateY(-4px);
+    border-color:#ff6678!important;
+    box-shadow:0 0 0 1px rgba(255,65,85,.3),0 0 10px rgba(255,35,60,.48),0 0 26px rgba(255,25,50,.28),inset 0 0 22px rgba(255,25,50,.1)!important;
+   }
+   .ep-public .ep-store-products>.ep-store-product .ep-store-product-image{
+    position:relative;
+    background:radial-gradient(ellipse at 50% 88%,rgba(255,25,55,.19),transparent 58%),radial-gradient(ellipse at center,#292025,#111114 70%);
+   }
+   @keyframes eparts-normal-card-glow{
+    0%,100%{box-shadow:0 0 0 1px rgba(255,35,60,.1),0 0 9px rgba(255,30,55,.15),inset 0 0 14px rgba(255,25,50,.05)}
+    50%{box-shadow:0 0 0 1px rgba(255,65,85,.22),0 0 16px rgba(255,30,55,.28),inset 0 0 18px rgba(255,25,50,.08)}
+   }
+   @media(prefers-reduced-motion:reduce){
+    .ep-public .ep-store-products>.ep-store-product{animation:none;transition:none!important}
+   }
    /* Promoções usam exatamente a mesma grade e proporção dos cards comuns */
    .ep-public .ep-store-promo-grid{display:grid;align-items:stretch}
    .ep-public .ep-store-promo-grid>.ep-store-product{display:flex;flex-direction:column;min-width:0;height:100%}
