@@ -527,6 +527,24 @@ export default function EpartsPublicCatalog(){
     .ep-public .ep-store-product h3{min-height:2.6em;max-height:2.6em}
    }
       `}
+
+   /* Promoções usam exatamente a mesma grade e proporção dos cards comuns */
+   .ep-public .ep-store-promo-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,245px),1fr));gap:18px;align-items:stretch}
+   .ep-public .ep-store-promo-grid>.ep-store-product{display:flex;flex-direction:column;min-width:0;height:100%}
+   .ep-public .ep-store-promo-grid>.ep-store-product .ep-store-product-image{width:100%;height:220px!important;min-height:220px!important;max-height:220px;flex:0 0 220px!important;padding:10px!important;overflow:hidden!important}
+   .ep-public .ep-store-promo-grid>.ep-store-product .ep-store-product-body{display:flex;flex:1 1 auto;flex-direction:column;min-width:0;padding:17px}
+   .ep-public .ep-store-promo-grid>.ep-store-product h3{min-height:2.7em;max-height:2.7em;overflow:hidden}
+   @media(max-width:640px){
+    .ep-public .ep-store-promo-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:10px}
+    .ep-public .ep-store-promo-grid>.ep-store-product{border-radius:13px}
+    .ep-public .ep-store-promo-grid>.ep-store-product .ep-store-product-image{height:150px!important;min-height:150px!important;max-height:150px;flex-basis:150px!important;padding:9px!important}
+    .ep-public .ep-store-promo-grid>.ep-store-product .ep-store-product-body{padding:10px}
+    .ep-public .ep-store-promo-grid>.ep-store-product h3{font-size:12px;line-height:1.3;min-height:2.6em;max-height:2.6em;margin:6px 0}
+    .ep-public .ep-store-promo-grid>.ep-store-product .ep-store-product-desc{font-size:9px;min-height:26px}
+    .ep-public .ep-store-promo-grid>.ep-store-product .ep-store-product-price-current{font-size:17px}
+    .ep-public .ep-store-promo-grid>.ep-store-product .ep-store-stock{font-size:9px;margin:7px 0 10px}
+    .ep-public .ep-store-promo-grid>.ep-store-product .ep-store-add{min-height:38px;border-radius:9px;font-size:10px}
+   }
    </style>
   <header className="ep-store-header"><div className="ep-store-head-inner">
    <button className="ep-store-mobile-menu-button" onClick={()=>setMobileMenu(v=>!v)} aria-label={mobileMenu?'Fechar menu':'Abrir menu'}>{mobileMenu?<X size={23}/>:<Menu size={23}/>}</button>
