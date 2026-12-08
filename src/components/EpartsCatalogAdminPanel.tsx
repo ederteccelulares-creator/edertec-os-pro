@@ -447,6 +447,17 @@ export default function EpartsCatalogAdminPanel({companyId,companyName='EPARTS',
     }catch(e){setError(e instanceof Error?e.message:'Não foi possível atualizar a solicitação.')}
     finally{setBusy(false)}
   }
+  function pullPendingSupplierBalance(){
+    if(!payoutForm.supplierId){setError('Selecione um fornecedor antes de puxar o saldo pendente.');return}
+    if(payoutForm.saleId){setError('Para puxar o saldo geral, deixe o campo de pedido como Repasse geral do fornecedor.');return}
+    const balance=supplierBalances.find(item=>item.supplier_id===payoutForm.supplierId)
+    const pending=Math.max(0,Number(balance?.pending_amount||0))
+    if(pending<=0){setError('Este fornecedor não possui valor pendente disponível para repasse.');return}
+    setPayoutForm(v=>({...v,amount:pending.toFixed(2)}))
+    setError('')
+    setNotice('Valor pendente de '+money(pending)+' preenchido no repasse. Confira antes de registrar o pagamento.')
+  }
+
   async function savePayout(event:FormEvent){
     event.preventDefault();if(!supabase)return
     const amount=Number(payoutForm.amount)
@@ -800,7 +811,7 @@ export default function EpartsCatalogAdminPanel({companyId,companyName='EPARTS',
     {tab==='payouts'&&<form className="company-form" onSubmit={savePayout}>
       <div className="company-form-grid">
         <label>Fornecedor<select required value={payoutForm.supplierId} onChange={e=>setPayoutForm(v=>({...v,supplierId:e.target.value}))}><option value="">Selecione</option>{suppliers.map(s=><option key={s.id} value={s.id}>{s.name}</option>)}</select></label>
-        <label>Valor do repasse (R$)<input type="number" min="0.01" step="0.01" required value={payoutForm.amount} onChange={e=>setPayoutForm(v=>({...v,amount:e.target.value}))}/></label>
+        <label>Valor do repasse (R$)<div style={{display:'flex',gap:8,alignItems:'center',flexWrap:'wrap'}}><input style={{flex:'1 1 150px'}} type="number" min="0.01" step="0.01" required value={payoutForm.amount} onChange={e=>setPayoutForm(v=>({...v,amount:e.target.value}))}/><button type="button" className="company-secondary" disabled={busy||!payoutForm.supplierId||Boolean(payoutForm.saleId)} onClick={pullPendingSupplierBalance}>Puxar valor pendente</button></div><small>{payoutForm.supplierId?('Pendente disponível: '+money(Number(supplierBalances.find(item=>item.supplier_id===payoutForm.supplierId)?.pending_amount||0))):'Selecione um fornecedor para consultar o saldo pendente.'}{payoutForm.saleId?' · Desvincule o pedido para puxar o saldo geral.':''}</small></label>
         <label>Vincular a um pedido (opcional)<select value={payoutForm.saleId} onChange={e=>setPayoutForm(v=>({...v,saleId:e.target.value}))}><option value="">Repasse geral do fornecedor</option>{sales.filter(s=>s.payment_status==='paid'&&s.status!=='cancelled').map(s=><option key={s.id} value={s.id}>Pedido #{s.order_number} · {s.customer_name||'Cliente'} · {money(s.supplier_amount)}</option>)}</select><small>O sistema confere o saldo desse fornecedor especificamente no pedido.</small></label>
         <label>Forma de pagamento<select value={payoutForm.paymentMethod} onChange={e=>setPayoutForm(v=>({...v,paymentMethod:e.target.value}))}><option value="pix">PIX</option><option value="cash">Dinheiro</option><option value="transfer">Transferência</option><option value="bank_slip">Boleto</option><option value="card">Cartão</option><option value="other">Outro</option></select></label>
         <label>Referência<input value={payoutForm.reference} onChange={e=>setPayoutForm(v=>({...v,reference:e.target.value}))} placeholder="ID da transação ou pedido"/></label>
