@@ -2,11 +2,14 @@ import {useCallback,useEffect,useMemo,useState} from 'react'
 import {Barcode, Minus, Plus, Search, ShoppingCart, Trash2, Printer, RefreshCw, CheckCircle2, ScanBarcode, CreditCard, Banknote, QrCode, PackageCheck} from 'lucide-react'
 import {supabase} from '../lib/supabase'
 
-type Product={id:string;name:string;sku:string|null;barcode:string|null;sale_price:number;stock_quantity:number;image_url:string|null}
+type Product={id:string;name:string;sku:string|null;barcode:string|null;sale_price:number;promotion_price:number|null;promotion_starts_at:string|null;promotion_ends_at:string|null;stock_quantity:number;image_url:string|null}
 type CartLine={product:Product;quantity:number}
 type Customer={id:string;name:string;phone:string|null}
 type Props={companyId:string}
+type ReceiptLine={id:string;product_name:string;quantity:number;unit_price:number;line_total:number}
 const money=(v:number)=>Number(v||0).toLocaleString('pt-BR',{style:'currency',currency:'BRL'})
+const effectivePrice=(p:Product,now=Date.now())=>p.promotion_price!==null&&Number(p.promotion_price)>0&&(!p.promotion_starts_at||new Date(p.promotion_starts_at).getTime()<=now)&&(!p.promotion_ends_at||new Date(p.promotion_ends_at).getTime()>now)?Number(p.promotion_price):Number(p.sale_price)
+const hasActivePromotion=(p:Product,now=Date.now())=>effectivePrice(p,now)<Number(p.sale_price)
 
 export default function EpartsPOS({companyId}:Props){
  const [products,setProducts]=useState<Product[]>([])
@@ -28,15 +31,15 @@ export default function EpartsPOS({companyId}:Props){
  const [error,setError]=useState('')
  const [notice,setNotice]=useState('')
  const [photoPreview,setPhotoPreview]=useState<Product|null>(null)
- const [lastSale,setLastSale]=useState<{id:string;number:number;total:number;items:CartLine[];customer:string;payment:string}|null>(null)
+ const [lastSale,setLastSale]=useState<{id:string;number:number;total:number;items:ReceiptLine[];customer:string;payment:string}|null>(null)
  const load=useCallback(async()=>{
   if(!supabase)return
   setLoading(true);setError('')
   const [productResult,customerResult]=await Promise.all([
-   supabase.from('eparts_products').select('id,name,sku,barcode,sale_price,stock_quantity,image_url').eq('company_id',companyId).eq('is_active',true).order('name'),
+   supabase.from('eparts_products').select('id,name,sku,barcode,sale_price,promotion_price,promotion_starts_at,promotion_ends_at,stock_quantity,image_url').eq('company_id',companyId).eq('is_active',true).order('name'),
    supabase.from('eparts_customers').select('id,name,phone').eq('company_id',companyId).order('name')
   ])
-  if(productResult.error)setError(productResult.error.message);else setProducts((productResult.data||[]) as Product[])
+  if(productResult.error)setError(productResult.error.message);else {const fresh=(productResult.data||[]) as Product[];setProducts(fresh);const byId=new Map(fresh.map(p=>[p.id,p]));setCart(old=>old.map(line=>byId.has(line.product.id)?{...line,product:byId.get(line.product.id)!}:line))}
   if(customerResult.error)setError(customerResult.error.message);else setCustomers((customerResult.data||[]) as Customer[])
   setLoading(false)
  },[companyId])
@@ -49,7 +52,7 @@ export default function EpartsPOS({companyId}:Props){
   } catch { /* armazenamento indisponível */ }
  },[companyId,cart,selectedCustomer,search,payment,customer,discount])
  const filtered=useMemo(()=>{const q=search.trim().toLocaleLowerCase('pt-BR');return q?products.filter(p=>p.name.toLocaleLowerCase('pt-BR').includes(q)||(p.sku||'').toLocaleLowerCase('pt-BR').includes(q)||(p.barcode||'').toLocaleLowerCase('pt-BR').includes(q)):[]},[products,search])
- const subtotal=cart.reduce((s,l)=>s+l.product.sale_price*l.quantity,0)
+ const subtotal=cart.reduce((s,l)=>s+effectivePrice(l.product)*l.quantity,0)
  const discountValue=Math.max(0,Number(discount)||0)
  const total=Math.max(0,subtotal-discountValue)
  function add(p:Product){setError('');setCart(old=>{const line=old.find(x=>x.product.id===p.id);const qty=(line?.quantity||0)+1;if(qty>p.stock_quantity){setError('Estoque insuficiente para '+p.name+'.');return old}return line?old.map(x=>x.product.id===p.id?{...x,quantity:qty}:x):[...old,{product:p,quantity:1}]})}
@@ -63,8 +66,8 @@ export default function EpartsPOS({companyId}:Props){
    const {data,error}=await supabase.rpc('eparts_finalize_pos_sale',{p_company_id:companyId,p_items:cart.map(x=>({product_id:x.product.id,quantity:x.quantity})),p_payment_method:payment,p_customer_name:(customers.find(c=>c.id===selectedCustomer)?.name||customer.trim()||'Consumidor final'),p_discount:discountValue,p_notes:null})
    if(error)throw error
    const saleId=String(data)
-   const {data:sale}=await supabase.from('eparts_sales').select('id,order_number,total_amount').eq('company_id',companyId).eq('id',saleId).single()
-   setLastSale({id:saleId,number:Number(sale?.order_number||0),total:Number(sale?.total_amount||total),items:cart,customer:(customers.find(c=>c.id===selectedCustomer)?.name||customer.trim()||'Consumidor final'),payment})
+   const [{data:sale},{data:saleItems}]=await Promise.all([supabase.from('eparts_sales').select('id,order_number,total_amount').eq('company_id',companyId).eq('id',saleId).single(),supabase.from('eparts_sale_items').select('id,product_name,quantity,unit_price,line_total').eq('company_id',companyId).eq('sale_id',saleId).order('created_at')])
+   setLastSale({id:saleId,number:Number(sale?.order_number||0),total:Number(sale?.total_amount??total),items:(saleItems||[]) as ReceiptLine[],customer:(customers.find(c=>c.id===selectedCustomer)?.name||customer.trim()||'Consumidor final'),payment})
    setNotice('Venda finalizada! O estoque foi baixado automaticamente.')
    setCart([]);setCustomer('');setSelectedCustomer('');setDiscount('0');try{window.localStorage.removeItem('eparts-pos-draft:'+companyId)}catch{};await load()
   }catch(e){setError(e instanceof Error?e.message:'Não foi possível finalizar a venda.')}
@@ -268,12 +271,12 @@ export default function EpartsPOS({companyId}:Props){
   </div>
   <div className="pos-products">{loading?<p className="pos-empty">Carregando produtos...</p>:search.trim()?filtered.map(p=>{const line=cart.find(x=>x.product.id===p.id);return <article className="pos-product" key={p.id}>
     {p.image_url?<button className="pos-product-image" type="button" onClick={()=>setPhotoPreview(p)} aria-label={'Ver foto inteira de '+p.name} title="Toque para ampliar"><img src={p.image_url} alt={p.name}/></button>:<div className="pos-product-image"><PackageCheck size={35}/></div>}
-    <div className="pos-product-info"><b>{p.name}</b><small>Estoque disponível: {p.stock_quantity} un</small>{p.sku&&<span className="pos-sku">SKU: {p.sku}</span>}<strong>{money(p.sale_price)}</strong></div>
+    <div className="pos-product-info"><b>{p.name}</b><small>Estoque disponível: {p.stock_quantity} un</small>{p.sku&&<span className="pos-sku">SKU: {p.sku}</span>}{hasActivePromotion(p)?<><strong style={{color:'#ff8793'}}>{money(effectivePrice(p))}</strong><small style={{textDecoration:'line-through',color:'#aaa'}}>{money(p.sale_price)} · PROMOÇÃO</small></>:<strong>{money(p.sale_price)}</strong>}</div>
     <div className="pos-product-controls"><div className="pos-qty"><button onClick={()=>change(p.id,-1)} disabled={!line} aria-label="Diminuir quantidade"><Minus size={18}/></button><span>{line?.quantity||0}</span><button onClick={()=>add(p)} disabled={p.stock_quantity<= (line?.quantity||0)} aria-label="Aumentar quantidade"><Plus size={18}/></button></div><button className="pos-add" onClick={()=>add(p)} disabled={p.stock_quantity<= (line?.quantity||0)} aria-label="Adicionar ao carrinho"><Plus size={26}/></button></div>
    </article>}) : <p className="pos-empty">Digite o nome ou código para localizar produtos.</p>}{!loading&&search.trim()&&!filtered.length&&<p className="pos-empty">Nenhum produto encontrado.</p>}</div>
   <div className="pos-cart">
    <div className="pos-cart-head"><h3><ShoppingCart size={25}/> Carrinho ({cart.reduce((n,x)=>n+x.quantity,0)} itens)</h3><button className="pos-clear" onClick={()=>setCart([])} disabled={!cart.length}><Trash2 size={18}/> Limpar</button></div>
-   <div className="pos-cart-lines">{cart.map(line=><div className="pos-line" key={line.product.id}><span className="pos-line-name">{line.quantity}x&nbsp; {line.product.name}</span><div className="pos-line-tools"><button onClick={()=>change(line.product.id,-1)} aria-label="Diminuir"><Minus size={14}/></button><b>{line.quantity}</b><button onClick={()=>change(line.product.id,1)} aria-label="Aumentar"><Plus size={14}/></button><button onClick={()=>change(line.product.id,-line.quantity)} aria-label="Remover"><Trash2 size={14}/></button></div><b className="pos-line-price">{money(line.product.sale_price*line.quantity)}</b></div>)}</div>
+   <div className="pos-cart-lines">{cart.map(line=><div className="pos-line" key={line.product.id}><span className="pos-line-name">{line.quantity}x&nbsp; {line.product.name}</span><div className="pos-line-tools"><button onClick={()=>change(line.product.id,-1)} aria-label="Diminuir"><Minus size={14}/></button><b>{line.quantity}</b><button onClick={()=>change(line.product.id,1)} aria-label="Aumentar"><Plus size={14}/></button><button onClick={()=>change(line.product.id,-line.quantity)} aria-label="Remover"><Trash2 size={14}/></button></div><b className="pos-line-price">{money(effectivePrice(line.product)*line.quantity)}{hasActivePromotion(line.product)&&<small style={{display:'block',color:'#ff8793',textDecoration:'line-through'}}>{money(line.product.sale_price*line.quantity)}</small>}</b></div>)}</div>
    <label className="pos-field">Cliente cadastrado (opcional)<select value={selectedCustomer} onChange={e=>{setSelectedCustomer(e.target.value);setCustomer('')}}><option value="">Consumidor final / digitar abaixo</option>{customers.map(c=><option key={c.id} value={c.id}>{c.name}{c.phone?' · '+c.phone:''}</option>)}</select></label>
    {!selectedCustomer&&<label className="pos-field">Nome do cliente<input value={customer} onChange={e=>setCustomer(e.target.value)} placeholder="Nome do cliente avulso"/></label>}
    <label className="pos-field">Desconto (R$)<input type="number" min="0" step="0.01" value={discount} onChange={e=>setDiscount(e.target.value)}/></label>
@@ -284,7 +287,7 @@ export default function EpartsPOS({companyId}:Props){
   <button className="pos-final" disabled={busy||!cart.length} onClick={()=>void finish()}><ShoppingCart size={32}/>{busy?'Finalizando venda...':'Finalizar Venda'}</button>
   <div className="pos-stock-note"><CheckCircle2 size={34}/><span><b>Baixa automática de estoque.</b><br/>Ao finalizar a venda, o sistema atualiza o estoque e registra toda a movimentação.</span><PackageCheck size={35}/></div>
   {lastSale&&<div style={{display:'flex',gap:9,flexWrap:'wrap',marginTop:14}}><b>Venda #{lastSale.number} · {money(lastSale.total)}</b><button className="company-secondary" onClick={()=>printReceipt('thermal')}><Printer size={15}/> Térmica</button><button className="company-secondary" onClick={()=>printReceipt('a4')}><Printer size={15}/> A4</button></div>}
-  {lastSale&&<div className="pos-receipt"><center><b>EPARTS · COMPROVANTE DE VENDA</b><br/>Venda #{lastSale.number}</center><hr/>{lastSale.items.map(x=><p key={x.product.id}>{x.quantity}x {x.product.name} — {money(x.product.sale_price*x.quantity)}</p>)}<p>Cliente: {lastSale.customer}</p><p>Pagamento: {lastSale.payment.toUpperCase()}</p><hr/><b>Total: {money(lastSale.total)}</b><p>Obrigado pela preferência!</p></div>}
+  {lastSale&&<div className="pos-receipt"><center><b>EPARTS · COMPROVANTE DE VENDA</b><br/>Venda #{lastSale.number}</center><hr/>{lastSale.items.map(x=><p key={x.id}>{x.quantity}x {x.product_name} — {money(x.line_total)} ({money(x.unit_price)} un.)</p>)}<p>Cliente: {lastSale.customer}</p><p>Pagamento: {lastSale.payment.toUpperCase()}</p><hr/><b>Total: {money(lastSale.total)}</b><p>Obrigado pela preferência!</p></div>}
   {photoPreview&&<div className="pos-photo-overlay" role="presentation" onClick={()=>setPhotoPreview(null)}><div className="pos-photo-dialog" role="dialog" aria-modal="true" aria-label={'Foto do produto '+photoPreview.name} onClick={e=>e.stopPropagation()}><button type="button" className="pos-photo-close" onClick={()=>setPhotoPreview(null)} aria-label="Fechar">×</button><img src={photoPreview.image_url||''} alt={photoPreview.name}/><div className="pos-photo-title">{photoPreview.name}</div></div></div>}
  </section>
 }
