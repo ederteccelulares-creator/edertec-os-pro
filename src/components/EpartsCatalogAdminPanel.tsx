@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 import { createPortal } from 'react-dom'
-import { BadgePlus, Boxes, Package, RefreshCw, Truck, Wallet, Volume2, VolumeX, Paperclip, ExternalLink } from 'lucide-react'
+import { BadgePlus, Boxes, Package, RefreshCw, Truck, Wallet, Volume2, VolumeX, ExternalLink } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 
 type Customer = { id:string; name:string; email:string|null; phone:string|null; document:string|null; address:Record<string,unknown> }
