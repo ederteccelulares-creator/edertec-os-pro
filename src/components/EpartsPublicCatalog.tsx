@@ -5,7 +5,7 @@ import {supabase} from '../lib/supabase'
 const COMPANY_ID='336c5941-6f23-418e-968e-730442650d98'
 type Product={product_id:string;category_name:string|null;name:string;description:string|null;sku:string|null;image_url:string|null;sale_price:number;brand_name:string|null;stock_quantity:number;in_stock:boolean;promotion_price:number|null;promotion_starts_at:string|null;promotion_ends_at:string|null}
 type CartItem={product:Product;quantity:number}
-type CatalogSettings={header_image_url:string|null;hero_image_url:string|null;banner_image_url:string|null;category_images:Record<string,string>}
+type CatalogSettings={header_image_url:string|null;hero_image_url:string|null;banner_image_url:string|null;category_images:Record<string,string>;theme_id:string}
 const money=(v:number)=>Number(v||0).toLocaleString('pt-BR',{style:'currency',currency:'BRL'})
 const promotionIsActive=(p:Product)=>p.promotion_price!==null&&Number(p.promotion_price)>0&&Number(p.promotion_price)<Number(p.sale_price)&&(!p.promotion_starts_at||new Date(p.promotion_starts_at).getTime()<=Date.now())&&(!p.promotion_ends_at||new Date(p.promotion_ends_at).getTime()>Date.now())
 const productPrice=(p:Product)=>promotionIsActive(p)?Number(p.promotion_price):Number(p.sale_price)
@@ -17,7 +17,7 @@ export default function EpartsPublicCatalog(){
  const [activePromoIndex,setActivePromoIndex]=useState(0)
  const [promoPaused,setPromoPaused]=useState(false)
  const [catalogCategoryNames,setCatalogCategoryNames]=useState<string[]>([])
- const [catalogSettings,setCatalogSettings]=useState<CatalogSettings>({header_image_url:null,hero_image_url:null,banner_image_url:null,category_images:{}})
+ const [catalogSettings,setCatalogSettings]=useState<CatalogSettings>({header_image_url:null,hero_image_url:null,banner_image_url:null,category_images:{},theme_id:'premium'})
  const [cart,setCart]=useState<CartItem[]>([])
  const [search,setSearch]=useState('')
  const [category,setCategory]=useState('Todas')
@@ -41,13 +41,13 @@ export default function EpartsPublicCatalog(){
   if(error)setError('Não foi possível carregar os produtos. Tente novamente.')
   else setProducts((data||[]) as Product[])
   setCatalogCategoryNames((categoryRows||[]).map((row:any)=>row.name))
-  if(settingsData)setCatalogSettings({header_image_url:settingsData.header_image_url||null,hero_image_url:settingsData.hero_image_url||null,banner_image_url:settingsData.banner_image_url||null,category_images:(settingsData.category_images||{}) as Record<string,string>})
+  if(settingsData){const images=(settingsData.category_images||{}) as Record<string,string>;setCatalogSettings({header_image_url:settingsData.header_image_url||null,hero_image_url:settingsData.hero_image_url||null,banner_image_url:settingsData.banner_image_url||null,category_images:images,theme_id:images.__theme||'premium'})}
   setLoading(false)
  }
  useEffect(()=>{void load()},[])
  useEffect(()=>{if(!imagePreview)return;const onKey=(event:KeyboardEvent)=>{if(event.key==='Escape')setImagePreview(null)};window.addEventListener('keydown',onKey);return()=>window.removeEventListener('keydown',onKey)},[imagePreview])
  const categoryIcons:Record<string,any>={Capas:Smartphone,'Películas':Film,Carregadores:Plug,Cabos:Cable,Fones:Headphones,'Caixas de som':Speaker,Suportes:Package,Outros:Package}
- const visibleCategoryNames=Array.from(new Set([...catalogCategoryNames,...Object.keys(catalogSettings.category_images||{})]));
+ const visibleCategoryNames=Array.from(new Set([...catalogCategoryNames,...Object.keys(catalogSettings.category_images||{}).filter(name=>name!=='__theme')]));
  const categories=[{name:'Todas',icon:Smartphone},...visibleCategoryNames.map(name=>({name,icon:categoryIcons[name]||Package}))]
  const normalized=(value:string)=>value.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLocaleLowerCase('pt-BR').trim().replace(/\s+/g,' ')
  const categoryKeys=(value:string)=>{const key=normalized(value);return key==='cabo'||key==='cabos'?['cabo','cabos']:[key]}
@@ -174,7 +174,7 @@ export default function EpartsPublicCatalog(){
   }catch(err){setError(err instanceof Error?err.message:'Não foi possível finalizar o pedido. Confira seus dados e tente novamente.')}
   finally{setBusy(false)}
  }
- return <main className="ep-public">
+ return <main className="ep-public" data-theme={catalogSettings.theme_id}>
   {cartToast&&<div className="ep-store-cart-toast" role="status" aria-live="polite"><span aria-hidden="true">✓</span>{cartToast}</div>}
   <style>{`
    .ep-public{min-height:100vh;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);background:#08090b;color:#f7f4f2;font-family:Inter,system-ui,sans-serif;overflow-x:hidden}
@@ -657,6 +657,41 @@ export default function EpartsPublicCatalog(){
    }
       `}
 
+
+   /* Temas selecionáveis do catálogo EPARTS: alteram somente a apresentação pública. */
+   .ep-public[data-theme="clean-white"]{background:#f3f4f6;color:#20232a}
+   .ep-public[data-theme="clean-white"] .ep-store-header{background:rgba(255,255,255,.94);border-color:#e2e4e8}
+   .ep-public[data-theme="clean-white"] .ep-store-brand strong,.ep-public[data-theme="clean-white"] .ep-store-section-head h2,.ep-public[data-theme="clean-white"] .ep-store-promo-head h2{color:#20232a}
+   .ep-public[data-theme="clean-white"] .ep-store-brand small,.ep-public[data-theme="clean-white"] .ep-store-count{color:#687080}
+   .ep-public[data-theme="clean-white"] .ep-store-hero-box,.ep-public[data-theme="clean-white"] .ep-store-product,.ep-public[data-theme="clean-white"] .ep-store-category{background:linear-gradient(145deg,#fff,#eef0f3);border-color:#d8dce2;color:#20232a}
+   .ep-public[data-theme="clean-white"] .ep-store-hero p,.ep-public[data-theme="clean-white"] .ep-store-product-desc{color:#626b78}
+   .ep-public[data-theme="clean-white"] .ep-store-product-image{background:#f0f1f4;border-color:#e0e2e7}
+   .ep-public[data-theme="clean-white"] .ep-store-category-group-head{background:#fff;border-color:#e0d5d8}
+   .ep-public[data-theme="clean-white"] .ep-store-category-group-head h3,.ep-public[data-theme="clean-white"] .ep-store-product h3{color:#20232a}
+   .ep-public[data-theme="clean-white"] .ep-store-searchbar{background:#fff;border-color:#d8dce2}
+   .ep-public[data-theme="clean-white"] .ep-store-searchbar input{color:#20232a}
+   .ep-public[data-theme="clean-white"] .ep-store-benefit,.ep-public[data-theme="clean-white"] .ep-store-benefit b{color:#303744}
+   .ep-public[data-theme="black-gold"] .ep-store-brand strong,.ep-public[data-theme="black-gold"] .ep-store-kicker,.ep-public[data-theme="black-gold"] .ep-store-section-head small,.ep-public[data-theme="black-gold"] .ep-store-promo-head small{color:#d9b66a}
+   .ep-public[data-theme="black-gold"] .ep-store-cart,.ep-public[data-theme="black-gold"] .ep-store-add,.ep-public[data-theme="black-gold"] .ep-store-submit,.ep-public[data-theme="black-gold"] .ep-store-hero-cta{background:linear-gradient(120deg,#c69b45,#80601e);border-color:#d8b96d;color:#100d08}
+   .ep-public[data-theme="black-gold"] .ep-store-product,.ep-public[data-theme="black-gold"] .ep-store-category-group-head,.ep-public[data-theme="black-gold"] .ep-store-local{border-color:#80652f}
+   .ep-public[data-theme="black-gold"] .ep-store-product-price,.ep-public[data-theme="black-gold"] .ep-store-price-current{color:#e5c477}
+   .ep-public[data-theme="red-store"]{background:#fff7f7;color:#272126}
+   .ep-public[data-theme="red-store"] .ep-store-header{background:#fff;border-color:#f0d8dc}
+   .ep-public[data-theme="red-store"] .ep-store-brand strong,.ep-public[data-theme="red-store"] .ep-store-section-head h2,.ep-public[data-theme="red-store"] .ep-store-promo-head h2{color:#292126}
+   .ep-public[data-theme="red-store"] .ep-store-hero-box{background:linear-gradient(120deg,#a90e26,#ed263f);border-color:#ef5064}
+   .ep-public[data-theme="red-store"] .ep-store-hero p,.ep-public[data-theme="red-store"] .ep-store-kicker{color:#fff}
+   .ep-public[data-theme="red-store"] .ep-store-product,.ep-public[data-theme="red-store"] .ep-store-category{background:#fff;border-color:#f0cbd1;color:#292126}
+   .ep-public[data-theme="red-store"] .ep-store-product h3,.ep-public[data-theme="red-store"] .ep-store-category-group-head h3{color:#292126}
+   .ep-public[data-theme="red-store"] .ep-store-product-image{background:#f8eff1}
+   .ep-public[data-theme="red-store"] .ep-store-product-desc,.ep-public[data-theme="red-store"] .ep-store-count{color:#6c6266}
+   .ep-public[data-theme="tech-neon"] .ep-store-kicker,.ep-public[data-theme="tech-neon"] .ep-store-section-head small,.ep-public[data-theme="tech-neon"] .ep-store-promo-head small{color:#39b9ff}
+   .ep-public[data-theme="tech-neon"] .ep-store-cart,.ep-public[data-theme="tech-neon"] .ep-store-add,.ep-public[data-theme="tech-neon"] .ep-store-submit,.ep-public[data-theme="tech-neon"] .ep-store-hero-cta{background:linear-gradient(120deg,#087ac7,#064c91);border-color:#28aaff}
+   .ep-public[data-theme="tech-neon"] .ep-store-product,.ep-public[data-theme="tech-neon"] .ep-store-category-group-head,.ep-public[data-theme="tech-neon"] .ep-store-local{border-color:#176b9e}
+   .ep-public[data-theme="tech-neon"] .ep-store-product-price,.ep-public[data-theme="tech-neon"] .ep-store-price-current{color:#64caff}
+   .ep-public[data-theme="color-shop"] .ep-store-kicker,.ep-public[data-theme="color-shop"] .ep-store-section-head small,.ep-public[data-theme="color-shop"] .ep-store-promo-head small{color:#d4a8ff}
+   .ep-public[data-theme="color-shop"] .ep-store-cart,.ep-public[data-theme="color-shop"] .ep-store-add,.ep-public[data-theme="color-shop"] .ep-store-submit,.ep-public[data-theme="color-shop"] .ep-store-hero-cta{background:linear-gradient(120deg,#8b3dd1,#54218f);border-color:#b879f3}
+   .ep-public[data-theme="color-shop"] .ep-store-product,.ep-public[data-theme="color-shop"] .ep-store-category-group-head{border-color:#7146a3}
+   .ep-public[data-theme="color-shop"] .ep-store-product-price,.ep-public[data-theme="color-shop"] .ep-store-price-current{color:#facc15}
    </style>
   <header className="ep-store-header"><div className="ep-store-head-inner">
    <button className="ep-store-mobile-menu-button" onClick={()=>setMobileMenu(v=>!v)} aria-label={mobileMenu?'Fechar menu':'Abrir menu'}>{mobileMenu?<X size={23}/>:<Menu size={23}/>}</button>
