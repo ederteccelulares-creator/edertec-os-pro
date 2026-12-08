@@ -3,7 +3,15 @@ import { ImagePlus, RefreshCw, Trash2, ExternalLink, Check, Palette } from 'luci
 import { supabase } from '../lib/supabase'
 
 type Settings={header_image_url:string|null;hero_image_url:string|null;banner_image_url:string|null;category_images:Record<string,string>}
-const EMPTY:Settings={header_image_url:null,hero_image_url:null,banner_image_url:null,category_images:{}}\nconst THEMES=[\n {id:'premium',name:'EPARTS Premium',description:'Preto e vermelho com brilho discreto',colors:['#09090b','#ed142c','#f7f4f2']},\n {id:'clean-white',name:'Clean White',description:'Branco, cinza e vermelho minimalista',colors:['#f4f5f7','#ed142c','#20232a']},\n {id:'black-gold',name:'Black Gold',description:'Preto sofisticado com detalhes dourados',colors:['#080808','#c69b45','#f4e7c2']},\n {id:'red-store',name:'Red Store',description:'Vermelho vibrante e branco comercial',colors:['#fff7f7','#d71932','#252126']},\n {id:'tech-neon',name:'Tech Neon',description:'Visual tecnológico com azul neon',colors:['#080d18','#16a8ff','#e9f6ff']},\n {id:'color-shop',name:'Color Shop',description:'Cores vivas para uma loja descontraída',colors:['#171329','#a855f7','#facc15']}\n]
+const EMPTY:Settings={header_image_url:null,hero_image_url:null,banner_image_url:null,category_images:{}}
+const THEMES=[
+ {id:'premium',name:'EPARTS Premium',description:'Preto e vermelho com brilho discreto',colors:['#09090b','#ed142c','#f7f4f2']},
+ {id:'clean-white',name:'Clean White',description:'Branco, cinza e vermelho minimalista',colors:['#f4f5f7','#ed142c','#20232a']},
+ {id:'black-gold',name:'Black Gold',description:'Preto sofisticado com detalhes dourados',colors:['#080808','#c69b45','#f4e7c2']},
+ {id:'red-store',name:'Red Store',description:'Vermelho vibrante e branco comercial',colors:['#fff7f7','#d71932','#252126']},
+ {id:'tech-neon',name:'Tech Neon',description:'Visual tecnológico com azul neon',colors:['#080d18','#16a8ff','#e9f6ff']},
+ {id:'color-shop',name:'Color Shop',description:'Cores vivas para uma loja descontraída',colors:['#171329','#a855f7','#facc15']}
+]
 const CATEGORIES=['Capas','Películas','Carregadores','Cabos','Fones','Caixas de som','Suportes','Outros','FONTE','MOUSE','POWER BANK','ESTABELIZADOR','RING LIGHT']
 
 export default function EpartsCatalogAppearancePanel({companyId}:{companyId:string}){
@@ -11,7 +19,8 @@ export default function EpartsCatalogAppearancePanel({companyId}:{companyId:stri
  const [loading,setLoading]=useState(true)
  const [busy,setBusy]=useState('')
  const [error,setError]=useState('')
- const [notice,setNotice]=useState('')\n const [activeTheme,setActiveTheme]=useState('premium')
+ const [notice,setNotice]=useState('')
+ const [activeTheme,setActiveTheme]=useState('premium')
  useEffect(()=>{void load()},[companyId])
  async function load(){
   if(!supabase)return
@@ -27,7 +36,15 @@ export default function EpartsCatalogAppearancePanel({companyId}:{companyId:stri
   const {error}=await supabase.from('eparts_catalog_settings').upsert({company_id:companyId,...next,updated_at:new Date().toISOString()},{onConflict:'company_id'})
   if(error)throw error
  }
- async function applyTheme(themeId:string){\n  if(!supabase)return\n  const next:Settings={...settings,category_images:{...settings.category_images,__theme:themeId}}\n  setBusy('Aplicando tema');setError('');setNotice('')\n  try{await persist(next);setSettings(next);setActiveTheme(themeId);setNotice('Tema aplicado e publicado no catálogo EPARTS.')}\n  catch(e){setError(e instanceof Error?e.message:'Não foi possível aplicar o tema.')}\n  finally{setBusy('')}\n }\n async function upload(key:'header_image_url'|'hero_image_url'|'banner_image_url'|string,file?:File){
+ async function applyTheme(themeId:string){
+  if(!supabase)return
+  const next:Settings={...settings,category_images:{...settings.category_images,__theme:themeId}}
+  setBusy('Aplicando tema');setError('');setNotice('')
+  try{await persist(next);setSettings(next);setActiveTheme(themeId);setNotice('Tema aplicado e publicado no catálogo EPARTS.')}
+  catch(e){setError(e instanceof Error?e.message:'Não foi possível aplicar o tema.')}
+  finally{setBusy('')}
+ }
+ async function upload(key:'header_image_url'|'hero_image_url'|'banner_image_url'|string,file?:File){
   if(!file||!supabase)return
   if(!file.type.startsWith('image/')){setError('Selecione um arquivo de imagem.');return}
   if(file.size>5*1024*1024){setError('A imagem deve ter no máximo 5 MB.');return}
@@ -64,7 +81,18 @@ export default function EpartsCatalogAppearancePanel({companyId}:{companyId:stri
  return <section className="company-panel eparts-appearance-panel">
   <style>{`
    .eparts-appearance-panel{display:grid;gap:18px}
-   .eparts-appearance-intro{color:#aaa;font-size:13px;line-height:1.55;margin:0}\n   .eparts-theme-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px}\n   .eparts-theme-card{min-width:0;padding:12px;border:1px solid #403039;border-radius:14px;background:#111013;display:grid;gap:10px}\n   .eparts-theme-card.selected{border-color:#ed3449;box-shadow:0 0 0 1px #ed344933}\n   .eparts-theme-preview{height:76px;border-radius:9px;overflow:hidden;display:flex;border:1px solid #ffffff22}\n   .eparts-theme-preview span{flex:1}\n   .eparts-theme-card b{font-size:13px;color:#fff}\n   .eparts-theme-card small{font-size:11px;color:#aaa;line-height:1.35;min-height:29px}\n   .eparts-theme-card button{display:flex;align-items:center;justify-content:center;gap:7px;border:1px solid #ed3449;border-radius:9px;padding:9px;background:#a80e24;color:white;font-size:11px;font-weight:800;cursor:pointer}\n   .eparts-theme-card.selected button{background:#173322;border-color:#317b4d;color:#a6e9bb}\n   @media(max-width:850px){.eparts-theme-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}\n   @media(max-width:480px){.eparts-theme-grid{grid-template-columns:1fr 1fr}.eparts-theme-preview{height:56px}}
+   .eparts-appearance-intro{color:#aaa;font-size:13px;line-height:1.55;margin:0}
+   .eparts-theme-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px}
+   .eparts-theme-card{min-width:0;padding:12px;border:1px solid #403039;border-radius:14px;background:#111013;display:grid;gap:10px}
+   .eparts-theme-card.selected{border-color:#ed3449;box-shadow:0 0 0 1px #ed344933}
+   .eparts-theme-preview{height:76px;border-radius:9px;overflow:hidden;display:flex;border:1px solid #ffffff22}
+   .eparts-theme-preview span{flex:1}
+   .eparts-theme-card b{font-size:13px;color:#fff}
+   .eparts-theme-card small{font-size:11px;color:#aaa;line-height:1.35;min-height:29px}
+   .eparts-theme-card button{display:flex;align-items:center;justify-content:center;gap:7px;border:1px solid #ed3449;border-radius:9px;padding:9px;background:#a80e24;color:white;font-size:11px;font-weight:800;cursor:pointer}
+   .eparts-theme-card.selected button{background:#173322;border-color:#317b4d;color:#a6e9bb}
+   @media(max-width:850px){.eparts-theme-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+   @media(max-width:480px){.eparts-theme-grid{grid-template-columns:1fr 1fr}.eparts-theme-preview{height:56px}}
    .eparts-image-settings-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
    .eparts-image-setting{min-width:0;display:flex;gap:14px;align-items:center;padding:14px;border:1px solid #403039;border-radius:15px;background:linear-gradient(145deg,#191417,#101012)}
    .eparts-image-setting-preview{width:116px;height:88px;flex:none;overflow:hidden;border:1px dashed #68404a;border-radius:11px;background:#0b0b0d;display:grid;place-items:center;color:#ed5366}
@@ -81,7 +109,15 @@ export default function EpartsCatalogAppearancePanel({companyId}:{companyId:stri
    @media(max-width:680px){.eparts-image-settings-grid{grid-template-columns:1fr}.eparts-image-setting{padding:11px}.eparts-image-setting-preview{width:96px;height:78px}}
   `}</style>
   <div className="company-panel-head"><div><b>Imagens do catálogo</b><small>Personalize o visual da loja sem precisar alterar o código</small></div><button type="button" className="company-secondary" onClick={()=>void load()} disabled={loading||!!busy}><RefreshCw size={15}/> Atualizar</button></div>
-  <section className="eparts-theme-section">\n   <div className="company-panel-head"><div><b><Palette size={17} style={{display:'inline',verticalAlign:'middle',marginRight:7}}/>Temas do catálogo</b><small>Escolha um visual e publique com um clique</small></div></div>\n   <div className="eparts-theme-grid">{THEMES.map(theme=><article className={'eparts-theme-card '+(activeTheme===theme.id?'selected':'')} key={theme.id}>\n    <div className="eparts-theme-preview" aria-label={'Prévia de cores '+theme.name}>{theme.colors.map((color,index)=><span key={index} style={{background:color}}/>)}</div>\n    <b>{theme.name}</b><small>{theme.description}</small>\n    <button type="button" disabled={!!busy||activeTheme===theme.id} onClick={()=>void applyTheme(theme.id)}>{activeTheme===theme.id?<><Check size={14}/> Tema ativo</>:'Aplicar tema'}</button>\n   </article>)}</div>\n  </section>\n  <p className="eparts-appearance-intro">Envie uma imagem para o cabeçalho, destaque principal, banner promocional e categorias. As imagens são guardadas no armazenamento da Eparts e aparecem no catálogo público após salvar.</p>
+  <section className="eparts-theme-section">
+   <div className="company-panel-head"><div><b><Palette size={17} style={{display:'inline',verticalAlign:'middle',marginRight:7}}/>Temas do catálogo</b><small>Escolha um visual e publique com um clique</small></div></div>
+   <div className="eparts-theme-grid">{THEMES.map(theme=><article className={'eparts-theme-card '+(activeTheme===theme.id?'selected':'')} key={theme.id}>
+    <div className="eparts-theme-preview" aria-label={'Prévia de cores '+theme.name}>{theme.colors.map((color,index)=><span key={index} style={{background:color}}/>)}</div>
+    <b>{theme.name}</b><small>{theme.description}</small>
+    <button type="button" disabled={!!busy||activeTheme===theme.id} onClick={()=>void applyTheme(theme.id)}>{activeTheme===theme.id?<><Check size={14}/> Tema ativo</>:'Aplicar tema'}</button>
+   </article>)}</div>
+  </section>
+  <p className="eparts-appearance-intro">Envie uma imagem para o cabeçalho, destaque principal, banner promocional e categorias. As imagens são guardadas no armazenamento da Eparts e aparecem no catálogo público após salvar.</p>
   {error&&<div className="eparts-appearance-message">{error}</div>}
   {notice&&<div className="eparts-appearance-message success">{notice}</div>}
   {loading?<p className="company-empty">Carregando configurações...</p>:<>
