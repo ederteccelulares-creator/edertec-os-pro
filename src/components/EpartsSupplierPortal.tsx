@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react'
 import type { Session } from '@supabase/supabase-js'
-import { LogOut, RefreshCw, Printer, Store, UserRound, LockKeyhole, Eye, EyeOff, ChartNoAxesColumn, Package, Tag, Coins, LogIn, AlertTriangle, ChevronDown, ChevronUp } from 'lucide-react'
+import { LogOut, RefreshCw, Printer, Store, UserRound, LockKeyhole, Eye, EyeOff, ChartNoAxesColumn, Package, Tag, Coins, LogIn, AlertTriangle, ChevronDown, ChevronUp, ExternalLink } from 'lucide-react'
 import { supplierSupabase } from '../lib/eparts-supplier-auth'
 
 type Supplier = { id:string; company_id:string; name:string; email:string|null; user_id:string|null }
@@ -8,7 +8,7 @@ type Brand = { id:string; name:string }
 type Product = { id:string; brand_id:string|null; name:string; sku:string|null; stock_quantity:number; minimum_stock:number; cost_price:number; sale_price:number; image_url:string|null }
 type SaleItem = { id:string; sale_id:string; product_id:string; product_name:string; sku:string|null; quantity:number; unit_price:number; original_unit_price:number|null; is_promotional:boolean; line_total:number; eparts_commission_amount:number; supplier_amount:number; created_at:string }
 type Sale = { id:string; order_number:number; status:string; payment_status:string; created_at:string }
-type Payout = { id:string; amount:number; payment_method:string; paid_at:string; reference:string|null; notes:string|null }
+type Payout = { id:string; amount:number; payment_method:string; paid_at:string; reference:string|null; notes:string|null; proof_path:string|null }
 type PaymentRequest = { id:string; amount:number; notes:string|null; status:'pending'|'approved'|'rejected'|'paid'; requested_at:string; admin_notes:string|null }
 type StockMovement = {id:string;product_id:string;movement_type:string;quantity:number;stock_before:number;stock_after:number;note:string|null;created_at:string}
 
@@ -59,7 +59,7 @@ export default function EpartsSupplierPortal(){
         brandIds.length
           ? supplierSupabase.from('eparts_products').select(productSelect).eq('company_id',profile.company_id).in('brand_id',brandIds).order('name')
           : Promise.resolve({data:[],error:null}),
-        supplierSupabase.from('eparts_supplier_payouts').select('id,amount,payment_method,paid_at,reference,notes').eq('company_id',profile.company_id).eq('supplier_id',profile.id).order('paid_at',{ascending:false}),
+        supplierSupabase.from('eparts_supplier_payouts').select('id,amount,payment_method,paid_at,reference,notes,proof_path').eq('company_id',profile.company_id).eq('supplier_id',profile.id).order('paid_at',{ascending:false}),
         supplierSupabase.from('eparts_supplier_payment_requests').select('id,amount,notes,status,requested_at,admin_notes').eq('company_id',profile.company_id).eq('supplier_id',profile.id).order('requested_at',{ascending:false})
       ])
       if(directProducts.error) throw directProducts.error
@@ -125,6 +125,13 @@ export default function EpartsSupplierPortal(){
 
   async function login(e:FormEvent){e.preventDefault();if(!supplierSupabase)return;setBusy(true);setError('');try{const {data,error}=await supplierSupabase.auth.signInWithPassword({email:username.trim().toLowerCase()+'@eparts-login.invalid',password});if(error)throw error;setSession(data.session);if(data.user)await loadSupplier(data.user.id)}catch(e){setError(e instanceof Error?e.message:'Não foi possível entrar.')}finally{setBusy(false)}}
   async function logout(){await supplierSupabase?.auth.signOut();setSession(null);setSupplier(null)}
+  async function openPayoutProof(path:string){
+    if(!supplierSupabase)return
+    const {data,error}=await supplierSupabase.storage.from('eparts-supplier-payout-proofs').createSignedUrl(path,300)
+    if(error){setError('Não foi possível abrir o comprovante: '+error.message);return}
+    window.open(data.signedUrl,'_blank','noopener,noreferrer')
+  }
+
   async function requestPayment(event:FormEvent){
     event.preventDefault();if(!supplierSupabase)return
     const amount=Number(requestAmount)
@@ -163,7 +170,7 @@ export default function EpartsSupplierPortal(){
       return `<tr><td>#${escapeHtml(sale?.order_number||'—')}</td><td>${escapeHtml(sale?date(sale.created_at):date(item.created_at))}</td><td>${escapeHtml(item.product_name)}</td><td>${escapeHtml(item.sku||'—')}</td><td>${Number(item.quantity)||0}</td><td>${item.is_promotional?'PROMOÇÃO':'Normal'}</td><td>${money(item.original_unit_price??item.unit_price)}</td><td>${money(item.line_total)}</td><td>${money(item.eparts_commission_amount)}</td><td>${money(item.supplier_amount)}</td><td>${escapeHtml(statusLabel(sale?.payment_status||sale?.status||'—'))}</td></tr>`
     }).join('')
     const productRows=products.map(p=>`<tr><td>${escapeHtml(p.name)}</td><td>${escapeHtml(p.sku||'—')}</td><td>${Number(p.stock_quantity)||0}</td><td>${money(p.cost_price)}</td><td>${money(Number(p.stock_quantity)*Number(p.cost_price))}</td><td>${money(p.sale_price)}</td></tr>`).join('')
-    const payoutRows=filteredPayouts.map(p=>`<tr><td>${escapeHtml(date(p.paid_at))}</td><td>${money(p.amount)}</td><td>${escapeHtml(p.payment_method)}</td><td>${escapeHtml([p.reference,p.notes].filter(Boolean).join(' · ')||'—')}</td></tr>`).join('')
+    const payoutRows=filteredPayouts.map(p=>`<tr><td>${escapeHtml(date(p.paid_at))}</td><td>${money(p.amount)}</td><td>${escapeHtml(p.payment_method)}</td><td>${escapeHtml([p.reference,p.notes].filter(Boolean).join(' · ')||'—')}</td><td>${p.proof_path?'Anexado':'—'}</td></tr>`).join('')
     const html=`<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>Relatório do fornecedor - ${escapeHtml(supplier?.name)}</title><style>
       *{box-sizing:border-box}body{font:12px Arial,sans-serif;color:#171717;margin:24px}h1{font-size:22px;margin:0 0 5px}h2{font-size:15px;margin:24px 0 9px;border-bottom:2px solid #b90024;padding-bottom:6px}.muted{color:#555;margin:0 0 18px}.summary{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:16px 0}.stat{border:1px solid #bbb;padding:10px;border-radius:6px}.stat span{display:block;color:#555;font-size:10px}.stat b{display:block;font-size:15px;margin-top:6px}table{width:100%;border-collapse:collapse;margin:8px 0 18px}th,td{border:1px solid #ccc;padding:7px;text-align:left;font-size:10px}th{background:#f0e5e6;color:#68101a}tr{break-inside:avoid}.empty{padding:12px;color:#555;border:1px dashed #aaa}@media print{body{margin:12mm}.no-print{display:none}.summary{grid-template-columns:repeat(4,1fr)}}
     
@@ -258,7 +265,7 @@ export default function EpartsSupplierPortal(){
     <div class="summary"><div class="stat"><span>Valor vendido</span><b>${money(gross)}</b></div><div class="stat"><span>Comissão EPARTS</span><b>${money(epartsCommission)}</b></div><div class="stat"><span>Parte do fornecedor</span><b>${money(supplierTotal)}</b></div><div class="stat"><span>Repasses pagos no período</span><b>${money(totalPaid)}</b></div></div>
     <h2>Vendas dos produtos</h2>${saleRows?`<table><thead><tr><th>Pedido</th><th>Data</th><th>Produto</th><th>SKU</th><th>Qtd.</th><th>Tipo</th><th>Preço original</th><th>Venda</th><th>EPARTS</th><th>Fornecedor</th><th>Status</th></tr></thead><tbody>${saleRows}</tbody></table>`:'<div class="empty">Nenhuma venda encontrada no período.</div>'}
     <h2>Produtos e estoque atual</h2>${productRows?`<table><thead><tr><th>Produto</th><th>SKU</th><th>Estoque</th><th>Custo unitário</th><th>Valor em estoque</th><th>Preço de venda</th></tr></thead><tbody>${productRows}</tbody></table>`:'<div class="empty">Nenhum produto vinculado.</div>'}
-    <h2>Repasses realizados no período</h2>${payoutRows?`<table><thead><tr><th>Data</th><th>Valor</th><th>Forma</th><th>Referência / observação</th></tr></thead><tbody>${payoutRows}</tbody></table>`:'<div class="empty">Nenhum repasse no período selecionado.</div>'}
+    <h2>Repasses realizados no período</h2>${payoutRows?`<table><thead><tr><th>Data</th><th>Valor</th><th>Forma</th><th>Referência / observação</th><th>Comprovante</th></tr></thead><tbody>${payoutRows}</tbody></table>`:'<div class="empty">Nenhum repasse no período selecionado.</div>'}
     <p class="muted">Relatório individual. Os dados exibidos correspondem somente ao fornecedor autenticado.</p><script>window.onload=()=>window.print()<\/script></body></html>`
     const printWindow=window.open('','_blank','width=1100,height=800')
     if(!printWindow){setError('Permita pop-ups para imprimir o relatório.');return}
@@ -510,7 +517,7 @@ export default function EpartsSupplierPortal(){
           {paymentRequests.length===0?<div className="ep-supplier-empty">Você ainda não fez solicitações.</div>:<div className="ep-supplier-table-wrap"><table><thead><tr><th>DATA</th><th>VALOR</th><th>SITUAÇÃO</th><th>OBSERVAÇÃO</th></tr></thead><tbody>{paymentRequests.map(r=><tr key={r.id}><td>{date(r.requested_at)}</td><td>{money(r.amount)}</td><td>{r.status==='pending'?'Pendente':r.status==='approved'?'Aprovada':r.status==='rejected'?'Recusada':'Paga'}</td><td>{[r.notes,r.admin_notes].filter(Boolean).join(' · ')||'—'}</td></tr>)}</tbody></table></div>}
         </section>
         <section className="ep-supplier-card"><h2 className="ep-supplier-section-title">Repasses</h2><div className="ep-supplier-grid"><div className="ep-supplier-stat"><span>Total pago</span><strong>{money(paid)}</strong></div><div className="ep-supplier-stat"><span>Saldo liberado a receber</span><strong>{money(pending)}</strong></div><div className="ep-supplier-stat"><span>Percentual EPARTS</span><strong>{commissionRate.toLocaleString('pt-BR',{maximumFractionDigits:2})}%</strong></div></div>
-          {payouts.length===0?<div className="ep-supplier-empty">Ainda não há repasses registrados.</div>:<div className="ep-supplier-table-wrap"><table><thead><tr><th>DATA</th><th>VALOR</th><th>FORMA</th><th>REFERÊNCIA / OBSERVAÇÃO</th></tr></thead><tbody>{payouts.map(p=><tr key={p.id}><td>{date(p.paid_at)}</td><td>{money(p.amount)}</td><td>{p.payment_method}</td><td>{[p.reference,p.notes].filter(Boolean).join(' · ')||'—'}</td></tr>)}</tbody></table></div>}
+          {payouts.length===0?<div className="ep-supplier-empty">Ainda não há repasses registrados.</div>:<div className="ep-supplier-table-wrap"><table><thead><tr><th>DATA</th><th>VALOR</th><th>FORMA</th><th>REFERÊNCIA / OBSERVAÇÃO</th><th>COMPROVANTE</th></tr></thead><tbody>{payouts.map(p=><tr key={p.id}><td>{date(p.paid_at)}</td><td>{money(p.amount)}</td><td>{p.payment_method}</td><td>{[p.reference,p.notes].filter(Boolean).join(' · ')||'—'}</td><td>{p.proof_path?<button type="button" onClick={()=>void openPayoutProof(p.proof_path!)}><ExternalLink size={14}/> Ver comprovante</button>:'—'}</td></tr>)}</tbody></table></div>}
         </section>
         <p style={{textAlign:'right',marginTop:16}}><button onClick={logout}><LogOut size={16}/> Sair do portal</button></p>
       </>}
