@@ -6,7 +6,7 @@ import { supplierSupabase } from '../lib/eparts-supplier-auth'
 type Supplier = { id:string; company_id:string; name:string; email:string|null; user_id:string|null }
 type Brand = { id:string; name:string }
 type Product = { id:string; brand_id:string|null; name:string; sku:string|null; stock_quantity:number; minimum_stock:number; cost_price:number; sale_price:number; image_url:string|null }
-type SaleItem = { id:string; sale_id:string; product_id:string; product_name:string; sku:string|null; quantity:number; unit_price:number; line_total:number; eparts_commission_amount:number; supplier_amount:number; created_at:string }
+type SaleItem = { id:string; sale_id:string; product_id:string; product_name:string; sku:string|null; quantity:number; unit_price:number; original_unit_price:number|null; is_promotional:boolean; line_total:number; eparts_commission_amount:number; supplier_amount:number; created_at:string }
 type Sale = { id:string; order_number:number; status:string; payment_status:string; created_at:string }
 type Payout = { id:string; amount:number; payment_method:string; paid_at:string; reference:string|null; notes:string|null }
 type PaymentRequest = { id:string; amount:number; notes:string|null; status:'pending'|'approved'|'rejected'|'paid'; requested_at:string; admin_notes:string|null }
@@ -74,12 +74,12 @@ export default function EpartsSupplierPortal(){
       const productIds=productsData.map(row=>row.id)
       let itemRows:SaleItem[]=[]
       if(productIds.length){
-        const itemQuery=supplierSupabase.from('eparts_sale_items').select('id,sale_id,product_id,product_name,sku,quantity,unit_price,line_total,eparts_commission_amount,supplier_amount,created_at').eq('company_id',profile.company_id).in('product_id',productIds)
+        const itemQuery=supplierSupabase.from('eparts_sale_items').select('id,sale_id,product_id,product_name,sku,quantity,unit_price,original_unit_price,is_promotional,line_total,eparts_commission_amount,supplier_amount,created_at').eq('company_id',profile.company_id).in('product_id',productIds)
         const {data,error}=await itemQuery.order('created_at',{ascending:false})
         if(error)throw error
         itemRows=(data||[]) as SaleItem[]
       } else {
-        const {data,error}=await supplierSupabase.from('eparts_sale_items').select('id,sale_id,product_id,product_name,sku,quantity,unit_price,line_total,eparts_commission_amount,supplier_amount,created_at').eq('company_id',profile.company_id).eq('supplier_id',profile.id).order('created_at',{ascending:false})
+        const {data,error}=await supplierSupabase.from('eparts_sale_items').select('id,sale_id,product_id,product_name,sku,quantity,unit_price,original_unit_price,is_promotional,line_total,eparts_commission_amount,supplier_amount,created_at').eq('company_id',profile.company_id).eq('supplier_id',profile.id).order('created_at',{ascending:false})
         if(error)throw error
         itemRows=(data||[]) as SaleItem[]
       }
@@ -160,7 +160,7 @@ export default function EpartsSupplierPortal(){
     const totalPaid=filteredPayouts.reduce((n,p)=>n+Number(p.amount),0)
     const saleRows=visibleItems.map(item=>{
       const sale=sales.find(x=>x.id===item.sale_id)
-      return `<tr><td>#${escapeHtml(sale?.order_number||'—')}</td><td>${escapeHtml(sale?date(sale.created_at):date(item.created_at))}</td><td>${escapeHtml(item.product_name)}</td><td>${escapeHtml(item.sku||'—')}</td><td>${Number(item.quantity)||0}</td><td>${money(item.line_total)}</td><td>${money(item.eparts_commission_amount)}</td><td>${money(item.supplier_amount)}</td><td>${escapeHtml(statusLabel(sale?.payment_status||sale?.status||'—'))}</td></tr>`
+      return `<tr><td>#${escapeHtml(sale?.order_number||'—')}</td><td>${escapeHtml(sale?date(sale.created_at):date(item.created_at))}</td><td>${escapeHtml(item.product_name)}</td><td>${escapeHtml(item.sku||'—')}</td><td>${Number(item.quantity)||0}</td><td>${item.is_promotional?'PROMOÇÃO':'Normal'}</td><td>${money(item.original_unit_price??item.unit_price)}</td><td>${money(item.line_total)}</td><td>${money(item.eparts_commission_amount)}</td><td>${money(item.supplier_amount)}</td><td>${escapeHtml(statusLabel(sale?.payment_status||sale?.status||'—'))}</td></tr>`
     }).join('')
     const productRows=products.map(p=>`<tr><td>${escapeHtml(p.name)}</td><td>${escapeHtml(p.sku||'—')}</td><td>${Number(p.stock_quantity)||0}</td><td>${money(p.cost_price)}</td><td>${money(Number(p.stock_quantity)*Number(p.cost_price))}</td><td>${money(p.sale_price)}</td></tr>`).join('')
     const payoutRows=filteredPayouts.map(p=>`<tr><td>${escapeHtml(date(p.paid_at))}</td><td>${money(p.amount)}</td><td>${escapeHtml(p.payment_method)}</td><td>${escapeHtml([p.reference,p.notes].filter(Boolean).join(' · ')||'—')}</td></tr>`).join('')
@@ -197,7 +197,7 @@ export default function EpartsSupplierPortal(){
       .ep-supplier-root table{min-width:760px!important}
       .ep-supplier-root th{padding:13px 14px!important;background:#32121c!important;color:#ff9aaa!important;font-size:10px!important;letter-spacing:.8px!important}
       .ep-supplier-root td{padding:14px!important;color:#f1f2f5!important;font-size:12px!important}
-      .ep-supplier-root tbody tr:hover{background:#ffffff08}
+      .ep-supplier-root tbody tr:hover{background:#ffffff08}\n      .ep-supplier-root .ep-sale-promo{display:inline-flex;margin:5px 0 0;padding:3px 7px;border:1px solid #ff536b;border-radius:999px;background:#40111c;color:#ff9aaa;font-size:9px;font-weight:900;letter-spacing:.5px}
       .ep-supplier-product-cell{display:flex;align-items:center;gap:11px;min-width:220px;font-weight:650;line-height:1.4}
       .ep-supplier-product-cell img{width:44px;height:44px;flex:0 0 44px;object-fit:contain;padding:3px;border:1px solid #424956;border-radius:9px;background:#fff}
       .ep-supplier-empty{padding:30px 16px!important;color:#b9c0cc!important;font-size:14px!important}
@@ -488,7 +488,7 @@ export default function EpartsSupplierPortal(){
           {products.length===0?<div className="ep-supplier-empty">Nenhum produto vinculado ao seu cadastro.</div>:<div className="ep-supplier-table-wrap"><table><thead><tr><th>PRODUTO</th><th>CÓDIGO / SKU</th><th>ESTOQUE</th><th>CUSTO UNITÁRIO</th><th>VALOR EM ESTOQUE</th><th>PREÇO DE VENDA</th></tr></thead><tbody>{(showAllProducts?products:products.slice(0,3)).map(p=><tr key={p.id}><td><span className="ep-supplier-product-cell">{p.image_url&&<img src={p.image_url} alt="" loading="lazy" style={{width:44,height:44,minWidth:44,maxWidth:44,minHeight:44,maxHeight:44,objectFit:'contain',display:'block',flex:'0 0 44px'}}/>}<span>{p.name}</span></span></td><td>{p.sku||'—'}</td><td>{p.stock_quantity}</td><td>{money(p.cost_price)}</td><td>{money(Number(p.stock_quantity)*Number(p.cost_price))}</td><td>{money(p.sale_price)}</td></tr>)}</tbody></table></div>}
         </section>
         <section className="ep-supplier-card" style={{marginBottom:14}}><div className="ep-supplier-products-heading"><h2 className="ep-supplier-section-title">Vendas dos seus produtos</h2><button type="button" className="ep-supplier-view-all" aria-expanded={showSalesHistory} onClick={()=>setShowSalesHistory(v=>!v)}>{showSalesHistory?'Recolher histórico':'Ver histórico'} <span>{showSalesHistory?'↑':'↓'}</span></button></div>
-          {showSalesHistory&&<>{visibleItems.length===0?<div className="ep-supplier-empty">Nenhuma venda encontrada neste período.</div>:<div className="ep-supplier-table-wrap"><table><thead><tr><th>PEDIDO</th><th>DATA</th><th>PRODUTO</th><th>QTD.</th><th>VALOR</th><th>EPARTS</th><th>SUA PARTE</th><th>STATUS</th></tr></thead><tbody>{visibleItems.map(item=>{const sale=sales.find(x=>x.id===item.sale_id);return <tr key={item.id}><td>#{sale?.order_number||'—'}</td><td>{sale?date(sale.created_at):date(item.created_at)}</td><td>{item.product_name}</td><td>{item.quantity}</td><td>{money(item.line_total)}</td><td>{money(item.eparts_commission_amount)}</td><td>{money(item.supplier_amount)}</td><td>{statusLabel(sale?.payment_status||sale?.status||'—')}</td></tr>})}</tbody></table></div>}</>}
+          {showSalesHistory&&<>{visibleItems.length===0?<div className="ep-supplier-empty">Nenhuma venda encontrada neste período.</div>:<div className="ep-supplier-table-wrap"><table><thead><tr><th>PEDIDO</th><th>DATA</th><th>PRODUTO</th><th>QTD.</th><th>TIPO</th><th>PREÇO ORIGINAL</th><th>VALOR</th><th>EPARTS</th><th>SUA PARTE</th><th>STATUS</th></tr></thead><tbody>{visibleItems.map(item=>{const sale=sales.find(x=>x.id===item.sale_id);return <tr key={item.id}><td>#{sale?.order_number||'—'}</td><td>{sale?date(sale.created_at):date(item.created_at)}</td><td>{item.product_name}{item.is_promotional&&<span className="ep-sale-promo">PROMOÇÃO</span>}</td><td>{item.quantity}</td><td>{item.is_promotional?'Promoção':'Normal'}</td><td>{money(item.original_unit_price??item.unit_price)}</td><td>{money(item.line_total)}</td><td>{money(item.eparts_commission_amount)}</td><td>{money(item.supplier_amount)}</td><td>{statusLabel(sale?.payment_status||sale?.status||'—')}</td></tr>})}</tbody></table></div>}</>}
         </section>
         <section className="ep-supplier-card" style={{marginBottom:14}}>
           <div className="ep-supplier-products-heading">
