@@ -655,9 +655,6 @@ export default function EpartsPublicCatalog(){
     .ep-public .ep-store-promo-grid>.ep-store-product .ep-store-stock{font-size:9px;margin:7px 0 10px}
     .ep-public .ep-store-promo-grid>.ep-store-product .ep-store-add{min-height:38px;border-radius:9px;font-size:10px}
    }
-      `}
-
-
    /* Temas selecionáveis do catálogo EPARTS: alteram somente a apresentação pública. */
    .ep-public[data-theme="clean-white"]{background:#f3f4f6;color:#20232a}
    .ep-public[data-theme="clean-white"] .ep-store-header{background:rgba(255,255,255,.94);border-color:#e2e4e8}
@@ -692,6 +689,10 @@ export default function EpartsPublicCatalog(){
    .ep-public[data-theme="color-shop"] .ep-store-cart,.ep-public[data-theme="color-shop"] .ep-store-add,.ep-public[data-theme="color-shop"] .ep-store-submit,.ep-public[data-theme="color-shop"] .ep-store-hero-cta{background:linear-gradient(120deg,#8b3dd1,#54218f);border-color:#b879f3}
    .ep-public[data-theme="color-shop"] .ep-store-product,.ep-public[data-theme="color-shop"] .ep-store-category-group-head{border-color:#7146a3}
    .ep-public[data-theme="color-shop"] .ep-store-product-price,.ep-public[data-theme="color-shop"] .ep-store-price-current{color:#facc15}
+
+      `}
+
+
    </style>
   <header className="ep-store-header"><div className="ep-store-head-inner">
    <button className="ep-store-mobile-menu-button" onClick={()=>setMobileMenu(v=>!v)} aria-label={mobileMenu?'Fechar menu':'Abrir menu'}>{mobileMenu?<X size={23}/>:<Menu size={23}/>}</button>
