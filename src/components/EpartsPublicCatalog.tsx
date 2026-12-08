@@ -86,12 +86,25 @@ export default function EpartsPublicCatalog(){
   return discountPercent(b)-discountPercent(a)
  })
  const regularVisible=visible.filter(p=>!promotionIsActive(p))
+ const promotionIds=activePromotions.map(p=>p.product_id).join('|')
+ useEffect(()=>{
+  setActivePromoIndex(0)
+  const frame=window.requestAnimationFrame(()=>scrollPromoToIndex(0))
+  return()=>window.cancelAnimationFrame(frame)
+ },[promotionIds])
  function scrollPromoToIndex(index:number){
   const track=promoTrackRef.current
   const slide=track?.children[index] as HTMLElement|undefined
   if(!track||!slide)return
-  const left=slide.offsetLeft-(track.clientWidth-slide.offsetWidth)/2
-  track.scrollTo({left,behavior:'smooth'})
+  // Measure relative to the actual scroll viewport. offsetLeft may be relative
+  // to the positioned carousel wrapper on desktop, not to the scrolling track.
+  const trackRect=track.getBoundingClientRect()
+  const slideRect=slide.getBoundingClientRect()
+  const slideLeftInTrack=slideRect.left-trackRect.left+track.scrollLeft
+  const target=slideLeftInTrack-(track.clientWidth-slide.offsetWidth)/2
+  const maxScroll=Math.max(0,track.scrollWidth-track.clientWidth)
+  const left=Math.min(maxScroll,Math.max(0,target))
+  track.scrollTo({left,behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'})
  }
  useEffect(()=>{
   if(activePromotions.length<2||promoPaused)return
