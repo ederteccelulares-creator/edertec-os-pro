@@ -10,13 +10,26 @@ import PlatformSalesPage from './PlatformSalesPage'
 
 type CompanyRow = { id:string; name:string; tax_id:string|null; status:string; created_at:string }
 type PlanRow = { id:string; code:string; name:string; description:string|null; price:number; billing_interval:string; max_branches:number|null; max_users:number|null; is_active:boolean }
-type SubscriptionRow = { id:string; company_id:string; plan_id:string; status:string; starts_at:string; ends_at:string|null; created_at:string; trial_ends_at?:string|null; companies?:{name:string}|{name:string}[]|null; subscription_plans?:{name:string}|{name:string}[]|null }
+type SubscriptionRow = { id:string; company_id:string; plan_id:string; status:string; starts_at:string; ends_at:string|null; created_at:string; trial_ends_at?:string|null; companies?:{name:string}|{name:string}[]|null; subscription_plans?:{name:string;billing_interval?:string}|{name:string;billing_interval?:string}[]|null }
 
 type Props = { email:string; onSignOut:()=>void }
 type MonitoringCompany = { company_id:string; company_name:string; users_online:number; last_activity:string }
 type MonitoringSummary = { companies_online:number; users_online:number; visits_today:number; sessions_today:number; updated_at:string; companies:MonitoringCompany[] }
 const money=(value:number)=>Number(value||0).toLocaleString('pt-BR',{style:'currency',currency:'BRL'})
 const intervalLabels:Record<string,string>={monthly:'Mensal',yearly:'Anual',six_months:'Semestral',lifetime:'Vitalício'}
+function formatDateInput(date:Date){const y=date.getFullYear();const m=String(date.getMonth()+1).padStart(2,'0');const d=String(date.getDate()).padStart(2,'0');return `${y}-${m}-${d}`}
+function calculateActivationEnd(start:string,interval:string,status:string){
+  if(!start)return ''
+  const [year,month,day]=start.split('-').map(Number)
+  if(!year||!month||!day)return ''
+  if(status==='trial')return formatDateInput(new Date(year,month-1,day+3))
+  const months=interval==='monthly'?1:interval==='six_months'?6:interval==='yearly'?12:0
+  if(interval==='lifetime')return ''
+  if(!months)return ''
+  const targetFirst=new Date(year,month-1+months,1)
+  const lastDay=new Date(targetFirst.getFullYear(),targetFirst.getMonth()+1,0).getDate()
+  return formatDateInput(new Date(targetFirst.getFullYear(),targetFirst.getMonth(),Math.min(day,lastDay)))
+}
 const PLATFORM_TAB_KEY='edertec-platform-admin-tab-v1'
 
 export default function PlatformAdminPanel({email,onSignOut}:Props) {
@@ -51,7 +64,7 @@ export default function PlatformAdminPanel({email,onSignOut}:Props) {
       const [c,p,s,t]=await Promise.all([
         supabase.from('companies').select('id,name,tax_id,status,created_at').order('created_at',{ascending:false}).limit(500),
         supabase.from('subscription_plans').select('id,code,name,description,price,billing_interval,max_branches,max_users,is_active').order('price'),
-        supabase.from('company_subscriptions').select('id,company_id,plan_id,status,starts_at,ends_at,created_at,trial_ends_at,companies(name),subscription_plans(name)').order('created_at',{ascending:false}).limit(500),
+        supabase.from('company_subscriptions').select('id,company_id,plan_id,status,starts_at,ends_at,created_at,trial_ends_at,companies(name),subscription_plans(name,billing_interval)').order('created_at',{ascending:false}).limit(500),
         supabase.from('support_tickets').select('id',{count:'exact',head:true}).eq('status','open'),
       ])
       if(c.error)throw c.error;if(p.error)throw p.error;if(s.error)throw s.error;if(t.error)throw t.error
@@ -197,11 +210,14 @@ export default function PlatformAdminPanel({email,onSignOut}:Props) {
   async function saveCompanyActivation(event:FormEvent){
     event.preventDefault();if(!supabase)return
     if(!activation.companyId||!activation.planId){setError('Selecione a empresa e o plano.');return}
-    if(activation.endsAt&&activation.endsAt<activation.startsAt){setError('O vencimento não pode ser anterior ao início.');return}
+    const selectedPlan=plans.find(plan=>plan.id===activation.planId)
+    if(!selectedPlan){setError('Selecione um plano válido.');return}
+    const calculatedEnd=calculateActivationEnd(activation.startsAt,selectedPlan.billing_interval,activation.status)
+    if(selectedPlan.billing_interval!=='lifetime'&&!calculatedEnd){setError('Não foi possível calcular o vencimento. Confira o início e a periodicidade do plano.');return}
     setBusy(true);setError('');setNotice('')
     try{
       const startsAt=new Date(activation.startsAt+'T00:00:00').toISOString()
-      const endsAt=activation.endsAt?new Date(activation.endsAt+'T23:59:59').toISOString():null
+      const endsAt=calculatedEnd?new Date(calculatedEnd+'T23:59:59').toISOString():null
       const {error}=await supabase.rpc('admin_set_company_subscription',{
         p_company_id:activation.companyId,
         p_plan_id:activation.planId,
@@ -270,6 +286,8 @@ export default function PlatformAdminPanel({email,onSignOut}:Props) {
     finally{setBusy(false)}
   }
 
+  const selectedActivationPlan=plans.find(plan=>plan.id===activation.planId)
+  const activationEndPreview=selectedActivationPlan?calculateActivationEnd(activation.startsAt,selectedActivationPlan.billing_interval,activation.status):''
   const monthlyStarts=useMemo(()=>{const now=new Date();return Array.from({length:12},(_,index)=>{const date=new Date(now.getFullYear(),now.getMonth()-11+index,1);const next=new Date(date.getFullYear(),date.getMonth()+1,1);const count=subscriptions.filter(item=>{const started=new Date(item.starts_at);return started>=date&&started<next}).length;return {label:date.toLocaleDateString('pt-BR',{month:'short'}).replace('.',''),count}})},[subscriptions])
   const maxMonthly=Math.max(1,...monthlyStarts.map(item=>item.count))
   const subscriptionAlerts=useMemo(()=>{const now=new Date();const limit=new Date(now.getTime()+7*24*60*60*1000);return subscriptions.map(item=>{const company=Array.isArray(item.companies)?item.companies[0]?.name:item.companies?.name||'Empresa';const end=item.status==='trial'?(item.trial_ends_at||item.ends_at):item.ends_at;const date=end?new Date(end):null;const overdue=item.status==='past_due'||item.status==='expired'||Boolean(date&&date<now&&item.status!=='cancelled');const dueSoon=!overdue&&Boolean(date&&date>=now&&date<=limit&&(item.status==='active'||item.status==='trial'));return {...item,company,alertDate:date,overdue,dueSoon}}).filter(item=>item.overdue||item.dueSoon).sort((a,b)=>Number(b.overdue)-Number(a.overdue)||(a.alertDate?.getTime()||0)-(b.alertDate?.getTime()||0))},[subscriptions])
@@ -359,11 +377,11 @@ export default function PlatformAdminPanel({email,onSignOut}:Props) {
             <label>Plano<select required value={activation.planId} onChange={e=>setActivation(v=>({...v,planId:e.target.value}))}><option value="">Selecione o plano</option>{plans.map(plan=><option key={plan.id} value={plan.id} disabled={!plan.is_active}>{plan.name} · {money(plan.price)} / {intervalLabels[plan.billing_interval]||plan.billing_interval}{!plan.is_active?' (inativo)':''}</option>)}</select></label>
             <label>Status<select value={activation.status} onChange={e=>setActivation(v=>({...v,status:e.target.value}))}><option value="trial">Período de teste</option><option value="active">Ativa</option><option value="past_due">Em atraso</option><option value="cancelled">Cancelada</option><option value="expired">Expirada</option></select></label>
             <label>Início da ativação<input type="date" required value={activation.startsAt} onChange={e=>setActivation(v=>({...v,startsAt:e.target.value}))}/></label>
-            <label>Vencimento / fim do teste<input type="date" value={activation.endsAt} onChange={e=>setActivation(v=>({...v,endsAt:e.target.value}))}/></label>
+            <label>Vencimento automático<input type="date" value={activationEndPreview} readOnly disabled={selectedActivationPlan?.billing_interval==='lifetime'} required={selectedActivationPlan?.billing_interval!=='lifetime'} /></label>
             <div className="platform-form-actions"><button type="submit" disabled={busy||!companies.length||!plans.length}>{busy?'Salvando...':'Salvar ativação da empresa'}</button></div>
           </form>
-          <p className="platform-hint">Deixe o vencimento vazio para uma ativação sem data final. Ao salvar, a assinatura existente da empresa será atualizada em vez de criar outra.</p>
-          <h2>Assinaturas e vencimentos</h2><div className="platform-table-wrap"><table><thead><tr><th>EMPRESA</th><th>PLANO</th><th>INÍCIO</th><th>VENCIMENTO</th><th>FIM DO TESTE</th><th>SITUAÇÃO</th></tr></thead><tbody>{subscriptions.map(s=><tr key={s.id}><td>{(Array.isArray(s.companies)?s.companies[0]?.name:s.companies?.name)||s.company_id}</td><td>{(Array.isArray(s.subscription_plans)?s.subscription_plans[0]?.name:s.subscription_plans?.name)||'—'}</td><td>{new Date(s.starts_at).toLocaleDateString('pt-BR')}</td><td>{s.ends_at?new Date(s.ends_at).toLocaleDateString('pt-BR'):'Sem vencimento'}</td><td>{s.trial_ends_at?new Date(s.trial_ends_at).toLocaleDateString('pt-BR'):'—'}</td><td><select disabled={busy} value={s.status} onChange={e=>void updateSubscriptionStatus(s,e.target.value)}><option value="trial">Teste</option><option value="active">Ativa</option><option value="past_due">Em atraso</option><option value="cancelled">Cancelada</option><option value="expired">Expirada</option></select></td></tr>)}</tbody></table></div></section>}
+          <p className="platform-hint">O vencimento é calculado automaticamente a partir da data de ativação: mensal (1 mês), semestral (6 meses), anual (12 meses) e teste (3 dias). Planos vitalícios aparecem como “Vitalício”. Ao salvar, a assinatura existente da empresa será atualizada em vez de criar outra.</p>
+          <h2>Assinaturas e vencimentos</h2><div className="platform-table-wrap"><table><thead><tr><th>EMPRESA</th><th>PLANO</th><th>INÍCIO</th><th>VENCIMENTO</th><th>FIM DO TESTE</th><th>SITUAÇÃO</th></tr></thead><tbody>{subscriptions.map(s=><tr key={s.id}><td>{(Array.isArray(s.companies)?s.companies[0]?.name:s.companies?.name)||s.company_id}</td><td>{(Array.isArray(s.subscription_plans)?s.subscription_plans[0]?.name:s.subscription_plans?.name)||'—'}</td><td>{new Date(s.starts_at).toLocaleDateString('pt-BR')}</td><td>{s.ends_at?new Date(s.ends_at).toLocaleDateString('pt-BR'):(Array.isArray(s.subscription_plans)?s.subscription_plans[0]?.billing_interval:s.subscription_plans?.billing_interval)==='lifetime'?'Vitalício':'—'}</td><td>{s.trial_ends_at?new Date(s.trial_ends_at).toLocaleDateString('pt-BR'):'—'}</td><td><select disabled={busy} value={s.status} onChange={e=>void updateSubscriptionStatus(s,e.target.value)}><option value="trial">Teste</option><option value="active">Ativa</option><option value="past_due">Em atraso</option><option value="cancelled">Cancelada</option><option value="expired">Expirada</option></select></td></tr>)}</tbody></table></div></section>}
       </>}
       <footer className="platform-footer">Ações administrativas protegidas por autorização verificada no banco de dados.</footer>
     </section>
