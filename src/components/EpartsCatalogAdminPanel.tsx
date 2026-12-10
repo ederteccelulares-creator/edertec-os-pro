@@ -111,7 +111,7 @@ export default function EpartsCatalogAdminPanel({companyId,companyName='EPARTS',
     try{
       const ordersQuery = salesSource
         ? supabase.from('eparts_sales').select('id,order_number,status,payment_status,subtotal,total_amount,eparts_commission_rate,eparts_commission_amount,supplier_amount,customer_name,customer_phone,customer_address,notes,source,created_at').eq('company_id',companyId).eq('source',salesSource)
-        : supabase.from('eparts_sales').select('id,order_number,status,payment_status,total_amount,eparts_commission_amount,supplier_amount,customer_name,customer_phone,customer_address,notes,source,created_at').eq('company_id',companyId)
+        : supabase.from('eparts_sales').select('id,order_number,status,payment_status,subtotal,total_amount,eparts_commission_rate,eparts_commission_amount,supplier_amount,customer_name,customer_phone,customer_address,notes,source,created_at').eq('company_id',companyId)
       const [p,s,b,c,o,po,balances,cu,requests]=await Promise.all([ 
         supabase.from('eparts_products').select('id,name,sku,barcode,description,image_url,category_id,brand_id,supplier_id,sale_price,promotion_price,promotion_starts_at,promotion_ends_at,cost_price,stock_quantity,minimum_stock,is_active,show_in_catalog,eparts_brands(name),eparts_suppliers(name),eparts_categories(name)').eq('company_id',companyId).order('name'),
         supabase.from('eparts_suppliers').select('id,name,contact_name,document,email,phone,notes,user_id,is_active').eq('company_id',companyId).order('name'),
