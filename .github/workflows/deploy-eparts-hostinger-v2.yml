@@ -10,7 +10,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: eparts-hostinger-v2-isolated
+  group: eparts-hostinger-v2-isolated-refresh
   cancel-in-progress: false
 
 jobs:
