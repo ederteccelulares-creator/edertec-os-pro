@@ -5255,3 +5255,47 @@ td b { font-weight:650; }
   .eparts-workspace>.company-main { min-height:100dvh!important; }
   .eparts-workspace .eparts-mobile-bottom-nav { position:static!important; margin:12px 10px!important; }
 }
+
+
+/* EPARTS TV 32 / telas intermediárias: preservar a área útil e impedir
+   que a tabela de pedidos comprima ou esconda a coluna GERENCIAR. */
+@media (min-width:761px) and (max-width:1450px) {
+  .eparts-workspace { gap:0!important; }
+  .eparts-workspace>.company-sidebar {
+    flex:0 0 190px!important;
+    width:190px!important;
+    min-width:190px!important;
+    padding:18px 10px!important;
+  }
+  .eparts-workspace>.company-main {
+    padding:18px 14px!important;
+    min-width:0!important;
+    width:calc(100% - 190px)!important;
+  }
+  .eparts-workspace .company-top { margin-bottom:16px!important; padding-bottom:14px!important; }
+  .eparts-workspace .company-panel { min-width:0!important; }
+  .eparts-workspace .eparts-admin-panel .company-table-wrap {
+    display:block!important;
+    width:100%!important;
+    max-width:100%!important;
+    min-width:0!important;
+    overflow-x:auto!important;
+    overflow-y:hidden!important;
+    scrollbar-width:thin;
+    -webkit-overflow-scrolling:touch;
+  }
+  .eparts-workspace .eparts-admin-panel .company-table-wrap table {
+    width:max-content!important;
+    min-width:1180px!important;
+    table-layout:auto!important;
+  }
+  .eparts-workspace .eparts-admin-panel .company-table-wrap th,
+  .eparts-workspace .eparts-admin-panel .company-table-wrap td {
+    white-space:nowrap!important;
+    padding:10px 12px!important;
+  }
+  .eparts-workspace .eparts-admin-panel .company-table-wrap td:nth-child(2) {
+    white-space:normal!important;
+    min-width:150px!important;
+  }
+}
