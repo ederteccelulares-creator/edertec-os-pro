@@ -45,3 +45,10 @@ A branch contém somente o código existente; ainda não há serviço de sessão
 - Histórico e falhas conferidos.
 - Limites de envio e pausa administrativa testados.
 - Build aprovado e validação em ambiente separado antes de qualquer deploy.
+
+## Implementação inicial da interface (11/12/2026)
+- Criada a aba “WhatsApp · teste privado” no painel da assistência.
+- A aba é exibida somente quando o e-mail autenticado corresponde à conta de teste previamente autorizada.
+- O painel informa que o QR real ainda depende do serviço persistente no VPS; os controles de gerar QR e desconectar permanecem desabilitados.
+- Esta proteção de visibilidade no frontend não substitui autorização no backend. Antes de habilitar qualquer ação, a API deverá validar o usuário autenticado no servidor.
+- Nenhum deploy foi feito. Nenhuma sessão WhatsApp foi criada e nenhuma mensagem foi enviada.
