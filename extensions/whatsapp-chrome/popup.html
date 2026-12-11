@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Edertec WhatsApp</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <main>
+    <header>
+      <div class="mark">E</div>
+      <div><h1>Edertec WhatsApp</h1><p>Extensão de atendimento · teste inicial</p></div>
+    </header>
+    <div class="notice"><strong>Envio manual nesta versão</strong><span>A extensão abre o WhatsApp Web com a mensagem pronta. Você confere e toca em Enviar.</span></div>
+    <label for="phone">WhatsApp do cliente</label>
+    <input id="phone" type="tel" inputmode="numeric" autocomplete="tel" placeholder="DDD + número (ex.: 47999998888)">
+    <label for="message">Mensagem</label>
+    <textarea id="message" rows="5" maxlength="1500">Olá! Estamos entrando em contato pela Edertec.</textarea>
+    <button id="open-chat" type="button">Abrir conversa no WhatsApp</button>
+    <p id="status" role="status" aria-live="polite"></p>
+    <footer>Não envia automaticamente e não lê conversas. Use apenas números autorizados.</footer>
+  </main>
+  <script src="popup.js"></script>
+</body>
+</html>
