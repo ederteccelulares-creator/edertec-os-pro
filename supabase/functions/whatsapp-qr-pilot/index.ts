@@ -13,6 +13,7 @@ const cors = {
 
 const events: Record<string, string> = {
   received: "Sua ordem de serviço foi recebida.",
+  diagnosis: "Seu aparelho está em diagnóstico.",
   awaiting_approval: "Sua ordem de serviço aguarda sua aprovação.",
   approved: "O orçamento da sua ordem de serviço foi aprovado.",
   declined: "O orçamento da sua ordem de serviço foi recusado.",
@@ -69,10 +70,28 @@ Deno.serve(async (req) => {
   }
 
   const { data: order, error: orderError } = await admin.from("service_orders")
-    .select("id,company_id,order_number,customer_id")
+    .select("id,company_id,order_number,customer_id,status,customer_approval_decision")
     .eq("id", orderId).maybeSingle();
   if (orderError) return reply({ error: "order_lookup_failed" }, 500);
   if (!order) return reply({ error: "order_not_found" }, 404);
+
+  const allowedByStatus: Record<string, string[]> = {
+    received: ["received"],
+    diagnosis: ["diagnosis"],
+    awaiting_approval: ["waiting_approval"],
+    approved: ["approved"],
+    waiting_part: ["waiting_parts"],
+    in_repair: ["in_repair"],
+    ready_for_pickup: ["ready"],
+    delivered: ["delivered"],
+  };
+  if (eventKey === "declined") {
+    if (order.status !== "rejected" && order.customer_approval_decision !== "declined") {
+      return reply({ error: "event_does_not_match_order_status" }, 409);
+    }
+  } else if (!allowedByStatus[eventKey]?.includes(order.status)) {
+    return reply({ error: "event_does_not_match_order_status" }, 409);
+  }
 
   const { data: membership, error: memberError } = await admin.from("company_members")
     .select("id").eq("company_id", order.company_id)
