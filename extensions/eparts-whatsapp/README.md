@@ -1,20 +1,27 @@
-# Eparts WhatsApp Extension
+# Eparts WhatsApp — extensão Chrome
 
-Extensão Chrome Manifest V3 para o administrador do Eparts consultar pedidos de catálogo e abrir a conversa correspondente no WhatsApp Web.
+Extensão independente para o administrador consultar pedidos do catálogo Eparts e preparar mensagens pelo WhatsApp Web.
 
 ## Instalação de desenvolvimento
-1. Preencha a URL do projeto Supabase, chave pública anon/publishable e UUID da empresa Eparts em Opções.
-2. Abra `chrome://extensions`, habilite o modo do desenvolvedor e use **Carregar sem compactação** apontando para esta pasta.
-3. Entre com credenciais de usuário cujo papel ativo seja `owner` ou `admin` em `company_members`.
-4. Abra o WhatsApp Web para preparar mensagens.
+1. Abra `chrome://extensions` no Google Chrome.
+2. Ative **Modo do desenvolvedor** e clique em **Carregar sem compactação**.
+3. Selecione esta pasta.
+4. Abra a extensão, configure a URL/chave pública/UUID da empresa e entre com usuário ativo de papel `owner` ou `admin`.
 
-## Escopo de segurança
-- Não contém service_role nem segredo privilegiado.
-- A validação de papel é feita pelo Supabase; fornecedores e gerentes não passam pela interface.
-- As políticas RLS do Eparts continuam sendo a barreira de segurança.
-- Envio manual abre a conversa com texto preenchido; o administrador revisa e envia.
-- O envio automático é experimental, desligado por padrão e depende do DOM do WhatsApp Web, que pode mudar. Pode falhar e pode gerar restrições na conta por automação não oficial.
-- Não faz disparos em massa nem envia campanhas. Use apenas mensagens transacionais relacionadas a pedidos e contatos que esperam esse atendimento.
+## Recursos nesta versão
+- Lista os últimos 50 pedidos de origem `catalog` e carrega os itens do pedido.
+- Mensagem editável com variáveis `{nome}`, `{pedido}`, `{total}`, `{status}` e `{itens}`.
+- Envio manual: abre a conversa com texto preenchido; o administrador revisa e clica em Enviar.
+- Envio automático experimental: acompanha novos pedidos pendentes, abre o WhatsApp Web e só clica em Enviar quando o texto no campo corresponde exatamente à mensagem enfileirada.
+- Histórico local dos envios/preparações no navegador.
 
-## Limitações da primeira versão
-A primeira versão ainda precisa de teste em uma conta administrativa de homologação antes de ativar o envio automático em produção. A tela de status, reconexão/renovação de sessão, deduplicação persistente e confirmação visual de envio devem ser validadas antes de distribuir a extensão.
+## Segurança e limites
+- Somente proprietário/administrador ativo pode entrar; fornecedor e gerente não passam pela verificação.
+- Usa apenas chave pública Supabase; nunca use service_role.
+- O banco continua aplicando suas próprias políticas RLS.
+- O envio automático é não oficial, pode falhar quando o WhatsApp Web mudar e pode gerar restrições na conta. Está desligado por padrão. Use apenas mensagens de atendimento esperadas pelo cliente; não use para campanhas ou disparos em massa.
+- O histórico é local ao navegador e não é um registro oficial no banco.
+- Um clique no botão do WhatsApp não garante entrega ou leitura da mensagem.
+
+## Ainda requer validação
+Antes de uso diário, testar login, RLS, mensagens, fila automática e recuperação de sessão em uma conta de teste. Esta branch não publica nem altera o site Eparts.
