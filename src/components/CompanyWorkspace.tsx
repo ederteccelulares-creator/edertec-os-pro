@@ -38,6 +38,7 @@ export default function CompanyWorkspace({company,role,email,isPrimaryEmail=fals
   const tabStorageKey = `edertec-os-pro-active-tab:${company.id}`
   const visualPreferenceKey = `edertec-os-pro-visual-v2:${company.id}`
   const themePreferenceKey = `edertec-os-pro-theme:${company.id}`
+  const canAccessWhatsAppPilot = email.trim().toLowerCase() === 'ederteccelulares2@gmail.com'
   type CompanyTheme = 'default'|'blue'|'premium'|'light'|'dark'
   const [companyTheme,setCompanyTheme] = useState<CompanyTheme>(()=>{try{const saved=window.localStorage.getItem(themePreferenceKey);return (['default','blue','premium','light','dark'].includes(saved||'')?saved:'default') as CompanyTheme}catch{return 'default'}})
   const chooseCompanyTheme = (theme:CompanyTheme)=>{setCompanyTheme(theme);try{window.localStorage.setItem(themePreferenceKey,theme)}catch{/* preferência local indisponível */}}
