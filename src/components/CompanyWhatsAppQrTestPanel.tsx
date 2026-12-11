@@ -1,4 +1,5 @@
 import { MessageCircle, QrCode, ShieldCheck, Server, LockKeyhole } from 'lucide-react'
+import './CompanyWhatsAppQrTestPanel.css'
 
 export default function CompanyWhatsAppQrTestPanel() {
   return (
