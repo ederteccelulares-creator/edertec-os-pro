@@ -3,8 +3,6 @@
 -- o contador também sofre rollback e o próximo pedido reutiliza esse número.
 -- Pedidos já existentes e cancelados preservam seus números.
 
-begin;
-
 lock table public.eparts_sales in access exclusive mode;
 
 create table if not exists public.eparts_order_counters (
@@ -17,12 +15,12 @@ alter table public.eparts_order_counters enable row level security;
 revoke all on public.eparts_order_counters from public, anon, authenticated;
 
 -- Inicializa os contadores a partir dos números já gravados, sem alterar pedidos.
-insert into public.eparts_order_counters(company_id, last_number)
+insert into public.eparts_order_counters as counter(company_id, last_number)
 select company_id, coalesce(max(order_number), 0)
 from public.eparts_sales
 group by company_id
 on conflict (company_id) do update
-set last_number = greatest(public.eparts_order_counters.last_number, excluded.last_number),
+set last_number = greatest(counter.last_number, excluded.last_number),
     updated_at = now();
 
 -- Remove a sequência não transacional da coluna. O trigger abaixo passa a
@@ -41,10 +39,10 @@ begin
     raise exception 'A empresa do pedido é obrigatória.';
   end if;
 
-  insert into public.eparts_order_counters(company_id, last_number, updated_at)
+  insert into public.eparts_order_counters as counter(company_id, last_number, updated_at)
   values (new.company_id, 1, now())
   on conflict (company_id) do update
-    set last_number = public.eparts_order_counters.last_number + 1,
+    set last_number = counter.last_number + 1,
         updated_at = now()
   returning last_number into new.order_number;
 
@@ -59,5 +57,3 @@ create trigger eparts_assign_transactional_order_number
 before insert on public.eparts_sales
 for each row
 execute function public.eparts_assign_transactional_order_number();
-
-commit;
