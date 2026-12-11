@@ -1,0 +1,16 @@
+{
+  "manifest_version": 3,
+  "name": "Edertec WhatsApp",
+  "version": "0.1.0",
+  "description": "Extensão de teste para preparar mensagens de atendimento pelo WhatsApp Web.",
+  "permissions": [
+    "storage"
+  ],
+  "host_permissions": [
+    "https://web.whatsapp.com/*"
+  ],
+  "action": {
+    "default_title": "Edertec WhatsApp",
+    "default_popup": "popup.html"
+  }
+}
