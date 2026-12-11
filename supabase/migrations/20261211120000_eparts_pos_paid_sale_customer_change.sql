@@ -21,13 +21,18 @@ create policy eparts_sale_customer_events_manager_read
  using(exists(select 1 from public.company_members m where m.company_id=eparts_sale_customer_events.company_id
   and m.user_id=auth.uid() and m.is_active=true and m.role in('owner','admin','manager')));
 revoke all on public.eparts_sale_customer_events from public,anon;
-grant select on public.eparts_sale_customer_events to authenticated;
-revoke insert,update,delete on public.eparts_sale_customer_events from public,anon,authenticated;
+grant select,insert on public.eparts_sale_customer_events to authenticated;
+revoke update,delete on public.eparts_sale_customer_events from public,anon,authenticated;
+drop policy if exists eparts_sale_customer_events_manager_insert on public.eparts_sale_customer_events;
+create policy eparts_sale_customer_events_manager_insert
+ on public.eparts_sale_customer_events for insert to authenticated
+ with check(exists(select 1 from public.company_members m where m.company_id=eparts_sale_customer_events.company_id
+  and m.user_id=auth.uid() and m.is_active=true and m.role in('owner','admin','manager')));
 
 create or replace function public.eparts_change_paid_pos_sale_customer(
  p_company_id uuid,p_sale_id uuid,p_customer_id uuid default null
 ) returns void
-language plpgsql security definer set search_path=public
+language plpgsql security invoker set search_path=public
 as $$
 declare
  v_sale public.eparts_sales%rowtype;
