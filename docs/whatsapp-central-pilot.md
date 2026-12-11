@@ -52,3 +52,12 @@ A branch contém somente o código existente; ainda não há serviço de sessão
 - O painel informa que o QR real ainda depende do serviço persistente no VPS; os controles de gerar QR e desconectar permanecem desabilitados.
 - Esta proteção de visibilidade no frontend não substitui autorização no backend. Antes de habilitar qualquer ação, a API deverá validar o usuário autenticado no servidor.
 - Nenhum deploy foi feito. Nenhuma sessão WhatsApp foi criada e nenhuma mensagem foi enviada.
+
+
+## Preparação técnica adicionada à branch (11/12/2026)
+- Migration SQL preparada em `supabase/migrations/20261211200000_whatsapp_qr_pilot.sql`: allowlist mínima de administrador, estado singleton da sessão e fila de mensagens com RLS e validação da combinação OS/empresa por trigger.
+- A migration contém somente o usuário previamente autorizado na allowlist. Ela está no GitHub, mas **não foi aplicada** ao Supabase.
+- Edge Function `supabase/functions/whatsapp-qr-pilot/index.ts` criada com JWT obrigatório: consulta de estado restrita à allowlist e inclusão de mensagens somente após validar a associação do usuário à empresa, buscar OS/cliente/telefone no banco e montar mensagem com nome da assistência e número da OS.
+- A fila usa chave de idempotência e registra empresa e OS. A função ainda não foi implantada nem testada; não há envio real.
+- A função não expõe QR, segredo ou arquivo de sessão. O serviço persistente do VPS ainda será responsável por conectar ao WhatsApp e processar a fila.
+- Próximas validações antes de aplicar: revisar migration, confirmar comportamento de RLS/trigger, configurar secrets no ambiente de teste, implantar a Edge Function em projeto de teste e executar testes negativos de isolamento entre empresas.
