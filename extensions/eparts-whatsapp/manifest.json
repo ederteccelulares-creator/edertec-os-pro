@@ -1,0 +1,16 @@
+{
+  "manifest_version": 3,
+  "name": "Eparts WhatsApp",
+  "version": "0.1.0",
+  "description": "Gerencie pedidos do catálogo Eparts pelo WhatsApp Web.",
+  "permissions": ["storage", "alarms", "tabs", "notifications"],
+  "host_permissions": ["https://web.whatsapp.com/*", "https://*.supabase.co/*"],
+  "action": { "default_title": "Eparts WhatsApp", "default_popup": "popup.html" },
+  "background": { "service_worker": "background.js" },
+  "content_scripts": [{
+    "matches": ["https://web.whatsapp.com/*"],
+    "js": ["whatsapp.js"],
+    "run_at": "document_idle"
+  }],
+  "options_page": "options.html"
+}
