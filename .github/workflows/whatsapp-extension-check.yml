@@ -1,0 +1,25 @@
+name: WhatsApp Chrome Extension Check
+
+on:
+  push:
+    paths:
+      - "extensions/whatsapp-chrome/**"
+      - ".github/workflows/whatsapp-extension-check.yml"
+  pull_request:
+    paths:
+      - "extensions/whatsapp-chrome/**"
+      - ".github/workflows/whatsapp-extension-check.yml"
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Validate Manifest V3 and minimum permissions
+        run: |
+          node -e "const m=require('./extensions/whatsapp-chrome/manifest.json'); if(m.manifest_version!==3) throw Error('Manifest V3 obrigatório'); if(JSON.stringify(m.permissions)!==JSON.stringify(['storage'])) throw Error('Permissões inesperadas'); if(JSON.stringify(m.host_permissions)!==JSON.stringify(['https://web.whatsapp.com/*'])) throw Error('Host permissions inesperadas');"
+      - name: Check popup JavaScript syntax
+        run: node --check extensions/whatsapp-chrome/popup.js
