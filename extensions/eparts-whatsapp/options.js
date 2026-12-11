@@ -1,0 +1,3 @@
+const $=id=>document.getElementById(id);
+chrome.storage.local.get(["config"],({config={}})=>{ $("url").value=config.url||""; $("key").value=config.key||""; $("company").value=config.companyId||""; });
+$("save").addEventListener("click",async()=>{const url=$("url").value.trim().replace(/\/$/,""),key=$("key").value.trim(),companyId=$("company").value.trim();if(!/^https:\/\/[a-z0-9-]+\.supabase\.co$/i.test(url)||!key||!/^[0-9a-f-]{36}$/i.test(companyId)){ $("status").textContent="Confira a URL, a chave pública e o UUID da empresa.";return;}await chrome.storage.local.set({config:{url,key,companyId}});$("status").textContent="Conexão salva. Entre com seu usuário administrador no painel da extensão.";});
