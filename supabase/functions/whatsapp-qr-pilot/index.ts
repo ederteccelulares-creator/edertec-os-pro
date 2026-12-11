@@ -89,8 +89,10 @@ Deno.serve(async (req) => {
   if (companyError || customerError) return reply({ error: "recipient_lookup_failed" }, 500);
   if (!company || !customer?.phone) return reply({ error: "customer_phone_missing" }, 422);
 
-  const phone = customer.phone.replace(/\D/g, "");
-  if (phone.length < 10 || phone.length > 15) return reply({ error: "invalid_customer_phone" }, 422);
+  let phone = customer.phone.replace(/\D/g, "");
+  // Brazilian local numbers with DDD are normalized to E.164 country code 55.
+  if (phone.length === 10 || phone.length === 11) phone = `55${phone}`;
+  if (phone.length < 12 || phone.length > 15) return reply({ error: "invalid_customer_phone" }, 422);
   const message = `Olá, ${customer.name || "cliente"}! ${events[eventKey]}\nAssistência: ${company.name}\nOrdem de serviço: #${order.order_number}`;
 
   const { data: queued, error: queueError } = await admin.from("whatsapp_qr_message_outbox")
