@@ -1,0 +1,47 @@
+# Piloto — WhatsApp central por QR Code
+
+## Escopo aprovado
+- Um único número de teste conectado pelo administrador central.
+- Empresas autorizadas solicitam mensagens somente para clientes e ordens de serviço da própria empresa.
+- Cada mensagem identifica a assistência e o número da OS.
+- Histórico, status de envio e falhas ficam vinculados a company_id e service_order_id.
+- O painel central pode consultar o estado da conexão e desconectar/reconectar a sessão.
+- Piloto restrito antes de qualquer liberação geral.
+- Eparts permanece fora do escopo.
+
+## Arquitetura necessária
+1. O painel administrativo solicita ao backend central o estado da sessão e a geração/consulta do QR.
+2. Um serviço persistente no VPS mantém a sessão WhatsApp Web; QR e credenciais nunca são armazenados no navegador.
+3. Uma Edge Function autenticada recebe solicitações de envio, valida o JWT e confirma no servidor que o usuário pertence à empresa proprietária da OS.
+4. O backend enfileira o envio, aplica limite de frequência, idempotência e retentativas controladas.
+5. O serviço do VPS envia a mensagem e devolve resultado; o histórico registra empresa, OS, telefone, tipo de evento, status e horários.
+6. O administrador central pode pausar a fila e encerrar a sessão.
+
+## Regras de segurança
+- Não conceder platform_admin automaticamente ao proprietário da Edertec.
+- Autorizar a gestão da sessão por uma permissão central explícita e mínima.
+- Nunca confiar em company_id enviado pelo navegador sem validar a associação da OS no servidor.
+- Não expor tokens, arquivos de sessão ou QR em logs.
+- Cada empresa consulta apenas seus próprios registros.
+- Não alterar a integração Meta Cloud API existente; manter os dois caminhos separados.
+- Não tocar no projeto Eparts.
+
+## Eventos iniciais do piloto
+- OS recebida.
+- Aguardando aprovação.
+- Orçamento aprovado ou recusado.
+- Aguardando peça.
+- Em conserto.
+- Aparelho pronto para retirada.
+- OS entregue.
+
+## Bloqueio operacional atual
+A branch contém somente o código existente; ainda não há serviço de sessão QR implementado. A implementação e o teste ponta a ponta dependem de acesso operacional ao VPS Hostinger para instalar e manter o processo persistente. Sem esse acesso, não é seguro publicar um painel que apenas mostre um QR fictício ou prometa envios que não funcionam.
+
+## Critérios para considerar o piloto pronto
+- QR real escaneável e sessão persistente após reinício.
+- Envio de teste para um número autorizado.
+- Uma OS de uma empresa não pode ser usada por outra empresa.
+- Histórico e falhas conferidos.
+- Limites de envio e pausa administrativa testados.
+- Build aprovado e validação em ambiente separado antes de qualquer deploy.
