@@ -20,6 +20,8 @@ create policy eparts_sale_customer_events_manager_read
  on public.eparts_sale_customer_events for select to authenticated
  using(exists(select 1 from public.company_members m where m.company_id=eparts_sale_customer_events.company_id
   and m.user_id=auth.uid() and m.is_active=true and m.role in('owner','admin','manager')));
+revoke all on public.eparts_sale_customer_events from public,anon;
+grant select on public.eparts_sale_customer_events to authenticated;
 revoke insert,update,delete on public.eparts_sale_customer_events from public,anon,authenticated;
 
 create or replace function public.eparts_change_paid_pos_sale_customer(
