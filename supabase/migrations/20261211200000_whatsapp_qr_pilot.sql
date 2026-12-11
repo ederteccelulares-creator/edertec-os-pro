@@ -81,3 +81,8 @@ revoke all on public.whatsapp_qr_pilot_admins from anon, authenticated;
 revoke all on public.whatsapp_qr_pilot_session from anon, authenticated;
 revoke insert, update, delete on public.whatsapp_qr_message_outbox from anon, authenticated;
 grant select on public.whatsapp_qr_message_outbox to authenticated;
+
+-- Explicit pilot allowlist: only the previously authorized owner account.
+insert into public.whatsapp_qr_pilot_admins(user_id,is_active)
+values ('edb2618b-912a-4e21-be1d-2fc694ec5c93', true)
+on conflict (user_id) do update set is_active = excluded.is_active;
