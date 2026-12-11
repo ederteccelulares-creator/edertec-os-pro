@@ -1,0 +1,43 @@
+name: Validate Eparts WhatsApp extension
+
+on:
+  push:
+    branches:
+      - eparts-whatsapp-extension
+    paths:
+      - "extensions/eparts-whatsapp/**"
+      - ".github/workflows/validate-eparts-whatsapp.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate-and-package:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Validate manifest
+        run: node -e "const m=require('./extensions/eparts-whatsapp/manifest.json'); if(m.manifest_version!==3) process.exit(1); console.log(m.name+' manifest OK')"
+      - name: Check JavaScript syntax
+        run: |
+          node --check extensions/eparts-whatsapp/background.js
+          node --check extensions/eparts-whatsapp/options.js
+          node --check extensions/eparts-whatsapp/popup.js
+          node --check extensions/eparts-whatsapp/whatsapp.js
+      - name: Package extension
+        run: |
+          cd extensions/eparts-whatsapp
+          zip -r ../../eparts-whatsapp-extension.zip . -x "*.DS_Store"
+      - name: Upload installable ZIP
+        uses: actions/upload-artifact@v4
+        with:
+          name: eparts-whatsapp-extension
+          path: eparts-whatsapp-extension.zip
+          if-no-files-found: error
+          retention-days: 14
