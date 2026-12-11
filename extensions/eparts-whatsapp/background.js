@@ -6,15 +6,18 @@ async function poll(){
  const c=s.config,session=s.session;
  try{
   if(!await isAdmin(c,session))return;
-  if(s.pendingAuto){const age=Date.now()-new Date(s.pendingAuto.queuedAt).getTime();if(age<5*60*1000)return;}
+  if(s.pendingAuto){const age=Date.now()-new Date(s.pendingAuto.queuedAt).getTime();if(age<5*60*1000)return;if((s.pendingAuto.attempts||0)>=3){await chrome.storage.local.set({autoSendNeedsAttention:true,lastAutoError:"Pedido aguardando revisão manual após três tentativas."});return;}}
   const r=await fetch(c.url+"/rest/v1/eparts_sales?select=id,order_number,customer_name,customer_phone,total_amount,status,created_at&company_id=eq."+c.companyId+"&source=eq.catalog&status=eq.pending&order=created_at.asc&limit=50",{headers:{apikey:c.key,Authorization:"Bearer "+session.access_token}});
   if(!r.ok)return;const orders=await r.json();let seen=s.seenOrderIds||[];
   if(!s.hasBaseline){await chrome.storage.local.set({seenOrderIds:orders.map(o=>o.id),hasBaseline:true});return;}
   const next=s.pendingAuto||orders.find(o=>!seen.includes(o.id)&&o.customer_phone);
   if(!next)return;
   const phone=(next.phone||next.customer_phone||"").replace(/\D/g,"");if(!phone)return;
+  const itemResponse=await fetch(c.url+"/rest/v1/eparts_sale_items?select=product_name,sku,quantity,line_total&company_id=eq."+c.companyId+"&sale_id=eq."+next.id,{headers:{apikey:c.key,Authorization:"Bearer "+session.access_token}});
+  if(!itemResponse.ok)return;const itemRows=await itemResponse.json();
+  const itemText=itemRows.map(i=>"- "+i.product_name+" × "+Number(i.quantity)+" — R$ "+Number(i.line_total||0).toFixed(2).replace(".",",")).join("\\n")||"Itens do pedido";
   const template=s.messageTemplate||"Olá, {nome}! Recebemos seu pedido #{pedido} no catálogo Eparts. Total: {total}. Em breve enviaremos novas informações.";
-  const text=template.replaceAll("{nome}",next.customer_name||"cliente").replaceAll("{pedido}",next.order_number).replaceAll("{total}","R$ "+Number(next.total_amount||0).toFixed(2).replace(".",",")).replaceAll("{status}",next.status||"recebido").replaceAll("{itens}","Confira os itens no seu pedido.");
+  const text=template.replaceAll("{nome}",next.customer_name||"cliente").replaceAll("{pedido}",next.order_number).replaceAll("{total}","R$ "+Number(next.total_amount||0).toFixed(2).replace(".",",")).replaceAll("{status}",next.status||"recebido").replaceAll("{itens}",itemText);
   const queued={id:next.id,phone,text,orderId:next.id,orderNumber:next.order_number,customer_name:next.customer_name,total_amount:next.total_amount,status:next.status,queuedAt:new Date().toISOString(),attempts:(s.pendingAuto?.attempts||0)+1};
   await chrome.storage.local.set({pendingAuto:queued});
   const tabs=await chrome.tabs.query({url:"https://web.whatsapp.com/*"});const url="https://web.whatsapp.com/send?phone="+phone+"&text="+encodeURIComponent(text);
