@@ -94,3 +94,44 @@
 .platform-admin .alert-tag.overdue{color:#ff8188;background:#4a1b21}
 .platform-admin .alert-tag.soon{color:#f5ca77;background:#44351b}
 @media(max-width:700px){.platform-admin .home-alert-summary{grid-template-columns:1fr}.platform-admin .home-alert-list button{grid-template-columns:auto minmax(0,1fr);}.platform-admin .home-alert-list small{grid-column:2}}
+
+
+/* Reseller applications panel */
+.platform-admin .platform-panel{min-width:0;padding:20px;border:1px solid #343943;border-radius:13px;background:linear-gradient(145deg,#171b22,#101319);color:#f4f6fa;box-shadow:0 10px 25px #0003}
+.platform-admin .platform-dashboard-section-head{display:flex;align-items:flex-start;justify-content:space-between;gap:14px;margin-bottom:18px}
+.platform-admin .platform-dashboard-section-head h2{margin:0;color:#fff;font-size:17px}
+.platform-admin .platform-dashboard-section-head p{margin:6px 0 0;color:#9ca6b5;font-size:12px}
+.platform-admin .platform-monitoring-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:16px 0}
+.platform-admin .platform-monitoring-stats article{display:grid;grid-template-columns:28px 1fr;align-items:center;gap:4px 9px;min-width:0;padding:13px;border:1px solid #343943;border-radius:10px;background:#11161e}
+.platform-admin .platform-monitoring-stats article>svg{grid-row:span 2;color:#ff4650;width:21px;height:21px}
+.platform-admin .platform-monitoring-stats small{color:#aeb6c2;font-size:10px}
+.platform-admin .platform-monitoring-stats b{color:#fff;font-size:22px}
+.platform-admin .platform-table-wrap{width:100%;overflow-x:auto;border:1px solid #343943;border-radius:10px}
+.platform-admin .platform-table{width:100%;border-collapse:collapse;min-width:620px}
+.platform-admin .platform-table th,.platform-admin .platform-table td{padding:12px;text-align:left;border-bottom:1px solid #2d333d;font-size:11px}
+.platform-admin .platform-table th{background:#11161e;color:#aeb6c2;font-size:10px;text-transform:uppercase;letter-spacing:.4px}
+.platform-admin .platform-table td{color:#e7eaf0}
+.platform-admin .platform-table td small{display:block;margin-top:4px;color:#929cab;overflow-wrap:anywhere}
+.platform-admin .platform-status{display:inline-flex;padding:5px 8px;border-radius:20px;background:#292f39;color:#d8dee8;font-size:10px;font-weight:700}
+.platform-admin .platform-status.pending{background:#44351b;color:#f5ca77}
+.platform-admin .platform-status.approved{background:#123d2a;color:#82e5ae}
+.platform-admin .platform-status.rejected,.platform-admin .platform-status.suspended{background:#481e25;color:#ff9299}
+.platform-admin .platform-row-actions{display:flex;flex-wrap:wrap;gap:6px}
+.platform-admin .platform-row-actions button{display:inline-flex;align-items:center;gap:5px;padding:7px 9px;border:1px solid #454b56;border-radius:7px;background:#171d26;color:#f4f6fa;font-size:10px;font-weight:700}
+.platform-admin .platform-row-actions button:hover:not(:disabled){border-color:#ff4650;background:#29171c}
+.platform-admin .platform-row-actions button:disabled{opacity:.5}
+.platform-admin .platform-error{margin:12px 0;padding:10px 12px;border:1px solid #71313a;border-radius:8px;background:#35191e;color:#ffb0b5;font-size:11px;overflow-wrap:anywhere}
+.platform-admin .platform-notice{margin:12px 0;padding:10px 12px;border:1px solid #276344;border-radius:8px;background:#12291e;color:#9be2b6;font-size:11px}
+.platform-admin .platform-empty,.platform-admin .platform-monitoring-empty{padding:24px 12px;text-align:center;color:#aeb6c2;font-size:12px}
+.platform-admin .platform-monitoring-empty{display:grid;justify-items:center;gap:8px;border:1px dashed #454b56;border-radius:10px}
+.platform-admin .platform-monitoring-empty>svg{color:#ff4650}
+.platform-admin .platform-monitoring-empty b{color:#fff}
+.platform-admin .platform-monitoring-empty p{margin:0;color:#929cab}
+@media(max-width:700px){
+ .platform-admin .platform-panel{padding:14px}
+ .platform-admin .platform-dashboard-section-head{align-items:flex-start}
+ .platform-admin .platform-dashboard-section-head h2{font-size:15px}
+ .platform-admin .platform-monitoring-stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+ .platform-admin .platform-monitoring-stats article{padding:10px}
+ .platform-admin .platform-table th,.platform-admin .platform-table td{padding:10px 8px}
+}
