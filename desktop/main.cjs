@@ -1,13 +1,23 @@
 const { app, BrowserWindow, shell, dialog } = require('electron');
 const { autoUpdater } = require('electron-updater');
 
-const APP_URL = 'https://edertecospro.com.br/eparts/';
+const APP_URL = 'https://edertecospro.com.br/';
+const APP_ORIGIN = new URL(APP_URL).origin;
 let mainWindow;
 let updateCheckTimer;
 
 autoUpdater.autoDownload = true;
 autoUpdater.autoInstallOnAppQuit = true;
 autoUpdater.allowDowngrade = false;
+
+function isInternalAppUrl(value) {
+  try {
+    const parsed = new URL(value);
+    return parsed.origin === APP_ORIGIN || parsed.protocol === 'blob:' || parsed.protocol === 'data:';
+  } catch {
+    return false;
+  }
+}
 
 function createWindow() {
   mainWindow = new BrowserWindow({
@@ -25,16 +35,25 @@ function createWindow() {
     }
   });
 
+  // Links internos, janelas de catálogo, fornecedor e impressão permanecem no Electron.
+  // Somente destinos externos são encaminhados ao navegador padrão do Windows.
   mainWindow.webContents.setWindowOpenHandler(({ url }) => {
-    if (url.startsWith('https://') || url.startsWith('http://')) shell.openExternal(url);
-    return { action: 'deny' };
-  });
-  mainWindow.webContents.on('will-navigate', (event, url) => {
-    if (new URL(url).origin !== new URL(APP_URL).origin) {
-      event.preventDefault();
+    if (isInternalAppUrl(url)) return { action: 'allow' };
+    if (url.startsWith('https://') || url.startsWith('http://') || url.startsWith('mailto:')) {
       shell.openExternal(url);
     }
+    return { action: 'deny' };
   });
+
+  mainWindow.webContents.on('will-navigate', (event, url) => {
+    if (!isInternalAppUrl(url)) {
+      event.preventDefault();
+      if (url.startsWith('https://') || url.startsWith('http://') || url.startsWith('mailto:')) {
+        shell.openExternal(url);
+      }
+    }
+  });
+
   mainWindow.once('ready-to-show', () => mainWindow.show());
   mainWindow.on('closed', () => { mainWindow = null; });
   mainWindow.loadURL(APP_URL);
