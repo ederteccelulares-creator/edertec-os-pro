@@ -1,13 +1,15 @@
-const CACHE_NAME = 'edertec-os-pro-shell-v13';
+const CACHE_NAME = 'eparts-shell-v14';
 const APP_SCOPE = new URL(self.registration.scope);
 const APP_PATH = APP_SCOPE.pathname.endsWith('/') ? APP_SCOPE.pathname : `${APP_SCOPE.pathname}/`;
 const APP_SHELL = [
   '',
   'index.html',
   'manifest.webmanifest',
+  'manifest-eparts.webmanifest',
   'manifest-supplier.webmanifest',
   'manifest-catalog.webmanifest',
   'icons/eparts-catalog.svg',
+  'icons/eparts-app.svg',
   'icons/edertec-192.svg',
   'icons/edertec-512.svg',
   'icons/edertec-maskable.svg',
