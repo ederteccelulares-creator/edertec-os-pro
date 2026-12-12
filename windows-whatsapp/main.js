@@ -49,6 +49,7 @@ function createWindow() {
 }
 app.whenReady().then(() => {
   createWindow();
+  startWhatsApp();
   tray = new Tray(nativeImage.createEmpty());
   tray.setToolTip('Eparts WhatsApp');
   tray.setContextMenu(Menu.buildFromTemplate([
