@@ -21,7 +21,7 @@ import CompanyPhoneTransactions from './CompanyPhoneTransactions'
 import './CompanyMobileNavigation.css'
 import { recordCompanyServiceOrderPayment, type PaymentMethod } from '../lib/company-service-order-payments'
 import { invoiceServiceOrderDueDate, listCustomerOverdueReceivables, type OverdueReceivable } from '../lib/company-financial-entries'
-import { listCompanyBranches, listCompanyCustomers, saveCompanyCustomer, type Company, type CompanyBranch, type CompanyCustomer, type CompanyRole, updateCompanyProfile } from '../lib/company-data'
+import { listCompanyBranches, listCompanyCustomers, saveCompanyCustomer, updateCompanyCustomer, type Company, type CompanyBranch, type CompanyCustomer, type CompanyRole, updateCompanyProfile } from '../lib/company-data'
 import { createCompanyServiceOrder, createCompanyServiceOrderTrackingLink, listCompanyServiceOrders, updateCompanyServiceOrder, updateCompanyServiceOrderStatus, type CompanyServiceOrder } from '../lib/company-service-orders'
 import { downloadCompanyBackup, restoreCompanyBackup } from '../lib/company-backups'
 import { supabase } from '../lib/supabase'
@@ -115,6 +115,7 @@ export default function CompanyWorkspace({company,role,email,isPrimaryEmail=fals
   const [customerSearch,setCustomerSearch] = usePersistentDraft(`edertec-draft:${company.id}:customer-search`,'')
   const [orderListSearch,setOrderListSearch] = usePersistentDraft(`edertec-draft:${company.id}:order-list-search`,'')
   const [showCustomer,setShowCustomer] = usePersistentDraft(`edertec-draft:${company.id}:show-customer`,false)
+  const [editingCustomer,setEditingCustomer] = useState<CompanyCustomer|null>(null)
   const [showOrderCustomerForm,setShowOrderCustomerForm] = usePersistentDraft(`edertec-draft:${company.id}:show-order-customer`,false)
   const [paymentOrder,setPaymentOrder] = useState<CompanyServiceOrder|null>(null)
   const [invoiceOrder,setInvoiceOrder] = useState<CompanyServiceOrder|null>(null)
@@ -280,13 +281,31 @@ export default function CompanyWorkspace({company,role,email,isPrimaryEmail=fals
     finally {setBusy(false)}
   }
 
+  function startEditCustomer(customer:CompanyCustomer) {
+    setEditingCustomer(customer)
+    setCustomerForm({name:customer.name,phone:customer.phone||'',email:customer.email||'',document:customer.document||'',notes:customer.notes||''})
+    setShowCustomer(true)
+  }
+
+  function cancelCustomerForm() {
+    setShowCustomer(false)
+    setEditingCustomer(null)
+    setCustomerForm({name:'',phone:'',email:'',document:'',notes:''})
+  }
+
   async function submitCustomer(event:FormEvent) {
     event.preventDefault(); setBusy(true); setError(''); setNotice('')
     try {
-      await saveCompanyCustomer({companyId:company.id,branchId:branchId||null,...customerForm})
-      setCustomerForm({name:'',phone:'',email:'',document:'',notes:''})
-      setShowCustomer(false); setNotice('Cliente cadastrado.'); await load()
-    } catch(e) {setError(e instanceof Error?e.message:'Falha ao cadastrar cliente.')}
+      if(editingCustomer) {
+        await updateCompanyCustomer({companyId:company.id,customerId:editingCustomer.id,...customerForm})
+        setNotice('Cadastro do cliente atualizado com sucesso.')
+      } else {
+        await saveCompanyCustomer({companyId:company.id,branchId:branchId||null,...customerForm})
+        setNotice('Cliente cadastrado.')
+      }
+      cancelCustomerForm()
+      await load()
+    } catch(e) {setError(e instanceof Error?e.message:'Não foi possível salvar o cadastro do cliente.')}
     finally {setBusy(false)}
   }
 
@@ -668,9 +687,9 @@ export default function CompanyWorkspace({company,role,email,isPrimaryEmail=fals
         </div>
       </section>}
       {tab==='customers'&&<section className="company-panel">
-        <div className="company-panel-head"><div><b>Cadastro de clientes</b><small>{customers.length} clientes cadastrados</small></div><button className="company-primary" onClick={()=>setShowCustomer(v=>!v)}><Plus size={16}/> Novo cliente</button></div>
-        {showCustomer&&<form className="company-form" onSubmit={submitCustomer}><div className="company-form-grid"><label>Nome<input required value={customerForm.name} onChange={e=>setCustomerForm({...customerForm,name:e.target.value})}/></label><label>Telefone<input value={customerForm.phone} onChange={e=>setCustomerForm({...customerForm,phone:e.target.value})}/></label><label>E-mail<input type="email" value={customerForm.email} onChange={e=>setCustomerForm({...customerForm,email:e.target.value})}/></label><label>CPF / CNPJ<input value={customerForm.document} onChange={e=>setCustomerForm({...customerForm,document:e.target.value})}/></label></div><label>Observações<input value={customerForm.notes} onChange={e=>setCustomerForm({...customerForm,notes:e.target.value})}/></label><div className="company-form-actions"><button type="button" className="company-secondary" onClick={()=>setShowCustomer(false)}>Cancelar</button><button className="company-primary" disabled={busy}>Salvar cliente</button></div></form>}
-        {loading?<p className="company-empty">Carregando...</p>:customers.length===0?<p className="company-empty">Nenhum cliente cadastrado.</p>:<div className="company-table-wrap"><table><thead><tr><th>NOME</th><th>TELEFONE</th><th>E-MAIL</th><th>DOCUMENTO</th></tr></thead><tbody>{customers.map(c=><tr key={c.id}><td>{c.name}</td><td>{c.phone||'—'}</td><td>{c.email||'—'}</td><td>{c.document||'—'}</td></tr>)}</tbody></table></div>}
+        <div className="company-panel-head"><div><b>Cadastro de clientes</b><small>{customers.length} clientes cadastrados</small></div><button className="company-primary" onClick={()=>{setEditingCustomer(null);setCustomerForm({name:'',phone:'',email:'',document:'',notes:''});setShowCustomer(v=>!v)}}><Plus size={16}/> Novo cliente</button></div>
+        {showCustomer&&<form className="company-form" onSubmit={submitCustomer}><div className="company-panel-head"><div><b>{editingCustomer?'Editar cliente':'Novo cliente'}</b><small>{editingCustomer?'Atualize os dados do cadastro selecionado.':'Preencha os dados para cadastrar um cliente.'}</small></div></div><div className="company-form-grid"><label>Nome<input required value={customerForm.name} onChange={e=>setCustomerForm({...customerForm,name:e.target.value})}/></label><label>Telefone<input value={customerForm.phone} onChange={e=>setCustomerForm({...customerForm,phone:e.target.value})}/></label><label>E-mail<input type="email" value={customerForm.email} onChange={e=>setCustomerForm({...customerForm,email:e.target.value})}/></label><label>CPF / CNPJ<input value={customerForm.document} onChange={e=>setCustomerForm({...customerForm,document:e.target.value})}/></label></div><label>Observações<input value={customerForm.notes} onChange={e=>setCustomerForm({...customerForm,notes:e.target.value})}/></label><div className="company-form-actions"><button type="button" className="company-secondary" onClick={cancelCustomerForm}>Cancelar</button><button className="company-primary" disabled={busy}>{busy?'Salvando...':editingCustomer?'Salvar alterações':'Salvar cliente'}</button></div></form>}
+        {loading?<p className="company-empty">Carregando...</p>:customers.length===0?<p className="company-empty">Nenhum cliente cadastrado.</p>:<div className="company-table-wrap"><table><thead><tr><th>NOME</th><th>TELEFONE</th><th>E-MAIL</th><th>DOCUMENTO</th><th>AÇÕES</th></tr></thead><tbody>{customers.map(c=><tr key={c.id}><td>{c.name}</td><td>{c.phone||'—'}</td><td>{c.email||'—'}</td><td>{c.document||'—'}</td><td><button type="button" className="company-secondary" onClick={()=>startEditCustomer(c)}>Editar</button></td></tr>)}</tbody></table></div>}
       </section>}
       {tab==='settings'&&<section className="company-settings-stack">
         <div className="company-panel company-theme-settings">
