@@ -14,6 +14,7 @@ import CompanyCreditCardsPanel from './CompanyCreditCardsPanel'
 import CompanyCardInvoicesPanel from './CompanyCardInvoicesPanel'
 import CompanyFinanceDashboardPanel from './CompanyFinanceDashboardPanel'
 import CustomerPortalAdminPanel from './CustomerPortalAdminPanel'
+import CompanyResellerRequestPanel from './CompanyResellerRequestPanel'
 import CompanySupportPanel from './CompanySupportPanel'
 import CompanyHelpCenterPanel from './CompanyHelpCenterPanel'
 import CompanyTeamPanel from './CompanyTeamPanel'
@@ -604,6 +605,7 @@ export default function CompanyWorkspace({company,role,email,isPrimaryEmail=fals
           {canAccessFinance&&<CompanyFinanceDashboardPanel companyId={company.id} branchId={branchId} compact/>}
         </div>
       </section>)}
+      {tab==='dashboard'&&!isFinance&&<CompanyResellerRequestPanel/>}
       {tab==='branches'&&(isFinance||canManage)&&<section className="company-panel">
         <div className="company-panel-head"><div><b>Cadastro de filiais</b><small>Cadastre uma unidade para organizar as contas e os relatórios financeiros.</small></div><Building2 size={22}/></div>
         <form className="company-form" onSubmit={submitFinanceBranch}>
