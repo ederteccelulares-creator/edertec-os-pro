@@ -212,12 +212,13 @@ export default function PlatformAdminPanel({email,onSignOut}:Props) {
     if(!activation.companyId||!activation.planId){setError('Selecione a empresa e o plano.');return}
     const selectedPlan=plans.find(plan=>plan.id===activation.planId)
     if(!selectedPlan){setError('Selecione um plano válido.');return}
-    const calculatedEnd=calculateActivationEnd(activation.startsAt,selectedPlan.billing_interval,activation.status)
-    if(selectedPlan.billing_interval!=='lifetime'&&!calculatedEnd){setError('Não foi possível calcular o vencimento. Confira o início e a periodicidade do plano.');return}
+    if(!activation.startsAt){setError('Informe a data inicial da ativação.');return}
+    if(selectedPlan.billing_interval!=='lifetime'&&!activation.endsAt){setError('Informe a data final da ativação.');return}
+    if(activation.endsAt&&activation.endsAt<=activation.startsAt){setError('A data final deve ser posterior à data inicial.');return}
     setBusy(true);setError('');setNotice('')
     try{
       const startsAt=new Date(activation.startsAt+'T00:00:00').toISOString()
-      const endsAt=calculatedEnd?new Date(calculatedEnd+'T23:59:59').toISOString():null
+      const endsAt=activation.endsAt?new Date(activation.endsAt+'T23:59:59').toISOString():null
       const {error}=await supabase.rpc('admin_set_company_subscription',{
         p_company_id:activation.companyId,
         p_plan_id:activation.planId,
@@ -376,11 +377,11 @@ export default function PlatformAdminPanel({email,onSignOut}:Props) {
             <label className="platform-wide">Empresa<select required value={activation.companyId} onChange={e=>setActivation(v=>({...v,companyId:e.target.value}))}><option value="">Selecione a empresa</option>{companies.map(company=><option key={company.id} value={company.id}>{company.name} · {company.id.slice(0,8)}</option>)}</select></label>
             <label>Plano<select required value={activation.planId} onChange={e=>setActivation(v=>({...v,planId:e.target.value}))}><option value="">Selecione o plano</option>{plans.map(plan=><option key={plan.id} value={plan.id} disabled={!plan.is_active}>{plan.name} · {money(plan.price)} / {intervalLabels[plan.billing_interval]||plan.billing_interval}{!plan.is_active?' (inativo)':''}</option>)}</select></label>
             <label>Status<select value={activation.status} onChange={e=>setActivation(v=>({...v,status:e.target.value}))}><option value="trial">Período de teste</option><option value="active">Ativa</option><option value="past_due">Em atraso</option><option value="cancelled">Cancelada</option><option value="expired">Expirada</option></select></label>
-            <label>Início da ativação<input type="date" required value={activation.startsAt} onChange={e=>setActivation(v=>({...v,startsAt:e.target.value}))}/></label>
-            <label>Vencimento automático<input type="date" value={activationEndPreview} readOnly disabled={selectedActivationPlan?.billing_interval==='lifetime'} required={selectedActivationPlan?.billing_interval!=='lifetime'} /></label>
+            <label>Data inicial da ativação<input type="date" required value={activation.startsAt} onChange={e=>setActivation(v=>({...v,startsAt:e.target.value}))}/></label>
+            <label>Data final da ativação<input type="date" value={activation.endsAt} min={activation.startsAt||undefined} disabled={selectedActivationPlan?.billing_interval==='lifetime'} required={selectedActivationPlan?.billing_interval!=='lifetime'} onChange={e=>setActivation(v=>({...v,endsAt:e.target.value}))}/></label>
             <div className="platform-form-actions"><button type="submit" disabled={busy||!companies.length||!plans.length}>{busy?'Salvando...':'Salvar ativação da empresa'}</button></div>
           </form>
-          <p className="platform-hint">O vencimento é calculado automaticamente a partir da data de ativação: mensal (1 mês), semestral (6 meses), anual (12 meses) e teste (3 dias). Planos vitalícios aparecem como “Vitalício”. Ao salvar, a assinatura existente da empresa será atualizada em vez de criar outra.</p>
+          <p className="platform-hint">Defina manualmente a data inicial e a data final do acesso da empresa. A data final deve ser posterior à inicial. Para planos vitalícios, não é necessário informar data final. Ao salvar, a assinatura existente da empresa será atualizada em vez de criar outra.</p>
           <h2>Assinaturas e vencimentos</h2><div className="platform-table-wrap"><table><thead><tr><th>EMPRESA</th><th>PLANO</th><th>INÍCIO</th><th>VENCIMENTO</th><th>FIM DO TESTE</th><th>SITUAÇÃO</th></tr></thead><tbody>{subscriptions.map(s=><tr key={s.id}><td>{(Array.isArray(s.companies)?s.companies[0]?.name:s.companies?.name)||s.company_id}</td><td>{(Array.isArray(s.subscription_plans)?s.subscription_plans[0]?.name:s.subscription_plans?.name)||'—'}</td><td>{new Date(s.starts_at).toLocaleDateString('pt-BR')}</td><td>{s.ends_at?new Date(s.ends_at).toLocaleDateString('pt-BR'):(Array.isArray(s.subscription_plans)?s.subscription_plans[0]?.billing_interval:s.subscription_plans?.billing_interval)==='lifetime'?'Vitalício':'—'}</td><td>{s.trial_ends_at?new Date(s.trial_ends_at).toLocaleDateString('pt-BR'):'—'}</td><td><select disabled={busy} value={s.status} onChange={e=>void updateSubscriptionStatus(s,e.target.value)}><option value="trial">Teste</option><option value="active">Ativa</option><option value="past_due">Em atraso</option><option value="cancelled">Cancelada</option><option value="expired">Expirada</option></select></td></tr>)}</tbody></table></div></section>}
       </>}
       <footer className="platform-footer">Ações administrativas protegidas por autorização verificada no banco de dados.</footer>
