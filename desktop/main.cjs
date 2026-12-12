@@ -1,4 +1,5 @@
 const { app, BrowserWindow, shell, dialog } = require('electron');
+const path = require('node:path');
 const { autoUpdater } = require('electron-updater');
 
 const APP_URL = 'https://edertecospro.com.br/';
@@ -21,6 +22,7 @@ function isInternalAppUrl(value) {
 
 function createWindow() {
   mainWindow = new BrowserWindow({
+    icon: path.join(__dirname, 'icon.ico'),
     width: 1440,
     height: 920,
     minWidth: 1024,
