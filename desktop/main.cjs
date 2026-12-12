@@ -2,7 +2,7 @@ const { app, BrowserWindow, shell, dialog } = require('electron');
 const path = require('node:path');
 const { autoUpdater } = require('electron-updater');
 
-const APP_URL = 'https://edertecospro.com.br/';
+const APP_URL = 'https://edertecospro.com.br/eparts/';
 const APP_ORIGIN = new URL(APP_URL).origin;
 let mainWindow;
 let updateCheckTimer;
