@@ -49,10 +49,13 @@ jobs:
         run: |
           $asar = 'release/win-unpacked/resources/app.asar'
           if (!(Test-Path $asar)) { throw "app.asar não foi gerado em $asar" }
-          npx --yes asar list $asar | Out-File -Encoding utf8 asar-files.txt
-          if (!(Select-String -Path asar-files.txt -Pattern 'node_modules/electron-updater/package.json' -Quiet)) { throw 'electron-updater não foi incluído dentro de app.asar' }
-          if (!(Select-String -Path asar-files.txt -Pattern 'desktop/main.cjs' -Quiet)) { throw 'desktop/main.cjs não foi incluído dentro de app.asar' }
-          Write-Host 'Verificação do pacote concluída.'
+          npx --yes asar extract $asar extracted-app
+          if (!(Test-Path 'extracted-app/node_modules/electron-updater/package.json')) {
+            Get-ChildItem 'extracted-app/node_modules' -Name | Select-Object -First 100
+            throw 'electron-updater realmente não foi incluído dentro de app.asar'
+          }
+          if (!(Test-Path 'extracted-app/desktop/main.cjs')) { throw 'desktop/main.cjs não foi incluído dentro de app.asar' }
+          Write-Host 'Verificação do pacote concluída: electron-updater e desktop/main.cjs encontrados.'
       - name: Upload verified installer
         uses: actions/upload-artifact@v4
         with:
