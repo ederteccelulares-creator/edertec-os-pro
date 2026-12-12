@@ -1,0 +1,29 @@
+name: Build Eparts WhatsApp for Windows
+on:
+  workflow_dispatch:
+  push:
+    branches: [eparts-windows-whatsapp-connector]
+    paths:
+      - 'windows-whatsapp/**'
+      - '.github/workflows/build-eparts-whatsapp-windows.yml'
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: windows-whatsapp/package.json
+      - name: Install dependencies
+        working-directory: windows-whatsapp
+        run: npm install
+      - name: Build Windows installer
+        working-directory: windows-whatsapp
+        run: npm run dist:win
+      - uses: actions/upload-artifact@v4
+        with:
+          name: eparts-whatsapp-windows-installer
+          path: windows-whatsapp/dist/*.exe
+          retention-days: 14
