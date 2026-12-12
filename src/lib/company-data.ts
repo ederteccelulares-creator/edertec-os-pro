@@ -142,6 +142,36 @@ export async function saveCompanyCustomer(input: {
   return data as CompanyCustomer
 }
 
+export async function updateCompanyCustomer(input: {
+  companyId: string
+  customerId: string
+  name: string
+  phone?: string
+  email?: string
+  document?: string
+  notes?: string
+}) {
+  const name = input.name.trim()
+  if (!name) throw new Error('Informe o nome do cliente.')
+
+  const payload = {
+    name,
+    phone: input.phone?.trim() || null,
+    email: input.email?.trim() || null,
+    document: input.document?.trim() || null,
+    notes: input.notes?.trim() || null,
+  }
+  const { data, error } = await db()
+    .from('customers')
+    .update(payload)
+    .eq('id', input.customerId)
+    .eq('company_id', input.companyId)
+    .select('id,company_id,branch_id,name,phone,email,document,address,notes,created_at,updated_at')
+    .single()
+  if (error) throw error
+  return data as CompanyCustomer
+}
+
 export async function updateCompanyProfile(input: {
   companyId: string
   name: string
