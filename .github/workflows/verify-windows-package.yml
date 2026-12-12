@@ -1,0 +1,62 @@
+name: Verify Windows Desktop Package
+
+on:
+  push:
+    branches:
+      - desktop-edertec-windows
+      - desktop-eparts-windows
+  pull_request:
+    branches:
+      - desktop-edertec-windows
+      - desktop-eparts-windows
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify-package:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Install dependencies
+        run: npm install
+      - name: Verify updater dependency is installed
+        shell: pwsh
+        run: |
+          npm ls electron-updater --depth=0
+          node -e "console.log('electron-updater:', require.resolve('electron-updater'))"
+      - name: Verify app entry point and target URL
+        shell: pwsh
+        run: |
+          if (!(Test-Path 'desktop/main.cjs')) { throw 'desktop/main.cjs ausente' }
+          $main = Get-Content 'desktop/main.cjs' -Raw
+          if ($main -notmatch 'require\([''\"]electron-updater[''\"]\)') { throw 'electron-updater não está declarado no processo principal' }
+          if ($main -notmatch 'APP_URL\s*=') { throw 'APP_URL não foi configurada' }
+          if ('${{ github.ref_name }}' -eq 'desktop-eparts-windows' -and $main -notmatch 'https://edertecospro.com.br/eparts/') { throw 'URL do Eparts incorreta' }
+          if ('${{ github.ref_name }}' -eq 'desktop-edertec-windows' -and $main -notmatch 'https://edertecospro.com.br/') { throw 'URL do Edertec OS Pro incorreta' }
+      - name: Build web app
+        run: npm run build
+      - name: Build Windows installer
+        run: npm run desktop:dist -- --publish never
+      - name: Verify updater is inside packaged app.asar
+        shell: pwsh
+        run: |
+          $asar = 'release/win-unpacked/resources/app.asar'
+          if (!(Test-Path $asar)) { throw "app.asar não foi gerado em $asar" }
+          npx --yes asar list $asar | Out-File -Encoding utf8 asar-files.txt
+          if (!(Select-String -Path asar-files.txt -Pattern 'node_modules/electron-updater/package.json' -Quiet)) { throw 'electron-updater não foi incluído dentro de app.asar' }
+          if (!(Select-String -Path asar-files.txt -Pattern 'desktop/main.cjs' -Quiet)) { throw 'desktop/main.cjs não foi incluído dentro de app.asar' }
+          Write-Host 'Verificação do pacote concluída.'
+      - name: Upload verified installer
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ github.ref_name }}-verified-windows-installer
+          path: release/*.exe
+          if-no-files-found: error
+          retention-days: 7
