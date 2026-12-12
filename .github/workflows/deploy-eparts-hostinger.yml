@@ -20,6 +20,20 @@ jobs:
         with:
           ref: eparts-dedicated-workspace
 
+      - name: Checkout Eparts WhatsApp extension source
+        uses: actions/checkout@v4
+        with:
+          ref: eparts-whatsapp-extension
+          path: extension-source
+
+      - name: Package Eparts WhatsApp extension for in-app download
+        run: |
+          set -eu
+          test -f extension-source/extensions/eparts-whatsapp/manifest.json
+          mkdir -p public/downloads
+          cd extension-source/extensions/eparts-whatsapp
+          zip -r ../../../public/downloads/eparts-whatsapp-extension.zip .
+
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
