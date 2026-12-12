@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
-import { LayoutDashboard, Package, Boxes, Tags, Truck, ShoppingCart, Wallet, Users, LogOut, RefreshCw, ExternalLink, Menu, X, ChevronRight, Store, BarChart3, FileText, Zap, ImagePlus, Bell, Volume2, VolumeX, Flame } from 'lucide-react'
+import { LayoutDashboard, Package, Boxes, Tags, Truck, ShoppingCart, Wallet, Users, LogOut, RefreshCw, ExternalLink, Menu, X, ChevronRight, Store, BarChart3, FileText, Zap, ImagePlus, Bell, Volume2, VolumeX, Flame, Download } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import EpartsCatalogAdminPanel from './EpartsCatalogAdminPanel'
 import EpartsPOS from './EpartsPOS'
@@ -1608,7 +1608,7 @@ export default function EpartsWorkspace({companyId,companyName,email,role,onSign
             {notifications.length>0&&<button type="button" className="eparts-notification-clear" onClick={()=>setNotifications([])}>Limpar notificações</button>}
           </div>}
         </div>
-        <a href={`${import.meta.env.BASE_URL}catalogo`} target="_blank" rel="noreferrer" className="company-secondary" style={{textDecoration:'none',display:'inline-flex',alignItems:'center',gap:7}}><ExternalLink size={15}/> Catálogo online</a><button className="company-icon-button" onClick={()=>void load()} title="Atualizar dados" aria-label="Atualizar dados"><RefreshCw size={16}/></button></div></header>
+        <a href={`${import.meta.env.BASE_URL}catalogo`} target="_blank" rel="noreferrer" className="company-secondary" style={{textDecoration:'none',display:'inline-flex',alignItems:'center',gap:7}}><ExternalLink size={15}/> Catálogo online</a>{['owner','admin'].includes(role.toLowerCase())&&<a href="https://github.com/ederteccelulares-creator/edertec-os-pro/archive/refs/heads/eparts-whatsapp-extension.zip" className="company-secondary" style={{textDecoration:'none',display:'inline-flex',alignItems:'center',gap:7}} title="Baixar pacote da extensão Eparts WhatsApp"><Download size={15}/> Baixar extensão</a>}<button className="company-icon-button" onClick={()=>void load()} title="Atualizar dados" aria-label="Atualizar dados"><RefreshCw size={16}/></button></div></header>
       {error&&<div className="company-error-banner">{error}</div>}
       {menuOpen?<section className="eparts-menu-page">
         {navItems.map(group=><div className="company-panel eparts-menu-group" key={group.section}>
