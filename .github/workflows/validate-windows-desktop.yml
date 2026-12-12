@@ -1,0 +1,31 @@
+name: Validate Windows Desktop Build
+
+on:
+  push:
+    branches:
+      - desktop-eparts-windows
+  pull_request:
+    branches:
+      - desktop-eparts-windows
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm install
+      - run: npm run build
+      - run: npm run desktop:dist -- --publish never
+      - uses: actions/upload-artifact@v4
+        with:
+          name: desktop-eparts-windows-installer-test
+          path: release/*.exe
+          if-no-files-found: error
+          retention-days: 7
