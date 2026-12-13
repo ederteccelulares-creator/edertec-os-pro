@@ -9,7 +9,7 @@ type Product = { id:string; brand_id:string|null; name:string; sku:string|null; 
 type SaleItem = { id:string; sale_id:string; product_id:string; product_name:string; sku:string|null; quantity:number; unit_price:number; original_unit_price:number|null; is_promotional:boolean; line_total:number; eparts_commission_amount:number; supplier_amount:number; created_at:string }
 type Sale = { id:string; order_number:number; status:string; payment_status:string; created_at:string }
 type Payout = { id:string; amount:number; payment_method:string; paid_at:string; reference:string|null; notes:string|null; proof_path:string|null }
-type PaymentRequest = { id:string; amount:number; notes:string|null; status:'pending'|'approved'|'rejected'|'paid'; requested_at:string; admin_notes:string|null }
+type PaymentRequest = { id:string; amount:number; notes:string|null; status:'pending'|'approved'|'rejected'|'paid'; requested_at:string; admin_notes:string|null; payout_id:string|null }
 type StockMovement = {id:string;product_id:string;movement_type:string;quantity:number;stock_before:number;stock_after:number;note:string|null;created_at:string}
 
 const money=(value:number)=>Number(value||0).toLocaleString('pt-BR',{style:'currency',currency:'BRL'})
@@ -64,7 +64,7 @@ export default function EpartsSupplierPortal(){
           ? supplierSupabase.from('eparts_products').select(productSelect).eq('company_id',profile.company_id).in('brand_id',brandIds).order('name')
           : Promise.resolve({data:[],error:null}),
         supplierSupabase.from('eparts_supplier_payouts').select('id,amount,payment_method,paid_at,reference,notes,proof_path').eq('company_id',profile.company_id).eq('supplier_id',profile.id).order('paid_at',{ascending:false}),
-        supplierSupabase.from('eparts_supplier_payment_requests').select('id,amount,notes,status,requested_at,admin_notes').eq('company_id',profile.company_id).eq('supplier_id',profile.id).order('requested_at',{ascending:false})
+        supplierSupabase.from('eparts_supplier_payment_requests').select('id,amount,notes,status,requested_at,admin_notes,payout_id').eq('company_id',profile.company_id).eq('supplier_id',profile.id).order('requested_at',{ascending:false})
       ])
       if(directProducts.error) throw directProducts.error
       if(brandProducts.error) throw brandProducts.error
@@ -535,7 +535,7 @@ export default function EpartsSupplierPortal(){
             <button type="submit" disabled={busy||pending<=0}>{busy?'Enviando...':'Solicitar pagamento'}</button>
           </form>
           <h3 className="ep-supplier-section-title" style={{marginTop:20}}>Minhas solicitações</h3>
-          {paymentRequests.length===0?<div className="ep-supplier-empty">Você ainda não fez solicitações.</div>:<div className="ep-supplier-table-wrap"><table><thead><tr><th>DATA</th><th>VALOR</th><th>SITUAÇÃO</th><th>OBSERVAÇÃO</th></tr></thead><tbody>{paymentRequests.map(r=><tr key={r.id}><td>{date(r.requested_at)}</td><td>{money(r.amount)}</td><td>{r.status==='pending'?'Pendente':r.status==='approved'?'Aprovada':r.status==='rejected'?'Recusada':'Paga'}</td><td>{[r.notes,r.admin_notes].filter(Boolean).join(' · ')||'—'}</td></tr>)}</tbody></table></div>}
+          {paymentRequests.length===0?<div className="ep-supplier-empty">Você ainda não fez solicitações.</div>:<div className="ep-supplier-table-wrap"><table><thead><tr><th>DATA</th><th>VALOR</th><th>SITUAÇÃO</th><th>OBSERVAÇÃO</th></tr></thead><tbody>{paymentRequests.map(r=><tr key={r.id}><td>{date(r.requested_at)}</td><td>{money(r.amount)}</td><td>{r.status==='pending'?'Pendente':r.status==='approved'?'Aprovada':r.status==='rejected'?'Recusada':'Paga'}</td><td><div style={{whiteSpace:'pre-wrap'}}>{[r.notes,r.admin_notes].filter(Boolean).join(' · ')||'—'}</div>{r.payout_id&&payouts.find(p=>p.id===r.payout_id)?.proof_path&&<button type="button" onClick={()=>void openPayoutProof(payouts.find(p=>p.id===r.payout_id)!.proof_path!)} style={{marginTop:6}}><ExternalLink size={14}/> Ver comprovante</button>}</td></tr>)}</tbody></table></div>}
         </section>
         <section className="ep-supplier-card"><h2 className="ep-supplier-section-title">Repasses</h2><div className="ep-supplier-grid"><div className="ep-supplier-stat"><span>Total pago</span><strong>{money(paid)}</strong></div><div className="ep-supplier-stat"><span>Saldo liberado a receber</span><strong>{money(pending)}</strong></div><div className="ep-supplier-stat"><span>Percentual EPARTS</span><strong>{commissionRate.toLocaleString('pt-BR',{maximumFractionDigits:2})}%</strong></div></div>
           {payouts.length===0?<div className="ep-supplier-empty">Ainda não há repasses registrados.</div>:<div className="ep-supplier-table-wrap"><table><thead><tr><th>DATA</th><th>VALOR</th><th>FORMA</th><th>REFERÊNCIA / OBSERVAÇÃO</th><th>COMPROVANTE</th></tr></thead><tbody>{payouts.map(p=><tr key={p.id}><td>{date(p.paid_at)}</td><td>{money(p.amount)}</td><td>{p.payment_method}</td><td>{[p.reference,p.notes].filter(Boolean).join(' · ')||'—'}</td><td>{p.proof_path?<button type="button" onClick={()=>void openPayoutProof(p.proof_path!)}><ExternalLink size={14}/> Ver comprovante</button>:'—'}</td></tr>)}</tbody></table></div>}
