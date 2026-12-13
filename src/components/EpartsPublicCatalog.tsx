@@ -40,7 +40,7 @@ export default function EpartsPublicCatalog(){
  async function selecionarCadastro(){
   if(!supabase||customerLookup!=='found')return
   setCustomerDetailsLoading(true);setCustomerLookupError('')
-  const digits=customer.phone.replace(/\\D/g,'')
+  const digits=customer.phone.replace(/\D/g,'')
   const {data,error}=await supabase.rpc('eparts_public_customer_details',{p_company_id:COMPANY_ID,p_customer_phone:digits})
   setCustomerDetailsLoading(false)
   if(error||!data||typeof data!=='object'){
@@ -52,7 +52,7 @@ export default function EpartsPublicCatalog(){
  }
  async function buscarCadastro(){
   if(!supabase)return
-  const digits=customer.phone.replace(/\\D/g,'')
+  const digits=customer.phone.replace(/\D/g,'')
   if(digits.length<10||digits.length>15){setCustomerLookupError('Informe um WhatsApp válido com DDD para buscar.');return}
   setCustomerLookup('loading');setCustomerLookupError('')
   const {data,error}=await supabase.rpc('eparts_public_customer_name_preview',{p_company_id:COMPANY_ID,p_customer_phone:digits})
@@ -191,7 +191,7 @@ export default function EpartsPublicCatalog(){
   e.preventDefault();if(!supabase||!cart.length)return
   const fullName=customer.name.trim().replace(/\\s+/g,' ')
   if(fullName.split(' ').filter(Boolean).length<2){setError('Informe seu nome completo (nome e sobrenome).');return}
-  const phoneDigits=customer.phone.replace(/\\D/g,'')
+  const phoneDigits=customer.phone.replace(/\D/g,'')
   if(phoneDigits.length<10||phoneDigits.length>15){setError('Informe um WhatsApp válido com DDD.');return}
   setBusy(true);setError('');setNotice('')
   try{
