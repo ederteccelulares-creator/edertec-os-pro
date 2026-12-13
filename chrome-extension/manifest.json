@@ -1,0 +1,21 @@
+{
+  "manifest_version": 3,
+  "name": "Eparts — Notificações WhatsApp",
+  "version": "0.1.0",
+  "description": "Extensão para notificações transacionais de pedidos Eparts pelo WhatsApp Web.",
+  "permissions": [
+    "storage",
+    "alarms"
+  ],
+  "host_permissions": [
+    "https://web.whatsapp.com/*",
+    "https://edertecospro.com.br/*"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "Eparts WhatsApp"
+  }
+}
