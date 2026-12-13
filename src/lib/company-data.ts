@@ -62,7 +62,6 @@ export async function registerCompany(input: {
   taxId?: string
   phone?: string
   logoUrl?: string | null
-  warrantyTerms?: string | null
 }) {
   const name = input.name.trim()
   if (name.length < 2) throw new Error('O nome da assistência deve ter pelo menos 2 caracteres.')
@@ -182,6 +181,7 @@ export async function updateCompanyProfile(input: {
   email?: string
   phone?: string
   logoUrl?: string | null
+  warrantyTerms?: string | null
 }) {
   const name = input.name.trim()
   if (name.length < 2) throw new Error('Informe o nome da assistência.')
