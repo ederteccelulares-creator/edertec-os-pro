@@ -23,6 +23,7 @@ export type Company = {
   phone: string | null
   status: string
   logo_url: string | null
+  service_order_warranty_terms?: string | null
   primary_user_id?: string | null
 }
 
@@ -61,6 +62,7 @@ export async function registerCompany(input: {
   taxId?: string
   phone?: string
   logoUrl?: string | null
+  warrantyTerms?: string | null
 }) {
   const name = input.name.trim()
   if (name.length < 2) throw new Error('O nome da assistência deve ter pelo menos 2 caracteres.')
@@ -83,7 +85,7 @@ export async function listMyCompanies(): Promise<CompanyMembership[]> {
 
   const { data, error } = await api
     .from('company_members')
-    .select('company_id, role, companies(id,login_code,name,legal_name,tax_id,email,phone,status,logo_url,primary_user_id)')
+    .select('company_id, role, companies(id,login_code,name,legal_name,tax_id,email,phone,status,logo_url,service_order_warranty_terms,primary_user_id)')
     .eq('user_id', auth.user.id)
     .eq('is_active', true)
   if (error) throw error
@@ -192,6 +194,7 @@ export async function updateCompanyProfile(input: {
     p_email: input.email?.trim() || null,
     p_phone: input.phone?.trim() || null,
     p_logo_url: input.logoUrl || null,
+    p_warranty_terms: input.warrantyTerms?.trim() || null,
   })
   if (error) throw error
   if (!data) throw new Error('O banco não retornou os dados atualizados da empresa.')
