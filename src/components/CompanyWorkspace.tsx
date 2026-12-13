@@ -36,15 +36,16 @@ const intakeChecklistItems = ['Aparelho liga normalmente','Tela sem trincas','To
 const checklistMarker = '[[EDERTEC_CHECKLIST_V1:'
 function encodeIntakeCondition(condition:string,enabled:boolean,checked:string[]) {
   const notes=condition.trim()
-  return enabled ? checklistMarker+encodeURIComponent(JSON.stringify(checked))+']]\\n'+notes : notes
+  return enabled ? checklistMarker+encodeURIComponent(JSON.stringify(checked))+']]::'+notes : notes
 }
 function decodeIntakeCondition(value:string|null|undefined) {
   const raw=String(value||'')
-  const match=raw.match(/^\\[\\[EDERTEC_CHECKLIST_V1:([^\\]]*)\\]\\]\\n?/)
-  if(!match)return {condition:raw,enabled:false,checked:[] as string[]}
+  if(!raw.startsWith(checklistMarker))return {condition:raw,enabled:false,checked:[] as string[]}
+  const end=raw.indexOf(']]::',checklistMarker.length)
+  if(end<0)return {condition:raw,enabled:false,checked:[] as string[]}
   try {
-    const checked=JSON.parse(decodeURIComponent(match[1])) as unknown
-    return {condition:raw.slice(match[0].length),enabled:true,checked:Array.isArray(checked)?checked.filter((item):item is string=>typeof item==='string'):[]}
+    const checked=JSON.parse(decodeURIComponent(raw.slice(checklistMarker.length,end))) as unknown
+    return {condition:raw.slice(end+4),enabled:true,checked:Array.isArray(checked)?checked.filter((item):item is string=>typeof item==='string'):[]}
   } catch { return {condition:raw,enabled:false,checked:[] as string[]} }
 }
 
@@ -372,10 +373,10 @@ export default function CompanyWorkspace({company,role,email,isPrimaryEmail=fals
     event.preventDefault(); setBusy(true); setError(''); setNotice('')
     try {
       if(editingOrder) {
-        await updateCompanyServiceOrder({companyId:company.id,orderId:editingOrder.id,customerId:orderForm.customerId||null,deviceType:orderForm.deviceType,deviceBrand:orderForm.brand,deviceModel:orderForm.model,deviceColor:orderForm.color,serialNumber:orderForm.serial,reportedIssue:orderForm.issue,intakeCondition:encodeIntakeCondition(orderForm.condition,orderForm.checklistEnabled,orderForm.checklist),includedAccessories:orderForm.accessories,priority:orderForm.priority,estimatedPrice:Number(orderForm.price||0),finalPrice:Number(orderForm.finalPrice||0),diagnosis:orderForm.diagnosis,promisedAt:orderForm.promisedAt?new Date(orderForm.promisedAt).toISOString():null})
+        await updateCompanyServiceOrder({companyId:company.id,orderId:editingOrder.id,customerId:orderForm.customerId||null,deviceType:orderForm.deviceType,deviceBrand:orderForm.brand,deviceModel:orderForm.model,deviceColor:orderForm.color,serialNumber:orderForm.serial,reportedIssue:orderForm.issue,intakeCondition:encodeIntakeCondition(orderForm.condition,!!orderForm.checklistEnabled,orderForm.checklist||[]),includedAccessories:orderForm.accessories,priority:orderForm.priority,estimatedPrice:Number(orderForm.price||0),finalPrice:Number(orderForm.finalPrice||0),diagnosis:orderForm.diagnosis,promisedAt:orderForm.promisedAt?new Date(orderForm.promisedAt).toISOString():null})
         setNotice('OS #'+editingOrder.order_number+' atualizada com sucesso.')
       } else {
-        const created = await createCompanyServiceOrder({companyId:company.id,branchId:branchId||null,customerId:orderForm.customerId||null,deviceType:orderForm.deviceType,deviceBrand:orderForm.brand,deviceModel:orderForm.model,deviceColor:orderForm.color,serialNumber:orderForm.serial,reportedIssue:orderForm.issue,intakeCondition:encodeIntakeCondition(orderForm.condition,orderForm.checklistEnabled,orderForm.checklist),includedAccessories:orderForm.accessories,priority:orderForm.priority,estimatedPrice:Number(orderForm.price||0),promisedAt:orderForm.promisedAt?new Date(orderForm.promisedAt).toISOString():null,photos:orderPhotos})
+        const created = await createCompanyServiceOrder({companyId:company.id,branchId:branchId||null,customerId:orderForm.customerId||null,deviceType:orderForm.deviceType,deviceBrand:orderForm.brand,deviceModel:orderForm.model,deviceColor:orderForm.color,serialNumber:orderForm.serial,reportedIssue:orderForm.issue,intakeCondition:encodeIntakeCondition(orderForm.condition,!!orderForm.checklistEnabled,orderForm.checklist||[]),includedAccessories:orderForm.accessories,priority:orderForm.priority,estimatedPrice:Number(orderForm.price||0),promisedAt:orderForm.promisedAt?new Date(orderForm.promisedAt).toISOString():null,photos:orderPhotos})
         setNotice('OS #'+created.order_number+' criada com sucesso.')
       }
       setShowOrder(false); setEditingOrder(null); setOrderPhotos([]); setShowOrderCustomerForm(false)
@@ -663,8 +664,8 @@ export default function CompanyWorkspace({company,role,email,isPrimaryEmail=fals
           <label>Defeito informado<textarea required rows={3} value={orderForm.issue} onChange={e=>setOrderForm({...orderForm,issue:e.target.value})}/></label>{role!=='attendant'&&<label>Diagnóstico / serviço a realizar<textarea rows={3} value={orderForm.diagnosis} onChange={e=>setOrderForm({...orderForm,diagnosis:e.target.value})}/></label>}
           <div className="company-form-grid"><label>Condição de entrada<input value={orderForm.condition} onChange={e=>setOrderForm({...orderForm,condition:e.target.value})}/></label><label>Acessórios<input value={orderForm.accessories} onChange={e=>setOrderForm({...orderForm,accessories:e.target.value})}/></label>{canManage&&<><label>Valor estimado (R$)<input type="number" min="0" step="0.01" value={orderForm.price} onChange={e=>setOrderForm({...orderForm,price:e.target.value})}/></label><label>Valor final do orçamento (R$)<input type="number" min="0" step="0.01" value={orderForm.finalPrice} onChange={e=>setOrderForm({...orderForm,finalPrice:e.target.value})}/></label></>}<label>Previsão de entrega<input type="datetime-local" value={orderForm.promisedAt} onChange={e=>setOrderForm({...orderForm,promisedAt:e.target.value})}/></label></div>
           <section className="company-intake-checklist">
-            <label className="company-intake-checklist-toggle"><input type="checkbox" checked={orderForm.checklistEnabled} onChange={e=>setOrderForm({...orderForm,checklistEnabled:e.target.checked,checklist:e.target.checked?orderForm.checklist:[]})}/> Incluir checklist de entrada (opcional)</label>
-            {orderForm.checklistEnabled&&<div className="company-intake-checklist-grid">{intakeChecklistItems.map(item=><label key={item}><input type="checkbox" checked={orderForm.checklist.includes(item)} onChange={e=>setOrderForm(current=>({...current,checklist:e.target.checked?[...current.checklist,item]:current.checklist.filter(value=>value!==item)}))}/>{item}</label>)}</div>}
+            <label className="company-intake-checklist-toggle"><input type="checkbox" checked={orderForm.checklistEnabled} onChange={e=>setOrderForm({...orderForm,checklistEnabled:e.target.checked,checklist:e.target.checked?(orderForm.checklist||[]):[]})}/> Incluir checklist de entrada (opcional)</label>
+            {orderForm.checklistEnabled&&<div className="company-intake-checklist-grid">{intakeChecklistItems.map(item=><label key={item}><input type="checkbox" checked={(orderForm.checklist||[]).includes(item)} onChange={e=>setOrderForm(current=>({...current,checklist:e.target.checked?[...(current.checklist||[]),item]:(current.checklist||[]).filter(value=>value!==item)}))}/>{item}</label>)}</div>}
             <small>Marque somente os itens conferidos. O checklist será salvo junto à OS e aparecerá na impressão.</small>
           </section>
           {!editingOrder&&<div className="company-os-photo-upload"><b>Fotos do aparelho (somente no sistema)</b><small>As imagens ficam anexadas à OS e não aparecem nas vias impressas.</small>
@@ -759,10 +760,10 @@ export default function CompanyWorkspace({company,role,email,isPrimaryEmail=fals
         <div className="company-print-settings">
           <label htmlFor="os-print-format">Formato da impressão</label>
           <select id="os-print-format" value={printFormat} onChange={e=>{const value=e.target.value as 'a4'|'thermal80';setPrintFormat(value);try{localStorage.setItem('edertec-os-print-format',value)}catch{}}}>
-            <option value="a4">A4 — duas vias em páginas A4</option>
+            <option value="a4">A4 — duas vias em uma folha</option>
             <option value="thermal80">Térmica 80 mm — bobina, duas vias</option>
           </select>
-          <p>{printFormat==='thermal80'?'A OS será formatada para impressora térmica de 80 mm, com uma via da assistência e outra do cliente.':'A OS será gerada em duas páginas A4, uma para a assistência e outra para o cliente.'}</p>
+          <p>{printFormat==='thermal80'?'A OS será formatada para impressora térmica de 80 mm, com uma via da assistência e outra do cliente.':'A OS será compactada em uma única folha A4, com uma via da assistência e outra do cliente.'}</p>
         </div>
         </div>
       </section>}
