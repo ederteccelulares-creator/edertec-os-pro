@@ -81,7 +81,7 @@ export async function listCompanyServiceOrders(
     .from('service_orders')
     .select(`
       id,company_id,branch_id,customer_id,assigned_employee_id,order_number,
-      device_type,device_brand,device_model,device_color,serial_number,
+      device_type,device_brand,device_model,device_color,serial_number,device_unlock_code,
       reported_issue,intake_condition,included_accessories,diagnosis,status,
       priority,estimated_price,final_price,received_at,promised_at,delivered_at,
       warranty_started_at,warranty_expires_at,warranty_days,notes,created_at,updated_at,
