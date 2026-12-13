@@ -13,9 +13,3 @@ chrome.runtime.onMessage.addListener((message, sender) => {
     whatsappCheckedAt: new Date().toISOString()
   });
 });
-
-chrome.tabs.onUpdated.addListener((tabId, changeInfo, tab) => {
-  if (tab.url?.startsWith('https://web.whatsapp.com/') && changeInfo.status === 'complete') {
-    chrome.tabs.sendMessage(tabId, { type: 'EPARTS_CHECK_SESSION' }).catch(() => {});
-  }
-});
