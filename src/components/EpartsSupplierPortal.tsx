@@ -30,6 +30,9 @@ export default function EpartsSupplierPortal(){
   const [showStockHistory,setShowStockHistory]=useState(false)
   const [requestAmount,setRequestAmount]=useState('')
   const [requestNotes,setRequestNotes]=useState('')
+  const [pixHolder,setPixHolder]=useState('')
+  const [pixType,setPixType]=useState('cpf')
+  const [pixKey,setPixKey]=useState('')
   const [username,setUsername]=useState('')
   const [password,setPassword]=useState('')
   const [showPassword,setShowPassword]=useState(false)
@@ -137,11 +140,15 @@ export default function EpartsSupplierPortal(){
     event.preventDefault();if(!supplierSupabase)return
     const amount=Number(requestAmount)
     if(!Number.isFinite(amount)||amount<=0){setError('Informe um valor válido para solicitar.');return}
+    if(!pixHolder.trim()||!pixKey.trim()){setError('Informe o nome do titular e a chave PIX.');return}
     setBusy(true);setError('');setNotice('')
     try{
-      const {error}=await supplierSupabase.rpc('eparts_request_supplier_payment',{p_amount:amount,p_notes:requestNotes.trim()||null})
+      const pixLabels:Record<string,string>={cpf:'CPF',cnpj:'CNPJ',phone:'Telefone',email:'E-mail',random:'Aleatória'}
+      const pixDetails=['DADOS PIX',`Titular: ${pixHolder.trim()}`,`Tipo de chave: ${pixLabels[pixType]||pixType}`,`Chave PIX: ${pixKey.trim()}`]
+      const notes=[...pixDetails,requestNotes.trim()?`Observação: ${requestNotes.trim()}`:''].filter(Boolean).join('\\n')
+      const {error}=await supplierSupabase.rpc('eparts_request_supplier_payment',{p_amount:amount,p_notes:notes})
       if(error)throw error
-      setRequestAmount('');setRequestNotes('');setNotice('Solicitação de pagamento enviada ao administrador EPARTS.')
+      setRequestAmount('');setRequestNotes('');setPixHolder('');setPixType('cpf');setPixKey('');setNotice('Solicitação de pagamento enviada ao administrador EPARTS.')
       if(session)await loadSupplier(session.user.id)
     }catch(e){setError(e instanceof Error?e.message:'Não foi possível enviar a solicitação.')}
     finally{setBusy(false)}
@@ -521,7 +528,10 @@ export default function EpartsSupplierPortal(){
           <div className="ep-supplier-stat ep-highlight" style={{margin:'12px 0'}}><span>Saldo disponível para nova solicitação</span><strong>{money(pending)}</strong></div>
           <form onSubmit={requestPayment}>
             <label>Valor solicitado (R$)<input type="number" min="0.01" max={pending.toFixed(2)} step="0.01" required value={requestAmount} onChange={e=>setRequestAmount(e.target.value)} placeholder="0,00" disabled={pending<=0}/></label>
-            <label>Observação (opcional)<input value={requestNotes} onChange={e=>setRequestNotes(e.target.value)} maxLength={500} placeholder="Ex.: dados ou referência para o financeiro"/></label>
+            <label>Nome do titular da chave PIX<input value={pixHolder} onChange={e=>setPixHolder(e.target.value)} maxLength={120} required placeholder="Nome completo do titular"/></label>
+            <label>Tipo de chave PIX<select value={pixType} onChange={e=>setPixType(e.target.value)} required><option value="cpf">CPF</option><option value="cnpj">CNPJ</option><option value="phone">Telefone</option><option value="email">E-mail</option><option value="random">Aleatória</option></select></label>
+            <label>Chave PIX<input value={pixKey} onChange={e=>setPixKey(e.target.value)} maxLength={160} required placeholder="Informe sua chave PIX" autoComplete="off"/></label>
+            <label>Observação (opcional)<input value={requestNotes} onChange={e=>setRequestNotes(e.target.value)} maxLength={500} placeholder="Informações adicionais para o financeiro"/></label>
             <button type="submit" disabled={busy||pending<=0}>{busy?'Enviando...':'Solicitar pagamento'}</button>
           </form>
           <h3 className="ep-supplier-section-title" style={{marginTop:20}}>Minhas solicitações</h3>
