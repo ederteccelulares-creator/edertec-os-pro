@@ -382,7 +382,7 @@ export default function CompanyWorkspace({company,role,email,isPrimaryEmail=fals
         setNotice('OS #'+created.order_number+' criada com sucesso.')
       }
       setShowOrder(false); setEditingOrder(null); setOrderPhotos([]); setShowOrderCustomerForm(false)
-      setOrderForm({customerId:'',deviceType:'Celular',brand:'',model:'',color:'',serial:'',issue:'',condition:'',accessories:'',checklistEnabled:false,checklist:[],priority:'normal',price:'0',finalPrice:'0',diagnosis:'',promisedAt:''})
+      setOrderForm({customerId:'',deviceType:'Celular',brand:'',model:'',color:'',serial:'',unlockCode:'',issue:'',condition:'',accessories:'',checklistEnabled:false,checklist:[],priority:'normal',price:'0',finalPrice:'0',diagnosis:'',promisedAt:''})
       await load()
     } catch(e) {setError(e instanceof Error?e.message:'Falha ao salvar ordem de serviço.')}
     finally {setBusy(false)}
