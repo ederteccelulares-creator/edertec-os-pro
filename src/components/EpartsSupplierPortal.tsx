@@ -145,7 +145,7 @@ export default function EpartsSupplierPortal(){
     try{
       const pixLabels:Record<string,string>={cpf:'CPF',cnpj:'CNPJ',phone:'Telefone',email:'E-mail',random:'Aleatória'}
       const pixDetails=['DADOS PIX',`Titular: ${pixHolder.trim()}`,`Tipo de chave: ${pixLabels[pixType]||pixType}`,`Chave PIX: ${pixKey.trim()}`]
-      const notes=[...pixDetails,requestNotes.trim()?`Observação: ${requestNotes.trim()}`:''].filter(Boolean).join('\\n')
+      const notes=[...pixDetails,requestNotes.trim()?`Observação: ${requestNotes.trim()}`:''].filter(Boolean).join('\n')
       const {error}=await supplierSupabase.rpc('eparts_request_supplier_payment',{p_amount:amount,p_notes:notes})
       if(error)throw error
       setRequestAmount('');setRequestNotes('');setPixHolder('');setPixType('cpf');setPixKey('');setNotice('Solicitação de pagamento enviada ao administrador EPARTS.')
