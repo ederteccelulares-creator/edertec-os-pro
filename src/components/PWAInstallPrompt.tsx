@@ -28,7 +28,8 @@ export default function PWAInstallPrompt() {
     return () => window.removeEventListener('beforeinstallprompt', handler);
   }, []);
 
-  if (!visible) return null;
+  // A Eparts não deve exibir o atalho de instalação/extensão no canto da tela.
+  if (isEparts || !visible) return null;
   const close = () => {
     setVisible(false);
     sessionStorage.setItem('edertec-install-dismissed', '1');
