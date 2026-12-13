@@ -1,27 +1,30 @@
 # Eparts — Extensão Chrome
 
-Projeto separado para notificações transacionais da Eparts usando a sessão já conectada do WhatsApp Web.
+Projeto isolado para preparar notificações transacionais da Eparts usando o WhatsApp Web já conectado no Chrome.
 
-## Estado
+## Estado atual — versão 0.2.0
 
-Esta é a base inicial da extensão, ainda não é uma versão instalável para produção. O endpoint real do Eparts, a autenticação do conector, o fluxo de envio no WhatsApp Web e os testes de compatibilidade ainda precisam ser implementados e homologados.
+- Manifest V3 configurado.
+- Popup para ativar/desativar monitoramento.
+- Service worker recebe o estado da sessão.
+- Content script verifica se a interface do WhatsApp Web parece estar conectada.
+- Nenhuma mensagem é enviada nesta versão.
 
-## Regras do projeto
+## Integração encontrada no código Eparts
 
-- Não alterar o Edertec OS Pro nem o Eparts publicado.
-- Não responder mensagens livres; somente notificações de pedidos e mudanças de status.
-- Exigir ativação explícita e permitir desativar os envios.
-- Persistir o último identificador processado para evitar duplicidade.
-- Não guardar credenciais administrativas no código da extensão.
-- Testar em perfil de navegador separado e com números de teste antes de qualquer uso real.
+O pedido público é criado pela função SQL RPC `eparts_public_checkout`, que recebe nome, telefone, e-mail opcional, endereço, observações e itens. O painel administrativo recebe eventos INSERT em `eparts_sales` e identifica pedidos de catálogo pelo campo `source === 'catalog'`. A extensão ainda não possui endpoint autenticado e restrito para consumir pedidos e mudanças de status.
 
 ## Próximas etapas
 
-1. Definir e implementar o endpoint autenticado de notificações no backend Eparts.
-2. Implementar popup de configuração e estado de conexão.
-3. Implementar fila, idempotência, tentativas e registro de erros.
-4. Implementar integração com WhatsApp Web e verificar alterações da interface.
-5. Testar pedidos criados, mudanças de status, desconexão, reenvio e prevenção de duplicatas.
-6. Homologar no Chrome atual em Windows 10 e 11.
+1. Criar um endpoint isolado e seguro para pedidos do catálogo e mudanças de status.
+2. Definir como o Eparts registra consentimento do cliente para WhatsApp.
+3. Implementar fila, idempotência, tentativas e histórico.
+4. Implementar envio pelo WhatsApp Web e testar com números autorizados.
+5. Homologar no Chrome em Windows 10 e 11.
 
-O uso de automação do WhatsApp Web pode contrariar regras da Meta e causar restrições ou banimento. Esta extensão não elimina esse risco.
+## Segurança e limitações
+
+- Não armazenar credenciais administrativas nem chave service-role na extensão.
+- Não enviar mensagens livres; somente notificações transacionais.
+- A automação do WhatsApp Web pode contrariar regras da Meta e causar restrições ou banimento. Esta extensão não elimina esse risco.
+- Os seletores internos do WhatsApp Web podem mudar; a detecção da sessão precisa de testes contínuos.
