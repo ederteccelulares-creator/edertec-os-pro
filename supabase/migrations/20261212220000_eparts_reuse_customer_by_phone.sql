@@ -15,7 +15,7 @@ set search_path=public
 as $$
 declare
  v_sale_id uuid; v_customer_id uuid; v_item jsonb; v_product public.eparts_products%rowtype;
- v_group record; v_qty numeric(12,3); v_line numeric(12,2);
+ v_group record; v_qty numeric(12,3); v_line numeric(12,2); v_unit_price numeric(12,2);
  v_subtotal numeric(12,2):=0; v_commission_total numeric(12,2):=0;
  v_supplier_total numeric(12,2):=0; v_phone text;
 begin
@@ -69,7 +69,8 @@ begin
  for v_item in select value from jsonb_array_elements(p_items) loop
   v_qty:=(v_item->>'quantity')::numeric;
   select * into v_product from public.eparts_products where id=(v_item->>'product_id')::uuid and company_id=p_company_id;
-  v_line:=round(v_product.sale_price*v_qty,2);
+  v_unit_price:=case when v_product.promotion_price is not null and (v_product.promotion_starts_at is null or v_product.promotion_starts_at<=now()) and (v_product.promotion_ends_at is null or v_product.promotion_ends_at>now()) then v_product.promotion_price else v_product.sale_price end;
+  v_line:=round(v_unit_price*v_qty,2);
   v_subtotal:=v_subtotal+v_line;
   v_commission_total:=v_commission_total+round(v_line*0.12,2);
   v_supplier_total:=v_supplier_total+(v_line-round(v_line*0.12,2));
@@ -83,9 +84,10 @@ begin
  for v_item in select value from jsonb_array_elements(p_items) loop
   v_qty:=(v_item->>'quantity')::numeric;
   select * into v_product from public.eparts_products where id=(v_item->>'product_id')::uuid and company_id=p_company_id;
-  v_line:=round(v_product.sale_price*v_qty,2);
+  v_unit_price:=case when v_product.promotion_price is not null and (v_product.promotion_starts_at is null or v_product.promotion_starts_at<=now()) and (v_product.promotion_ends_at is null or v_product.promotion_ends_at>now()) then v_product.promotion_price else v_product.sale_price end;
+  v_line:=round(v_unit_price*v_qty,2);
   insert into public.eparts_sale_items(company_id,sale_id,product_id,supplier_id,product_name,sku,quantity,unit_price,line_total,eparts_commission_amount,supplier_amount)
-  values(p_company_id,v_sale_id,v_product.id,v_product.supplier_id,v_product.name,v_product.sku,v_qty,v_product.sale_price,
+  values(p_company_id,v_sale_id,v_product.id,v_product.supplier_id,v_product.name,v_product.sku,v_qty,v_unit_price,
    v_line,round(v_line*0.12,2),v_line-round(v_line*0.12,2));
  end loop;
  for v_group in
