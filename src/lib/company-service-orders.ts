@@ -17,6 +17,7 @@ export type CompanyServiceOrder = {
   device_model: string | null
   device_color: string | null
   serial_number: string | null
+  device_unlock_code?: string | null
   reported_issue: string
   intake_condition: string | null
   included_accessories: string | null
@@ -80,7 +81,7 @@ export async function listCompanyServiceOrders(
     .from('service_orders')
     .select(`
       id,company_id,branch_id,customer_id,assigned_employee_id,order_number,
-      device_type,device_brand,device_model,device_color,serial_number,
+      device_type,device_brand,device_model,device_color,serial_number,device_unlock_code,
       reported_issue,intake_condition,included_accessories,diagnosis,status,
       priority,estimated_price,final_price,received_at,promised_at,delivered_at,
       warranty_started_at,warranty_expires_at,warranty_days,notes,created_at,updated_at,
@@ -149,6 +150,7 @@ export type CreateCompanyServiceOrderInput = {
   deviceModel?: string
   deviceColor?: string
   serialNumber?: string
+  deviceUnlockCode?: string
   reportedIssue: string
   intakeCondition?: string
   includedAccessories?: string
@@ -186,6 +188,7 @@ export async function createCompanyServiceOrder(input: CreateCompanyServiceOrder
     device_model: input.deviceModel?.trim() || null,
     device_color: input.deviceColor?.trim() || null,
     serial_number: input.serialNumber?.trim() || null,
+    device_unlock_code: input.deviceUnlockCode?.trim() || null,
     reported_issue: reportedIssue,
     intake_condition: input.intakeCondition?.trim() || null,
     included_accessories: input.includedAccessories?.trim() || null,
@@ -237,7 +240,7 @@ export async function createCompanyServiceOrderTrackingLink(input:{companyId:str
 
 export type UpdateCompanyServiceOrderInput = {
   companyId:string; orderId:string; customerId?:string|null; deviceType?:string;
-  deviceBrand?:string; deviceModel?:string; deviceColor?:string; serialNumber?:string;
+  deviceBrand?:string; deviceModel?:string; deviceColor?:string; serialNumber?:string; deviceUnlockCode?:string;
   reportedIssue:string; intakeCondition?:string; includedAccessories?:string;
   priority?:'low'|'normal'|'high'|'urgent'; estimatedPrice?:number; finalPrice?:number;
   diagnosis?:string|null; promisedAt?:string|null;
@@ -256,6 +259,7 @@ export async function updateCompanyServiceOrder(input:UpdateCompanyServiceOrderI
     device_model:input.deviceModel?.trim()||null,
     device_color:input.deviceColor?.trim()||null,
     serial_number:input.serialNumber?.trim()||null,
+    device_unlock_code:input.deviceUnlockCode?.trim()||null,
     reported_issue:reportedIssue,
     intake_condition:input.intakeCondition?.trim()||null,
     included_accessories:input.includedAccessories?.trim()||null,
