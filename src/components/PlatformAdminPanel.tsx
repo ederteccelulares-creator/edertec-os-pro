@@ -49,14 +49,14 @@ export default function PlatformAdminPanel({email,onSignOut}:Props) {
   const [showPlan,setShowPlan]=useState(false)
   const [editingPlanId,setEditingPlanId]=useState<string|null>(null)
   const [showCompany,setShowCompany]=useState(false)
-  const [companyForm,setCompanyForm]=useState({name:'',taxId:'',phone:''})
+  const [companyForm,setCompanyForm]=useState({name:'',taxId:'',phone:'',adminName:'',adminEmail:'',password:'',username:'admin',pin:''})
   const [planForm,setPlanForm]=useState({code:'',name:'',description:'',price:'0',billing_interval:'monthly',max_branches:'',max_users:''})
   const [billingForm,setBillingForm]=useState({accessToken:'',webhookSecret:''})
   const [billingStatus,setBillingStatus]=useState<{access_token_configured?:boolean;webhook_secret_configured?:boolean;updated_at?:string}|null>(null)
   const [billingLoading,setBillingLoading]=useState(false)
   const [activation,setActivation]=useState({companyId:'',planId:'',status:'active',startsAt:new Date().toISOString().slice(0,10),endsAt:''})
   const [accessCompany,setAccessCompany]=useState<CompanyRow|null>(null)
-  const [accessForm,setAccessForm]=useState({name:'',email:'',username:'admin',pin:''})
+  const [accessForm,setAccessForm]=useState({name:'',email:'',password:'',username:'admin',pin:''})
   const [authUsers,setAuthUsers]=useState<AuthUserRow[]>([])
   const [usersLoading,setUsersLoading]=useState(false)
   const [userSearch,setUserSearch]=useState('')
@@ -147,16 +147,57 @@ export default function PlatformAdminPanel({email,onSignOut}:Props) {
 
   async function createCompany(event:FormEvent){
     event.preventDefault();if(!supabase)return
+    const adminName=companyForm.adminName.trim()
+    const adminEmail=companyForm.adminEmail.trim().toLowerCase()
+    const username=companyForm.username.trim().toLowerCase()
+    const pin=companyForm.pin
+    const password=companyForm.password
+    if(adminName.length<2||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(adminEmail)||!/^[a-z0-9._-]{3,30}$/.test(username)||password.length<8||!/^\d{6}$/.test(pin)){
+      setError('Confira o nome do responsável, e-mail, senha (mínimo 8 caracteres), usuário e PIN de 6 números.')
+      return
+    }
+    const normalizedCompanyName=companyForm.name.trim().replace(/\s+/g,' ').toLowerCase()
+    const normalizedTaxId=companyForm.taxId.replace(/\D/g,'')
+    const duplicateCompany=companies.some(company=>
+      company.name.trim().replace(/\s+/g,' ').toLowerCase()===normalizedCompanyName ||
+      (normalizedTaxId.length>0 && String(company.tax_id||'').replace(/\D/g,'')===normalizedTaxId)
+    )
+    if(duplicateCompany){
+      setError('Já existe uma empresa com esse nome ou documento. Confira a lista antes de cadastrar para evitar vincular o acesso à empresa errada.')
+      return
+    }
     setBusy(true);setError('');setNotice('')
     try{
-      const {error}=await supabase.rpc('register_company',{
+      const {data:companyId,error}=await supabase.rpc('register_company',{
         company_name:companyForm.name.trim(),
         company_tax_id:companyForm.taxId.trim()||null,
         main_phone:companyForm.phone.trim()||null,
       })
       if(error)throw error
-      setCompanyForm({name:'',taxId:'',phone:''});setShowCompany(false)
-      setNotice('Empresa cadastrada com sucesso. O acesso inicial ficou vinculado à conta Super Admin.')
+      if(typeof companyId!=='string'||!companyId)throw new Error('A empresa foi processada, mas o sistema não retornou seu identificador. Atualize a lista antes de tentar novamente.')
+      const {data:sessionData,error:sessionError}=await supabase.auth.getSession()
+      if(sessionError)throw sessionError
+      const token=sessionData.session?.access_token
+      if(!token)throw new Error('Empresa cadastrada, mas a sessão expirou antes de criar o acesso. Use Gerenciar acesso na empresa.')
+      const {data:accessData,error:accessError}=await supabase.functions.invoke('platform-company-admin',{
+        body:{company_id:companyId,name:adminName,email:adminEmail,password,username,pin},
+        headers:{Authorization:'Bearer '+token}
+      })
+      if(accessError||accessData?.error){
+        const reason=accessData?.error||accessError?.message||'Não foi possível criar o acesso.'
+        const {data:createdCompany}=await supabase.from('companies').select('id,name,tax_id,main_phone:phone,status,created_at').eq('id',companyId).maybeSingle()
+        if(createdCompany){
+          setAccessCompany(createdCompany as CompanyRow)
+          setAccessForm({name:adminName,email:adminEmail,password,username,pin})
+        }
+        setShowCompany(false)
+        await load()
+        setError('A empresa foi cadastrada, mas o acesso do responsável não foi concluído: '+reason+' Use o formulário Gerenciar acesso abaixo para tentar novamente.')
+        return
+      }
+      setCompanyForm({name:'',taxId:'',phone:'',adminName:'',adminEmail:'',password:'',username:'admin',pin:''})
+      setShowCompany(false)
+      setNotice('Empresa cadastrada e acesso criado. O e-mail foi confirmado automaticamente; o responsável já pode entrar com a senha definida.')
       await load()
     }catch(e){setError(e instanceof Error?e.message:'Falha ao cadastrar empresa.')}
     finally{setBusy(false)}
@@ -165,19 +206,19 @@ export default function PlatformAdminPanel({email,onSignOut}:Props) {
 
   async function createFirstCompanyAdmin(event:FormEvent){
     event.preventDefault();if(!supabase||!accessCompany)return
-    const name=accessForm.name.trim(),email=accessForm.email.trim().toLowerCase(),username=accessForm.username.trim().toLowerCase(),pin=accessForm.pin
-    if(name.length<2||!/^\S+@\S+\.\S+$/.test(email)||!/^[a-z0-9._-]{3,30}$/.test(username)||!/^\d{6}$/.test(pin)){setError('Confira nome, e-mail, usuário e PIN de 6 números.');return}
+    const name=accessForm.name.trim(),email=accessForm.email.trim().toLowerCase(),password=accessForm.password,username=accessForm.username.trim().toLowerCase(),pin=accessForm.pin
+    if(name.length<2||!/^\S+@\S+\.\S+$/.test(email)||!/^[a-z0-9._-]{3,30}$/.test(username)||password.length<8||!/^\d{6}$/.test(pin)){setError('Confira nome, e-mail, senha (mínimo 8 caracteres), usuário e PIN de 6 números.');return}
     setBusy(true);setError('');setNotice('')
     try{
       const {data:sessionData,error:sessionError}=await supabase.auth.getSession()
       if(sessionError)throw sessionError
       const token=sessionData.session?.access_token
       if(!token)throw new Error('Sessão expirada. Entre novamente como Super Admin.')
-      const {data,error}=await supabase.functions.invoke('platform-company-admin',{body:{company_id:accessCompany.id,name,email,username,pin},headers:{Authorization:'Bearer '+token}})
+      const {data,error}=await supabase.functions.invoke('platform-company-admin',{body:{company_id:accessCompany.id,name,email,password,username,pin},headers:{Authorization:'Bearer '+token}})
       if(error)throw new Error(error.message)
       if(data?.error)throw new Error(data.error)
-      setAccessCompany(null);setAccessForm({name:'',email:'',username:'admin',pin:''})
-      setNotice('Convite enviado e primeiro administrador vinculado à empresa. O usuário deverá aceitar o convite por e-mail e definir a senha.')
+      setAccessCompany(null);setAccessForm({name:'',email:'',password:'',username:'admin',pin:''})
+      setNotice('Administrador criado e e-mail confirmado automaticamente. O usuário já pode entrar com a senha definida.')
       await load()
     }catch(e){setError(e instanceof Error?e.message:'Não foi possível criar o administrador.')}
     finally{setBusy(false)}
@@ -491,18 +532,31 @@ export default function PlatformAdminPanel({email,onSignOut}:Props) {
         </section>}
 
         {tab==='companies'&&<section className="platform-panel"><div className="platform-panel-title"><h2>Empresas cadastradas</h2><button onClick={()=>setShowCompany(v=>!v)}><Plus size={15}/> Nova empresa</button></div>
-          {showCompany&&<form className="platform-form" onSubmit={createCompany}><label className="platform-wide">Nome da empresa<input required minLength={2} value={companyForm.name} onChange={e=>setCompanyForm(v=>({...v,name:e.target.value}))} placeholder="Ex.: Edertec Assistência Técnica"/></label><label>CNPJ ou CPF<input value={companyForm.taxId} onChange={e=>setCompanyForm(v=>({...v,taxId:e.target.value}))} placeholder="Opcional"/></label><label>Telefone<input value={companyForm.phone} onChange={e=>setCompanyForm(v=>({...v,phone:e.target.value}))} placeholder="(00) 00000-0000"/></label><div className="platform-form-actions"><button type="button" onClick={()=>setShowCompany(false)}>Cancelar</button><button type="submit" disabled={busy}>{busy?'Cadastrando...':'Criar empresa'}</button></div></form>}
+          {showCompany&&<form className="platform-form" onSubmit={createCompany}>
+            <label className="platform-wide">Nome da empresa<input required minLength={2} value={companyForm.name} onChange={e=>setCompanyForm(v=>({...v,name:e.target.value}))} placeholder="Ex.: Edertec Assistência Técnica"/></label>
+            <label>CNPJ ou CPF<input value={companyForm.taxId} onChange={e=>setCompanyForm(v=>({...v,taxId:e.target.value}))} placeholder="Opcional"/></label>
+            <label>Telefone<input value={companyForm.phone} onChange={e=>setCompanyForm(v=>({...v,phone:e.target.value}))} placeholder="(00) 00000-0000"/></label>
+            <div className="platform-panel-title platform-wide"><h2>Primeiro acesso da empresa</h2></div>
+            <label>Nome do responsável<input required minLength={2} value={companyForm.adminName} onChange={e=>setCompanyForm(v=>({...v,adminName:e.target.value}))} placeholder="Nome completo"/></label>
+            <label>E-mail de acesso<input required type="email" value={companyForm.adminEmail} onChange={e=>setCompanyForm(v=>({...v,adminEmail:e.target.value}))} placeholder="responsavel@empresa.com"/></label>
+            <label>Usuário de acesso<input required minLength={3} maxLength={30} value={companyForm.username} onChange={e=>setCompanyForm(v=>({...v,username:e.target.value.toLowerCase().replace(/[^a-z0-9._-]/g,'').slice(0,30)}))} placeholder="admin"/></label>
+            <label>Senha inicial<input required type="password" autoComplete="new-password" minLength={8} value={companyForm.password} onChange={e=>setCompanyForm(v=>({...v,password:e.target.value}))} placeholder="Mínimo de 8 caracteres"/></label>
+            <label>PIN inicial (6 números)<input required type="password" inputMode="numeric" autoComplete="new-password" minLength={6} maxLength={6} value={companyForm.pin} onChange={e=>setCompanyForm(v=>({...v,pin:e.target.value.replace(/\D/g,'').slice(0,6)}))} placeholder="••••••"/></label>
+            <p className="platform-hint platform-wide">O e-mail será confirmado automaticamente. O responsável poderá entrar com a senha inicial definida aqui; o PIN é uma credencial separada para o acesso rápido.</p>
+            <div className="platform-form-actions"><button type="button" onClick={()=>setShowCompany(false)}>Cancelar</button><button type="submit" disabled={busy}>{busy?'Criando empresa e acesso...':'Criar empresa e acesso'}</button></div>
+          </form>}
           {accessCompany&&<form className="platform-form" onSubmit={createFirstCompanyAdmin}>
             <div className="platform-panel-title platform-wide"><h2>Primeiro administrador · {accessCompany.name}</h2><button type="button" className="platform-toggle" onClick={()=>setAccessCompany(null)}><X size={14}/> Fechar</button></div>
-            <p className="platform-hint platform-wide">O convite será enviado ao e-mail informado. O novo usuário ficará restrito a esta empresa e receberá o perfil de administrador.</p>
+            <p className="platform-hint platform-wide">O e-mail será confirmado automaticamente. O novo usuário ficará restrito a esta empresa e receberá o perfil de administrador.</p>
             <label>Nome completo<input required minLength={2} value={accessForm.name} onChange={e=>setAccessForm(v=>({...v,name:e.target.value}))} placeholder="Nome do administrador"/></label>
             <label>E-mail<input required type="email" value={accessForm.email} onChange={e=>setAccessForm(v=>({...v,email:e.target.value}))} placeholder="administrador@empresa.com"/></label>
             <label>Usuário de acesso<input required minLength={3} maxLength={30} value={accessForm.username} onChange={e=>setAccessForm(v=>({...v,username:e.target.value.toLowerCase().replace(/[^a-z0-9._-]/g,'').slice(0,30)}))}/></label>
+            <label>Senha inicial<input required type="password" autoComplete="new-password" minLength={8} value={accessForm.password} onChange={e=>setAccessForm(v=>({...v,password:e.target.value}))} placeholder="Mínimo de 8 caracteres"/></label>
             <label>PIN inicial (6 números)<input required type="password" inputMode="numeric" autoComplete="new-password" minLength={6} maxLength={6} value={accessForm.pin} onChange={e=>setAccessForm(v=>({...v,pin:e.target.value.replace(/\D/g,'').slice(0,6)}))} placeholder="••••••"/></label>
-            <div className="platform-form-actions"><button type="button" onClick={()=>setAccessCompany(null)}>Cancelar</button><button type="submit" disabled={busy}>{busy?'Criando acesso...':'Enviar convite e criar administrador'}</button></div>
+            <div className="platform-form-actions"><button type="button" onClick={()=>setAccessCompany(null)}>Cancelar</button><button type="submit" disabled={busy}>{busy?'Criando acesso...':'Criar administrador e liberar acesso'}</button></div>
           </form>}
-          <div className="platform-company-mobile-list">{companies.map(c=><article className="platform-company-mobile-card" key={'mobile-'+c.id}><div><b>{c.name}</b><small>{c.status==='active'?'Empresa ativa':c.status==='suspended'?'Empresa suspensa':'Empresa '+c.status}</small></div><div className="platform-company-actions">{c.main_phone&&<button type="button" className="platform-toggle" onClick={()=>contactCompany(c)}><MessageCircle size={14}/> Contatar</button>}<button type="button" className="platform-toggle" disabled={busy||usersLoading} onClick={()=>void resetCompanyPassword(c)}><ShieldCheck size={14}/> Redefinir senha</button><button type="button" disabled={busy} onClick={()=>{setAccessCompany(c);setAccessForm({name:'',email:'',username:'admin',pin:''});setError('');setNotice('')}}><UserPlus size={15}/> Gerenciar acesso</button></div></article>)}</div>
-          <div className="platform-table-wrap platform-companies-table-wrap"><table><thead><tr><th>EMPRESA</th><th>PLANO</th><th>DOCUMENTO</th><th>CADASTRO</th><th>SITUAÇÃO</th><th>CONTATO</th><th>SENHA</th><th>ACESSO</th></tr></thead><tbody>{companies.map(c=>{const sub=subscriptions.find(item=>item.company_id===c.id);const planName=(sub?.plan_id?plans.find(plan=>plan.id===sub.plan_id)?.name:null)||(Array.isArray(sub?.subscription_plans)?sub.subscription_plans[0]?.name:sub?.subscription_plans?.name);const subStatus:Record<string,string>={trial:"Em teste",active:"Ativo",past_due:"Em atraso",cancelled:"Cancelado",expired:"Expirado"};return <tr key={c.id}><td><b>{c.name}</b><small>{c.id}</small></td><td>{planName?<><b>{planName}</b><small>{subStatus[sub?.status||'']||sub?.status||'Status não informado'}</small></>:<span className="platform-muted">Sem plano atribuído</span>}</td><td>{c.tax_id||'—'}</td><td>{new Date(c.created_at).toLocaleDateString('pt-BR')}</td><td><select disabled={busy} value={c.status} onChange={e=>void updateCompanyStatus(c,e.target.value)}><option value="active">Ativa</option><option value="suspended">Suspensa</option><option value="cancelled">Cancelada</option></select></td><td>{c.main_phone?<button type="button" className="platform-toggle" onClick={()=>contactCompany(c)}><MessageCircle size={14}/> WhatsApp</button>:<span className="platform-muted">Sem telefone</span>}</td><td><button type="button" className="platform-toggle" disabled={busy||usersLoading} onClick={()=>void resetCompanyPassword(c)}><ShieldCheck size={14}/> Redefinir senha</button></td><td><button type="button" className="platform-toggle" disabled={busy} onClick={()=>{setAccessCompany(c);setAccessForm({name:'',email:'',username:'admin',pin:''});setError('');setNotice('')}}><UserPlus size={14}/> Gerenciar acesso</button></td></tr>})}</tbody></table></div></section>}
+          <div className="platform-company-mobile-list">{companies.map(c=><article className="platform-company-mobile-card" key={'mobile-'+c.id}><div><b>{c.name}</b><small>{c.status==='active'?'Empresa ativa':c.status==='suspended'?'Empresa suspensa':'Empresa '+c.status}</small></div><div className="platform-company-actions">{c.main_phone&&<button type="button" className="platform-toggle" onClick={()=>contactCompany(c)}><MessageCircle size={14}/> Contatar</button>}<button type="button" className="platform-toggle" disabled={busy||usersLoading} onClick={()=>void resetCompanyPassword(c)}><ShieldCheck size={14}/> Redefinir senha</button><button type="button" disabled={busy} onClick={()=>{setAccessCompany(c);setAccessForm({name:'',email:'',password:'',username:'admin',pin:''});setError('');setNotice('')}}><UserPlus size={15}/> Gerenciar acesso</button></div></article>)}</div>
+          <div className="platform-table-wrap platform-companies-table-wrap"><table><thead><tr><th>EMPRESA</th><th>PLANO</th><th>DOCUMENTO</th><th>CADASTRO</th><th>SITUAÇÃO</th><th>CONTATO</th><th>SENHA</th><th>ACESSO</th></tr></thead><tbody>{companies.map(c=>{const sub=subscriptions.find(item=>item.company_id===c.id);const planName=(sub?.plan_id?plans.find(plan=>plan.id===sub.plan_id)?.name:null)||(Array.isArray(sub?.subscription_plans)?sub.subscription_plans[0]?.name:sub?.subscription_plans?.name);const subStatus:Record<string,string>={trial:"Em teste",active:"Ativo",past_due:"Em atraso",cancelled:"Cancelado",expired:"Expirado"};return <tr key={c.id}><td><b>{c.name}</b><small>{c.id}</small></td><td>{planName?<><b>{planName}</b><small>{subStatus[sub?.status||'']||sub?.status||'Status não informado'}</small></>:<span className="platform-muted">Sem plano atribuído</span>}</td><td>{c.tax_id||'—'}</td><td>{new Date(c.created_at).toLocaleDateString('pt-BR')}</td><td><select disabled={busy} value={c.status} onChange={e=>void updateCompanyStatus(c,e.target.value)}><option value="active">Ativa</option><option value="suspended">Suspensa</option><option value="cancelled">Cancelada</option></select></td><td>{c.main_phone?<button type="button" className="platform-toggle" onClick={()=>contactCompany(c)}><MessageCircle size={14}/> WhatsApp</button>:<span className="platform-muted">Sem telefone</span>}</td><td><button type="button" className="platform-toggle" disabled={busy||usersLoading} onClick={()=>void resetCompanyPassword(c)}><ShieldCheck size={14}/> Redefinir senha</button></td><td><button type="button" className="platform-toggle" disabled={busy} onClick={()=>{setAccessCompany(c);setAccessForm({name:'',email:'',password:'',username:'admin',pin:''});setError('');setNotice('')}}><UserPlus size={14}/> Gerenciar acesso</button></td></tr>})}</tbody></table></div></section>}
         {tab==='plans'&&<section className="platform-panel"><div className="platform-panel-title"><h2>Planos e preços</h2><button onClick={()=>{if(showPlan)cancelPlanForm();else{setEditingPlanId(null);setShowPlan(true)}}}><Plus size={15}/> Novo plano</button></div>
           {showPlan&&<form className="platform-form" onSubmit={createPlan}><label>Código<input required value={planForm.code} onChange={e=>setPlanForm({...planForm,code:e.target.value})} placeholder="basico"/></label><label>Nome<input required value={planForm.name} onChange={e=>setPlanForm({...planForm,name:e.target.value})} placeholder="Plano Básico"/></label><label>Preço (R$)<input required type="number" min="0" step="0.01" value={planForm.price} onChange={e=>setPlanForm({...planForm,price:e.target.value})}/></label><label>Periodicidade<select value={planForm.billing_interval} onChange={e=>setPlanForm({...planForm,billing_interval:e.target.value})}><option value="monthly">Mensal</option><option value="six_months">Semestral</option><option value="yearly">Anual</option><option value="lifetime">Vitalício</option></select></label><label>Limite de filiais<input type="number" min="1" value={planForm.max_branches} onChange={e=>setPlanForm({...planForm,max_branches:e.target.value})} placeholder="Sem limite"/></label><label>Limite de usuários<input type="number" min="1" value={planForm.max_users} onChange={e=>setPlanForm({...planForm,max_users:e.target.value})} placeholder="Sem limite"/></label><label className="platform-wide">Descrição<input value={planForm.description} onChange={e=>setPlanForm({...planForm,description:e.target.value})}/></label><div className="platform-form-actions"><button type="button" onClick={cancelPlanForm}>Cancelar</button><button type="submit" disabled={busy}>{busy?'Salvando...':editingPlanId?'Salvar alterações':'Criar plano'}</button></div></form>}
           <div className="platform-table-wrap"><table><thead><tr><th>PLANO</th><th>VALOR</th><th>PERÍODO</th><th>LIMITES</th><th>STATUS</th><th>AÇÕES</th></tr></thead><tbody>{plans.map(p=><tr key={p.id}><td><b>{p.name}</b><small>{p.code}</small></td><td>{money(p.price)}</td><td>{intervalLabels[p.billing_interval]||p.billing_interval}</td><td>{p.max_branches??'∞'} filiais · {p.max_users??'∞'} usuários</td><td><button className="platform-toggle" disabled={busy} onClick={()=>void togglePlan(p)}>{p.is_active?'Ativo':'Inativo'}</button></td><td><button type="button" className="platform-toggle" disabled={busy} onClick={()=>startEditPlan(p)}>Editar</button></td></tr>)}</tbody></table></div>
