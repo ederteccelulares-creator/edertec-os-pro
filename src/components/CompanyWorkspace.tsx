@@ -695,7 +695,7 @@ export default function CompanyWorkspace({company,role,email,isPrimaryEmail=fals
       {tab==='orders'&&<section className="company-panel">
         <div className="company-panel-head"><div><b>Ordens cadastradas</b><small>{filteredOrders.length} de {orders.length} ordens</small></div><button className="company-primary" onClick={()=>setShowOrder(v=>!v)}><Plus size={16}/> Nova OS</button></div>
         <label className="company-order-search"><span>Procurar ordem de serviço</span><input type="search" placeholder="Número da OS, cliente, telefone, aparelho, IMEI ou defeito..." value={orderListSearch} onChange={e=>setOrderListSearch(e.target.value)}/></label>
-        {showOrder&&<form className="company-form" onKeyDownCapture={event=>{if(event.key==='Enter'&&(event.target as HTMLElement).tagName!=='TEXTAREA')event.preventDefault()}} onSubmit={submitOrder}>
+        {showOrder&&<form className="company-form company-order-form" onKeyDownCapture={event=>{if(event.key==='Enter'&&(event.target as HTMLElement).tagName!=='TEXTAREA')event.preventDefault()}} onSubmit={submitOrder}>
           <h3>{editingOrder ? 'Editar ordem de serviço #' + editingOrder.order_number : 'Dados do atendimento'}</h3>
           <label>Buscar cliente<input type="search" autoComplete="off" placeholder="Digite parte do nome, telefone ou CPF/CNPJ..." value={customerSearch} onChange={e=>{setCustomerSearch(e.target.value);setOrderForm(current=>({...current,customerId:''}))}}/></label>
           {customerSearch.trim()&&<div className="company-customer-suggestions" role="listbox" aria-label="Clientes encontrados">
