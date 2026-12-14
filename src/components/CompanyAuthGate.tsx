@@ -14,6 +14,8 @@ export default function CompanyAuthGate() {
   const [platformAdmin, setPlatformAdmin] = useState(false)
   const [selected, setSelected] = useState<Company | null>(null)
   const [mode, setMode] = useState<'login'|'signup'>('login')
+  const [forgotMode, setForgotMode] = useState(false)
+  const [recoveryMode, setRecoveryMode] = useState(false)
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [quickMode, setQuickMode] = useState(false)
@@ -118,6 +120,7 @@ export default function CompanyAuthGate() {
       if (alive) setLoading(false)
     })
     const {data:{subscription}} = supabase.auth.onAuthStateChange((event,next) => {
+      if (event === 'PASSWORD_RECOVERY') setRecoveryMode(true)
       setSession(next)
       if (event === 'SIGNED_OUT' || !next) {
         setMemberships([]); setSelected(null); setPlatformAdmin(false)
@@ -211,7 +214,17 @@ export default function CompanyAuthGate() {
   async function submitAuth(event: FormEvent) {
     event.preventDefault(); setBusy(true); setError(''); setNotice('')
     try {
-      if (mode === 'signup') {
+      if (recoveryMode) {
+        const {error} = await supabase!.auth.updateUser({password})
+        if (error) throw error
+        setRecoveryMode(false); setForgotMode(false); setPassword('')
+        await supabase!.auth.signOut()
+        setNotice('Senha alterada com sucesso. Entre com a nova senha.')
+      } else if (forgotMode) {
+        const {error} = await supabase!.auth.resetPasswordForEmail(email.trim(), {redirectTo:'https://edertecospro.com.br/'})
+        if (error) throw error
+        setNotice('Se existir uma conta com esse e-mail, enviaremos um link seguro. Verifique também o spam.')
+      } else if (mode === 'signup') {
         const {data,error} = await supabase!.auth.signUp({
           email,
           password,
@@ -271,10 +284,25 @@ export default function CompanyAuthGate() {
     setSession(null); setMemberships([]); setSelected(null); setPlatformAdmin(false)
   }
 
+  if (recoveryMode) return <main className="company-auth"><section className="company-auth-card">
+    <div className="company-auth-brand"><Smartphone size={25}/><div><b>EDERTEC <i>OS PRO</i></b><small>GESTÃO PARA ASSISTÊNCIAS</small></div></div>
+    <h1>Crie uma nova senha</h1><p>Escolha uma senha com pelo menos 8 caracteres.</p>
+    <form onSubmit={submitAuth}><label>Nova senha<input type="password" required minLength={8} autoComplete="new-password" value={password} onChange={e=>setPassword(e.target.value)} placeholder="Mínimo de 8 caracteres"/></label>
+      {error&&<p className="company-error">{error}</p>}{notice&&<p className="company-notice">{notice}</p>}
+      <button className="company-primary" disabled={busy}>{busy?'Salvando...':'Salvar nova senha'}</button>
+    </form>
+  </section></main>
+
   if (!session) return <main className="company-auth"><section className="company-auth-card">
     <div className="company-auth-brand"><Smartphone size={25}/><div><b>EDERTEC <i>OS PRO</i></b><small>GESTÃO PARA ASSISTÊNCIAS</small></div></div>
     <h1>{mode==='login'?'Acesse sua empresa':'Crie seu acesso'}</h1>
-    {mode==='login' && quickMode ? <form onSubmit={submitQuickLogin}>
+    {mode==='login' && forgotMode ? <form onSubmit={submitAuth}>
+      <p>Informe o e-mail cadastrado para receber um link seguro de recuperação.</p>
+      <label>E-mail<input type="email" required autoComplete="email" value={email} onChange={e=>setEmail(e.target.value)} placeholder="voce@empresa.com"/></label>
+      {error&&<p className="company-error">{error}</p>}{notice&&<p className="company-notice">{notice}</p>}
+      <button className="company-primary" disabled={busy}>{busy?'Enviando...':'Enviar link de recuperação'}</button>
+      <button type="button" className="company-link" onClick={()=>{setForgotMode(false);setError('');setNotice('')}}>Voltar ao login</button>
+    </form> : mode==='login' && quickMode ? <form onSubmit={submitQuickLogin}>
       <label>Código da empresa<input required autoCapitalize="characters" value={companyCode} onChange={e=>setCompanyCode(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,10))} placeholder="Ex.: AB12CD34"/></label>
       <label>Nome de usuário<input required autoComplete="username" value={username} onChange={e=>setUsername(e.target.value.toLowerCase().replace(/[^a-z0-9._-]/g,'').slice(0,30))} placeholder="Ex.: joao"/></label>
       <label>PIN de 6 números<input type="password" inputMode="numeric" pattern="[0-9]{6}" maxLength={6} required autoComplete="current-password" value={pin} onChange={e=>setPin(e.target.value.replace(/[^0-9]/g,'').slice(0,6))} placeholder="••••••"/></label>
@@ -290,11 +318,12 @@ export default function CompanyAuthGate() {
       </>}
       <label>E-mail<input type="email" required value={email} onChange={e=>setEmail(e.target.value)} placeholder="voce@empresa.com"/></label>
       <label>Senha<input type="password" required minLength={8} value={password} onChange={e=>setPassword(e.target.value)} placeholder="Mínimo de 8 caracteres"/></label>
+      {mode==='login' && <button type="button" className="company-link" onClick={()=>{setForgotMode(true);setError('');setNotice('')}}>Esqueci minha senha</button>}
       {error&&<p className="company-error">{error}</p>}{notice&&<p className="company-notice">{notice}</p>}
       <button className="company-primary" disabled={busy}>{busy?'Aguarde...':mode==='login'?'Entrar':'Criar conta e assistência'}</button>
     </form>}
-    {mode==='login' && !quickMode && <button type="button" className="company-link company-pin-login" onClick={()=>{setQuickMode(true);setError('');setNotice('')}}><span aria-hidden="true">⌘</span><span><b>Entrar com código da empresa e PIN</b><small>Acesso rápido para funcionários</small></span><span aria-hidden="true">→</span></button>}
-    <button className="company-link" onClick={()=>{setMode(mode==='login'?'signup':'login');setQuickMode(false);setError('');setNotice('')}}>{mode==='login'?'Ainda não tem conta? Criar acesso':'Já tem conta? Entrar'}</button>
+    {mode==='login' && !quickMode && !forgotMode && <button type="button" className="company-link company-pin-login" onClick={()=>{setQuickMode(true);setError('');setNotice('')}}><span aria-hidden="true">⌘</span><span><b>Entrar com código da empresa e PIN</b><small>Acesso rápido para funcionários</small></span><span aria-hidden="true">→</span></button>}
+    {!forgotMode && <button className="company-link" onClick={()=>{setMode(mode==='login'?'signup':'login');setQuickMode(false);setError('');setNotice('')}}>{mode==='login'?'Ainda não tem conta? Criar acesso':'Já tem conta? Entrar'}</button>}
   </section></main>
 
   if (platformAdmin) return <PlatformAdminPanel email={session.user.email||''} onSignOut={signOut}/>
