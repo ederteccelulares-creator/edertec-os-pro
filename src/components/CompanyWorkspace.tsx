@@ -156,7 +156,7 @@ export default function CompanyWorkspace({company,role,email,isPrimaryEmail=fals
   const [customerDebtError,setCustomerDebtError]=useState('')
   const [customerForm,setCustomerForm] = usePersistentDraft(`edertec-draft:${company.id}:customer-form`,{name:'',phone:'',email:'',document:'',notes:''})
   const [orderPhotos,setOrderPhotos] = useState<File[]>([])
-  const [orderForm,setOrderForm] = usePersistentDraft(`edertec-draft:${company.id}:order-form`,{customerId:'',deviceType:'Celular',brand:'',model:'',color:'',serial:'',unlockCode:'',issue:'',condition:'',accessories:'',checklistEnabled:false,checklist:[] as string[],priority:'normal' as 'low'|'normal'|'high'|'urgent',price:'0',finalPrice:'0',diagnosis:'',promisedAt:''})
+  const [orderForm,setOrderForm] = usePersistentDraft(`edertec-draft:${company.id}:order-form`,{customerId:'',deviceType:'Celular',brand:'',model:'',color:'',serial:'',unlockCode:'',issue:'',condition:'',accessories:'',checklistEnabled:false,checklist:[] as string[],priority:'normal' as 'low'|'normal'|'high'|'urgent',price:'0',finalPrice:'0',diagnosis:'',promisedAt:''},value=>({...value,unlockCode:''}))
 
   const load = useCallback(async () => {
     setLoading(true); setError('')
@@ -352,7 +352,6 @@ export default function CompanyWorkspace({company,role,email,isPrimaryEmail=fals
 
   async function submitCustomer(event:FormEvent) {
     event.preventDefault(); setError(''); setNotice('')
-    if(!orderForm.customerId){setError('Selecione um cliente antes de criar a ordem de serviço.');return}
     setBusy(true)
     try {
       if(editingCustomer) {
@@ -435,7 +434,7 @@ export default function CompanyWorkspace({company,role,email,isPrimaryEmail=fals
         setNotice('OS #'+editingOrder.order_number+' atualizada com sucesso.')
       } else {
         const created = await createCompanyServiceOrder({companyId:company.id,branchId:branchId||null,customerId:orderForm.customerId||null,deviceType:orderForm.deviceType,deviceBrand:orderForm.brand,deviceModel:orderForm.model,deviceColor:orderForm.color,serialNumber:orderForm.serial,deviceUnlockCode:orderForm.unlockCode,reportedIssue:orderForm.issue,intakeCondition:encodeIntakeCondition(orderForm.condition,!!orderForm.checklistEnabled,orderForm.checklist||[]),includedAccessories:orderForm.accessories,priority:orderForm.priority,estimatedPrice:Number(orderForm.price||0),promisedAt:orderForm.promisedAt?new Date(orderForm.promisedAt).toISOString():null,photos:orderPhotos})
-        setNotice('OS #'+created.order_number+' criada com sucesso.')
+        setNotice(created.photoUploadWarning ? `OS #${created.order_number} criada, mas as fotos não foram anexadas: ${created.photoUploadWarning} Abra a OS para tentar anexá-las novamente.` : 'OS #'+created.order_number+' criada com sucesso.')
       }
       setShowOrder(false); setEditingOrder(null); setOrderPhotos([]); setShowOrderCustomerForm(false)
       setOrderForm({customerId:'',deviceType:'Celular',brand:'',model:'',color:'',serial:'',unlockCode:'',issue:'',condition:'',accessories:'',checklistEnabled:false,checklist:[],priority:'normal',price:'0',finalPrice:'0',diagnosis:'',promisedAt:''})
@@ -485,7 +484,7 @@ export default function CompanyWorkspace({company,role,email,isPrimaryEmail=fals
       .some(value => String(value||'').toLocaleLowerCase('pt-BR').includes(term));
   });
   const normalizeCustomerSearch=(value:string)=>String(value||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLocaleLowerCase('pt-BR').replace(/[^a-z0-9]+/g,' ').trim();
-  const customerSearchTerms=normalizeCustomerSearch(customerSearch).split(/\\s+/).filter(Boolean);
+  const customerSearchTerms=normalizeCustomerSearch(customerSearch).split(/\s+/).filter(Boolean);
   const matchingCustomers=customerSearchTerms.length===0?[]:customers.filter(c=>{
     const searchable=normalizeCustomerSearch([c.name,c.phone,c.document].filter(Boolean).join(' '));
     return customerSearchTerms.every(term=>searchable.includes(term));
