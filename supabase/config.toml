@@ -21,3 +21,6 @@ verify_jwt = false
 
 [functions.coexy-webhook]
 verify_jwt = false
+
+[functions.platform-user-activation]
+verify_jwt = false
