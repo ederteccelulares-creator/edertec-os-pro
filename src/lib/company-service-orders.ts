@@ -36,6 +36,7 @@ export type CompanyServiceOrder = {
   created_at: string
   updated_at: string
   photo_urls?: string[]
+  photoUploadWarning?: string
   customers?: { id: string; name: string; phone: string | null } | null
   employees?: { id: string; name: string } | null
 }
@@ -222,7 +223,7 @@ export async function createCompanyServiceOrder(input: CreateCompanyServiceOrder
       }
     } catch (uploadError) {
       if (uploaded.length) await bucket.remove(uploaded)
-      throw new Error(`A OS #${created.order_number} foi criada, mas houve falha ao anexar as fotos: ${uploadError instanceof Error ? uploadError.message : 'erro no envio'}`)
+      return { ...created, photoUploadWarning: uploadError instanceof Error ? uploadError.message : 'erro no envio' }
     }
   }
   return created
