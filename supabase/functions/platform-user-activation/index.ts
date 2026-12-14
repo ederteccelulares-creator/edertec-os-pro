@@ -33,15 +33,36 @@ Deno.serve(async (req: Request) => {
   const action = new URL(req.url).searchParams.get("action");
   try {
     if (action === "list" && req.method === "GET") {
-      const users: Array<{id:string;email:string|null;created_at:string;email_confirmed_at:string|null;last_sign_in_at:string|null;user_metadata:Record<string,unknown>}> = [];
+      const users: Array<{id:string;email:string|null;created_at:string;email_confirmed_at:string|null;last_sign_in_at:string|null;user_metadata:Record<string,unknown>;app_metadata:Record<string,unknown>}> = [];
       for (let page = 1; page <= 5; page++) {
         const { data, error } = await admin.auth.admin.listUsers({ page, perPage: 1000 });
         if (error) throw error;
         const batch = data.users || [];
-        users.push(...batch.map((u) => ({ id:u.id, email:u.email || null, created_at:u.created_at, email_confirmed_at:u.email_confirmed_at || null, last_sign_in_at:u.last_sign_in_at || null, user_metadata:u.user_metadata || {} })));
+        users.push(...batch.map((u) => ({ id:u.id, email:u.email || null, created_at:u.created_at, email_confirmed_at:u.email_confirmed_at || null, last_sign_in_at:u.last_sign_in_at || null, user_metadata:u.user_metadata || {}, app_metadata:u.app_metadata || {} })));
         if (batch.length < 1000) break;
       }
       return json({ users });
+    }
+    if (action === "reset-password" && req.method === "POST") {
+      const body = await req.json().catch(() => null);
+      const userId = typeof body?.user_id === "string" ? body.user_id : "";
+      const companyId = typeof body?.company_id === "string" ? body.company_id : "";
+      if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(userId)
+        || !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(companyId)) {
+        return json({ error: "Identificadores inválidos." }, 400);
+      }
+      const { data: found, error: findError } = await admin.auth.admin.getUserById(userId);
+      if (findError || !found.user?.email) return json({ error: "Usuário com e-mail não encontrado." }, 404);
+      const user = found.user;
+      const linkedCompany = String(user.app_metadata?.company_id || user.user_metadata?.company_id || "");
+      if (linkedCompany !== companyId) return json({ error: "O usuário não está vinculado a esta empresa." }, 403);
+      const role = String(user.app_metadata?.role || user.user_metadata?.role || "").toLowerCase();
+      if (role && role !== "owner" && role !== "admin") return json({ error: "Redefinição disponível apenas para o administrador da empresa." }, 403);
+      const publicClient = createClient(SUPABASE_URL, ANON_KEY, { auth: { persistSession: false, autoRefreshToken: false } });
+      const { error: resetError } = await publicClient.auth.resetPasswordForEmail(user.email);
+      if (resetError) throw resetError;
+      console.info("platform_company_password_reset_requested", { target_user_id: userId, company_id: companyId });
+      return json({ sent: true });
     }
     if (action === "activate" && req.method === "POST") {
       const body = await req.json().catch(() => null);
