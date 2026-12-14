@@ -49,7 +49,7 @@ export default function PlatformAdminPanel({email,onSignOut}:Props) {
   const [showPlan,setShowPlan]=useState(false)
   const [editingPlanId,setEditingPlanId]=useState<string|null>(null)
   const [showCompany,setShowCompany]=useState(false)
-  const [companyForm,setCompanyForm]=useState({name:'',taxId:'',phone:''})
+  const [companyForm,setCompanyForm]=useState({name:'',taxId:'',phone:'',adminName:'',adminEmail:'',username:'admin',pin:''})
   const [planForm,setPlanForm]=useState({code:'',name:'',description:'',price:'0',billing_interval:'monthly',max_branches:'',max_users:''})
   const [billingForm,setBillingForm]=useState({accessToken:'',webhookSecret:''})
   const [billingStatus,setBillingStatus]=useState<{access_token_configured?:boolean;webhook_secret_configured?:boolean;updated_at?:string}|null>(null)
@@ -147,16 +147,46 @@ export default function PlatformAdminPanel({email,onSignOut}:Props) {
 
   async function createCompany(event:FormEvent){
     event.preventDefault();if(!supabase)return
+    const adminName=companyForm.adminName.trim()
+    const adminEmail=companyForm.adminEmail.trim().toLowerCase()
+    const username=companyForm.username.trim().toLowerCase()
+    const pin=companyForm.pin
+    if(adminName.length<2||!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(adminEmail)||!/^[a-z0-9._-]{3,30}$/.test(username)||!/^\\d{6}$/.test(pin)){
+      setError('Confira o nome do responsável, e-mail, usuário e PIN de 6 números.')
+      return
+    }
     setBusy(true);setError('');setNotice('')
     try{
-      const {error}=await supabase.rpc('register_company',{
+      const {data:companyId,error}=await supabase.rpc('register_company',{
         company_name:companyForm.name.trim(),
         company_tax_id:companyForm.taxId.trim()||null,
         main_phone:companyForm.phone.trim()||null,
       })
       if(error)throw error
-      setCompanyForm({name:'',taxId:'',phone:''});setShowCompany(false)
-      setNotice('Empresa cadastrada com sucesso. O acesso inicial ficou vinculado à conta Super Admin.')
+      if(typeof companyId!=='string'||!companyId)throw new Error('A empresa foi processada, mas o sistema não retornou seu identificador. Atualize a lista antes de tentar novamente.')
+      const {data:sessionData,error:sessionError}=await supabase.auth.getSession()
+      if(sessionError)throw sessionError
+      const token=sessionData.session?.access_token
+      if(!token)throw new Error('Empresa cadastrada, mas a sessão expirou antes de criar o acesso. Use Gerenciar acesso na empresa.')
+      const {data:accessData,error:accessError}=await supabase.functions.invoke('platform-company-admin',{
+        body:{company_id:companyId,name:adminName,email:adminEmail,username,pin},
+        headers:{Authorization:'Bearer '+token}
+      })
+      if(accessError||accessData?.error){
+        const reason=accessData?.error||accessError?.message||'Não foi possível criar o acesso.'
+        const {data:createdCompany}=await supabase.from('companies').select('id,name,tax_id,main_phone:phone,status,created_at').eq('id',companyId).maybeSingle()
+        if(createdCompany){
+          setAccessCompany(createdCompany as CompanyRow)
+          setAccessForm({name:adminName,email:adminEmail,username,pin})
+        }
+        setShowCompany(false)
+        await load()
+        setError('A empresa foi cadastrada, mas o acesso do responsável não foi concluído: '+reason+' Use o formulário Gerenciar acesso abaixo para tentar novamente.')
+        return
+      }
+      setCompanyForm({name:'',taxId:'',phone:'',adminName:'',adminEmail:'',username:'admin',pin:''})
+      setShowCompany(false)
+      setNotice('Empresa cadastrada e convite enviado para '+adminEmail+'. O responsável deverá abrir o e-mail e criar a própria senha. O PIN informado é usado no acesso rápido.')
       await load()
     }catch(e){setError(e instanceof Error?e.message:'Falha ao cadastrar empresa.')}
     finally{setBusy(false)}
@@ -491,7 +521,18 @@ export default function PlatformAdminPanel({email,onSignOut}:Props) {
         </section>}
 
         {tab==='companies'&&<section className="platform-panel"><div className="platform-panel-title"><h2>Empresas cadastradas</h2><button onClick={()=>setShowCompany(v=>!v)}><Plus size={15}/> Nova empresa</button></div>
-          {showCompany&&<form className="platform-form" onSubmit={createCompany}><label className="platform-wide">Nome da empresa<input required minLength={2} value={companyForm.name} onChange={e=>setCompanyForm(v=>({...v,name:e.target.value}))} placeholder="Ex.: Edertec Assistência Técnica"/></label><label>CNPJ ou CPF<input value={companyForm.taxId} onChange={e=>setCompanyForm(v=>({...v,taxId:e.target.value}))} placeholder="Opcional"/></label><label>Telefone<input value={companyForm.phone} onChange={e=>setCompanyForm(v=>({...v,phone:e.target.value}))} placeholder="(00) 00000-0000"/></label><div className="platform-form-actions"><button type="button" onClick={()=>setShowCompany(false)}>Cancelar</button><button type="submit" disabled={busy}>{busy?'Cadastrando...':'Criar empresa'}</button></div></form>}
+          {showCompany&&<form className="platform-form" onSubmit={createCompany}>
+            <label className="platform-wide">Nome da empresa<input required minLength={2} value={companyForm.name} onChange={e=>setCompanyForm(v=>({...v,name:e.target.value}))} placeholder="Ex.: Edertec Assistência Técnica"/></label>
+            <label>CNPJ ou CPF<input value={companyForm.taxId} onChange={e=>setCompanyForm(v=>({...v,taxId:e.target.value}))} placeholder="Opcional"/></label>
+            <label>Telefone<input value={companyForm.phone} onChange={e=>setCompanyForm(v=>({...v,phone:e.target.value}))} placeholder="(00) 00000-0000"/></label>
+            <div className="platform-panel-title platform-wide"><h2>Primeiro acesso da empresa</h2></div>
+            <label>Nome do responsável<input required minLength={2} value={companyForm.adminName} onChange={e=>setCompanyForm(v=>({...v,adminName:e.target.value}))} placeholder="Nome completo"/></label>
+            <label>E-mail de acesso<input required type="email" value={companyForm.adminEmail} onChange={e=>setCompanyForm(v=>({...v,adminEmail:e.target.value}))} placeholder="responsavel@empresa.com"/></label>
+            <label>Usuário de acesso<input required minLength={3} maxLength={30} value={companyForm.username} onChange={e=>setCompanyForm(v=>({...v,username:e.target.value.toLowerCase().replace(/[^a-z0-9._-]/g,'').slice(0,30)}))} placeholder="admin"/></label>
+            <label>PIN inicial (6 números)<input required type="password" inputMode="numeric" autoComplete="new-password" minLength={6} maxLength={6} value={companyForm.pin} onChange={e=>setCompanyForm(v=>({...v,pin:e.target.value.replace(/\\D/g,'').slice(0,6)}))} placeholder="••••••"/></label>
+            <p className="platform-hint platform-wide">A senha não é definida aqui: enviaremos um convite seguro para o e-mail informado, onde o responsável criará sua própria senha. O PIN é uma credencial separada para o acesso rápido.</p>
+            <div className="platform-form-actions"><button type="button" onClick={()=>setShowCompany(false)}>Cancelar</button><button type="submit" disabled={busy}>{busy?'Cadastrando e enviando convite...':'Criar empresa e enviar acesso'}</button></div>
+          </form>}
           {accessCompany&&<form className="platform-form" onSubmit={createFirstCompanyAdmin}>
             <div className="platform-panel-title platform-wide"><h2>Primeiro administrador · {accessCompany.name}</h2><button type="button" className="platform-toggle" onClick={()=>setAccessCompany(null)}><X size={14}/> Fechar</button></div>
             <p className="platform-hint platform-wide">O convite será enviado ao e-mail informado. O novo usuário ficará restrito a esta empresa e receberá o perfil de administrador.</p>
