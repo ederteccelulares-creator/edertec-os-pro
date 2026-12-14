@@ -1,6 +1,6 @@
-const CACHE_NAME = 'edertec-os-pro-shell-v11';
+const CACHE_NAME = 'edertec-os-pro-shell-v12';
 const APP_SCOPE = new URL(self.registration.scope);
-const APP_PATH = APP_SCOPE.pathname.endsWith('/') ? APP_SCOPE.pathname : `${APP_SCOPE.pathname}/`;
+const APP_PATH = APP_SCOPE.pathname.endsWith('/') ? APP_SCOPE.pathname : \`\${APP_SCOPE.pathname}/\`;
 const APP_SHELL = [
   '',
   'index.html',
@@ -34,7 +34,7 @@ self.addEventListener('fetch', event => {
   const relativePath = url.pathname.startsWith(APP_PATH)
     ? url.pathname.slice(APP_PATH.length)
     : url.pathname.replace(/^\//, '');
-  if (/^(rest|auth|functions)(\\/|$)/.test(relativePath)) return;
+  if (/^(rest|auth|functions)(\/|$)/.test(relativePath)) return;
 
   if (request.mode === 'navigate') {
     event.respondWith(
@@ -52,7 +52,7 @@ self.addEventListener('fetch', event => {
     return;
   }
 
-  if (url.pathname.startsWith(`${APP_PATH}assets/`)) {
+  if (url.pathname.startsWith(\`\${APP_PATH}assets/\`)) {
     event.respondWith(
       fetch(request).then(response => {
         if (response.ok) {
