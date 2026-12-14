@@ -16,7 +16,7 @@ export function usePersistentDraft<T>(key: string, initialValue: T, sanitizeForS
         window.localStorage.removeItem(key)
         return initialValue
       }
-      return saved.value === undefined ? initialValue : saved.value
+      return saved.value === undefined ? initialValue : sanitizeForStorage(saved.value)
     } catch {
       return initialValue
     }
