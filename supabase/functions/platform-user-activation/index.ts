@@ -5,12 +5,12 @@ const cors = {
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
   "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
 };
-const URL = Deno.env.get("SUPABASE_URL") || "";
+const SUPABASE_URL = Deno.env.get("SUPABASE_URL") || "";
 const SERVICE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")
   || (() => { try { return JSON.parse(Deno.env.get("SUPABASE_SECRET_KEYS") || "{}").default; } catch { return ""; } })();
 const ANON_KEY = Deno.env.get("SUPABASE_ANON_KEY")
   || (() => { try { return JSON.parse(Deno.env.get("SUPABASE_PUBLISHABLE_KEYS") || "{}").default; } catch { return ""; } })();
-const admin = URL && SERVICE_KEY ? createClient(URL, SERVICE_KEY, { auth: { persistSession: false, autoRefreshToken: false } }) : null;
+const admin = SUPABASE_URL && SERVICE_KEY ? createClient(SUPABASE_URL, SERVICE_KEY, { auth: { persistSession: false, autoRefreshToken: false } }) : null;
 function json(body: unknown, status = 200) {
   return new Response(JSON.stringify(body), { status, headers: { ...cors, "Content-Type": "application/json", "Cache-Control": "no-store" } });
 }
@@ -18,7 +18,7 @@ async function authorize(req: Request) {
   if (!admin || !ANON_KEY) return { ok: false as const, status: 503, message: "Backend não configurado." };
   const jwt = (req.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "");
   if (!jwt) return { ok: false as const, status: 401, message: "Autenticação necessária." };
-  const client = createClient(URL, ANON_KEY, { global: { headers: { Authorization: `Bearer ${jwt}` } }, auth: { persistSession: false, autoRefreshToken: false } });
+  const client = createClient(SUPABASE_URL, ANON_KEY, { global: { headers: { Authorization: `Bearer ${jwt}` } }, auth: { persistSession: false, autoRefreshToken: false } });
   const { data, error } = await client.auth.getUser(jwt);
   if (error || !data.user) return { ok: false as const, status: 401, message: "Sessão inválida." };
   const { data: allowed, error: checkError } = await client.rpc("is_platform_admin");
