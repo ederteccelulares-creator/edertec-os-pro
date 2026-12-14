@@ -18,6 +18,7 @@ import CompanySupportPanel from './CompanySupportPanel'
 import CompanyHelpCenterPanel from './CompanyHelpCenterPanel'
 import CompanyTeamPanel from './CompanyTeamPanel'
 import CompanyPhoneTransactions from './CompanyPhoneTransactions'
+import CompanyWhatsAppQrTestPanel from './CompanyWhatsAppQrTestPanel'
 import './CompanyMobileNavigation.css'
 import { recordCompanyServiceOrderPayment, type PaymentMethod } from '../lib/company-service-order-payments'
 import { invoiceServiceOrderDueDate, listCustomerOverdueReceivables, type OverdueReceivable } from '../lib/company-financial-entries'
@@ -30,7 +31,7 @@ import { usePersistentDraft } from '../lib/use-persistent-draft'
 type Props = { company: Company; role: CompanyRole; email: string; isPrimaryEmail?: boolean; onSignOut: () => void }
 const statusLabels: Record<string,string> = {received:'Recebido',diagnosis:'Em diagnóstico',waiting_approval:'Aguardando aprovação',approved:'Aprovado',in_repair:'Em conserto',waiting_parts:'Aguardando peça',ready:'Pronto',delivered:'Entregue',cancelled:'Cancelado',rejected:'Serviço recusado'}
 const statusFlow = ['received','diagnosis','waiting_approval','approved','waiting_parts','in_repair','ready','delivered','cancelled','rejected']
-type WorkspaceTab = 'dashboard'|'orders'|'customers'|'inventory'|'suppliers'|'purchases'|'receipts'|'partPurchases'|'phoneTransactions'|'cash'|'entries'|'expenseReport'|'accounts'|'creditCards'|'cardInvoices'|'branches'|'pos'|'posHistory'|'posReports'|'backup'|'settings'|'customerPortal'|'support'|'help'|'team'|'plans'
+type WorkspaceTab = 'dashboard'|'orders'|'customers'|'inventory'|'suppliers'|'purchases'|'receipts'|'partPurchases'|'phoneTransactions'|'cash'|'entries'|'expenseReport'|'accounts'|'creditCards'|'cardInvoices'|'branches'|'pos'|'posHistory'|'posReports'|'backup'|'settings'|'customerPortal'|'support'|'help'|'team'|'plans'|'whatsappTest'
 const money = (n:number) => Number(n||0).toLocaleString('pt-BR',{style:'currency',currency:'BRL'})
 const intakeChecklistItems = ['Aparelho liga normalmente','Tela sem trincas','Touch funcionando','Câmeras funcionando','Áudio e microfone funcionando','Botões funcionando','Conector de carga funcionando','Wi-Fi e Bluetooth funcionando','Sem riscos ou marcas','Sem sinais de líquido / oxidação','Chip / cartão de memória recebido','Acessórios conferidos']
 const checklistMarker = '[[EDERTEC_CHECKLIST_V1:'
@@ -53,6 +54,7 @@ export default function CompanyWorkspace({company,role,email,isPrimaryEmail=fals
   const tabStorageKey = `edertec-os-pro-active-tab:${company.id}`
   const visualPreferenceKey = `edertec-os-pro-visual-v2:${company.id}`
   const themePreferenceKey = `edertec-os-pro-theme:${company.id}`
+  const canAccessWhatsAppPilot = email.trim().toLowerCase() === 'ederteccelulares2@gmail.com'
   type CompanyTheme = 'default'|'blue'|'premium'|'light'|'dark'
   const [companyTheme,setCompanyTheme] = useState<CompanyTheme>(()=>{try{const saved=window.localStorage.getItem(themePreferenceKey);return (['default','blue','premium','light','dark'].includes(saved||'')?saved:'default') as CompanyTheme}catch{return 'default'}})
   const chooseCompanyTheme = (theme:CompanyTheme)=>{setCompanyTheme(theme);try{window.localStorage.setItem(themePreferenceKey,theme)}catch{/* preferência local indisponível */}}
@@ -65,7 +67,8 @@ export default function CompanyWorkspace({company,role,email,isPrimaryEmail=fals
       const commonTabs: WorkspaceTab[] = role==='finance' ? financeOnlyTabs : ['dashboard','orders','customers','cash','support','help']
       const managerTabs: WorkspaceTab[] = ['inventory','suppliers','purchases','receipts','partPurchases','phoneTransactions','cash','pos','posHistory','posReports','customerPortal','entries','expenseReport','accounts','creditCards','cardInvoices','branches']
       const adminTabs: WorkspaceTab[] = ['backup','settings','team','plans']
-      const allowedTabs = [...commonTabs, ...(['owner','admin','manager'].includes(role) ? managerTabs : []), ...(['owner','admin'].includes(role) ? adminTabs : [])]
+      const pilotTabs: WorkspaceTab[] = email.trim().toLowerCase() === 'ederteccelulares2@gmail.com' ? ['whatsappTest'] : []
+      const allowedTabs = [...commonTabs, ...(['owner','admin','manager'].includes(role) ? managerTabs : []), ...(['owner','admin'].includes(role) ? adminTabs : []), ...pilotTabs]
       return saved && (role==='finance' ? financeOnlyTabs : allowedTabs).includes(saved as WorkspaceTab) ? saved as WorkspaceTab : 'dashboard'
     } catch {
       return 'dashboard'
@@ -502,6 +505,7 @@ export default function CompanyWorkspace({company,role,email,isPrimaryEmail=fals
     if(financialTabs.includes(next)&&!canAccessFinance){setFinanceAccessNotice(true);setMenuOpen(false);return}
     if(isFinance&&!financeOnlyTabs.includes(next))return
     if(next==='plans'&&!canAdmin)return
+    if(next==='whatsappTest'&&!canAccessWhatsAppPilot)return
     const managementTabs = ['pos','posHistory','posReports','customerPortal','inventory','suppliers','purchases','phoneTransactions','entries','accounts']
     if (managementTabs.includes(next) && !canManage && !isFinance) return
     if ((next==='settings'||next==='backup'||next==='team') && !canAdmin) return
@@ -579,6 +583,7 @@ export default function CompanyWorkspace({company,role,email,isPrimaryEmail=fals
 {canAdmin&&<button className={tab==='backup'?'active':''} onClick={()=>navigate('backup')}><Database size={18}/> Backup e segurança</button>}
           {canAdmin&&<button className={tab==='plans'?'active':''} onClick={()=>navigate('plans')}><CreditCard size={18}/> Planos e assinatura</button>}
           {canAdmin&&<button className={tab==='settings'?'active':''} onClick={()=>navigate('settings')}><Settings size={18}/> Configurações</button>}
+          {canAccessWhatsAppPilot&&<button className={tab==='whatsappTest'?'active':''} onClick={()=>navigate('whatsappTest')}><MessageCircle size={18}/> WhatsApp · teste privado</button>}
         </div>
         </>}
         <button
@@ -601,7 +606,7 @@ export default function CompanyWorkspace({company,role,email,isPrimaryEmail=fals
         <button onClick={()=>setMenuOpen(true)}><Menu size={19}/><span>Mais</span></button>
       </nav>}
       {isFinance&&<nav className="company-bottom-nav" aria-label="Navegação financeira"><button className={tab==='dashboard'?'active':''} onClick={()=>navigate('dashboard')}><LayoutDashboard size={19}/><span>Início</span></button><button className={tab==='entries'?'active':''} onClick={()=>navigateFinance('entries')}><Receipt size={19}/><span>Contas</span></button><button className={tab==='accounts'?'active':''} onClick={()=>navigateFinance('accounts')}><Building2 size={19}/><span>Bancos</span></button><button className={tab==='creditCards'?'active':''} onClick={()=>navigate('creditCards')}><CreditCard size={19}/><span>Cartões</span></button><button onClick={()=>setMenuOpen(true)}><Menu size={19}/><span>Mais</span></button></nav>}
-      <header className="company-top"><div><small>PAINEL DA ASSISTÊNCIA · {companyInfo.name} · CÓDIGO: {companyInfo.login_code||'Indisponível'}</small><h1>{tab==='dashboard'?'Dashboard':tab==='orders'?'Ordens de serviço':tab==='customers'?'Clientes':tab==='inventory'?'Estoque e produtos':tab==='suppliers'?'Fornecedores':tab==='purchases'?'Compras e recebimento':tab==='receipts'?'Recibo simples':tab==='partPurchases'?'Registro de compra de peças':tab==='backup'?'Backup de dados':tab==='settings'?'Configurações':tab==='team'?'Funcionários e usuários':tab==='customerPortal'?'Compartilhar Área do Cliente':tab==='support'?'Suporte e chamados':tab==='pos'?'PDV / Vendas':tab==='posHistory'?'Histórico de vendas':tab==='posReports'?'Relatórios do PDV':tab==='plans'?'Planos e assinatura':tab==='accounts'?'Contas bancárias':tab==='creditCards'?'Cartões de crédito':tab==='cardInvoices'?'Faturas e parcelas':tab==='branches'?'Cadastrar filial':tab==='entries'?'Contas a pagar e receber':tab==='expenseReport'?'Relatório de despesas':tab==='help'?'Central de Ajuda':tab==='cash'?'Caixa':'Financeiro'}</h1></div><div className="company-top-actions"><div className="company-brasilia-clock"><b>{brasiliaTime}</b><span>{brasiliaDate}</span><small>Horário de Brasília</small></div>{!isFinance&&(<div className={'company-plan-period '+(planInfo?.subscription_status==='trial'?'is-trial':!planInfo?.subscription_status||planInfo?.subscription_status==='expired'?'is-unsubscribed':'')}>
+      <header className="company-top"><div><small>PAINEL DA ASSISTÊNCIA · {companyInfo.name} · CÓDIGO: {companyInfo.login_code||'Indisponível'}</small><h1>{tab==='dashboard'?'Dashboard':tab==='orders'?'Ordens de serviço':tab==='customers'?'Clientes':tab==='inventory'?'Estoque e produtos':tab==='suppliers'?'Fornecedores':tab==='purchases'?'Compras e recebimento':tab==='receipts'?'Recibo simples':tab==='partPurchases'?'Registro de compra de peças':tab==='backup'?'Backup de dados':tab==='settings'?'Configurações':tab==='team'?'Funcionários e usuários':tab==='customerPortal'?'Compartilhar Área do Cliente':tab==='support'?'Suporte e chamados':tab==='pos'?'PDV / Vendas':tab==='posHistory'?'Histórico de vendas':tab==='posReports'?'Relatórios do PDV':tab==='plans'?'Planos e assinatura':tab==='accounts'?'Contas bancárias':tab==='creditCards'?'Cartões de crédito':tab==='cardInvoices'?'Faturas e parcelas':tab==='branches'?'Cadastrar filial':tab==='entries'?'Contas a pagar e receber':tab==='expenseReport'?'Relatório de despesas':tab==='help'?'Central de Ajuda':tab==='whatsappTest'?'WhatsApp · teste privado':tab==='cash'?'Caixa':'Financeiro'}</h1></div><div className="company-top-actions"><div className="company-brasilia-clock"><b>{brasiliaTime}</b><span>{brasiliaDate}</span><small>Horário de Brasília</small></div>{!isFinance&&(<div className={'company-plan-period '+(planInfo?.subscription_status==='trial'?'is-trial':!planInfo?.subscription_status||planInfo?.subscription_status==='expired'?'is-unsubscribed':'')}>
           <b>{planInfo?.plan_name||(planInfo?.subscription_status==='trial'?'Período de teste':'Nenhum plano contratado')}</b>
           {planInfo?.subscription_status==='trial'?<>
             <span>Você está no período de teste</span>
@@ -770,6 +775,7 @@ export default function CompanyWorkspace({company,role,email,isPrimaryEmail=fals
         {showCustomer&&<form className="company-form" onSubmit={submitCustomer}><div className="company-panel-head"><div><b>{editingCustomer?'Editar cliente':'Novo cliente'}</b><small>{editingCustomer?'Atualize os dados do cadastro selecionado.':'Preencha os dados para cadastrar um cliente.'}</small></div></div><div className="company-form-grid"><label>Nome<input required value={customerForm.name} onChange={e=>setCustomerForm({...customerForm,name:e.target.value})}/></label><label>Telefone<input value={customerForm.phone} onChange={e=>setCustomerForm({...customerForm,phone:e.target.value})}/></label><label>E-mail<input type="email" value={customerForm.email} onChange={e=>setCustomerForm({...customerForm,email:e.target.value})}/></label><label>CPF / CNPJ<input value={customerForm.document} onChange={e=>setCustomerForm({...customerForm,document:e.target.value})}/></label></div><label>Observações<input value={customerForm.notes} onChange={e=>setCustomerForm({...customerForm,notes:e.target.value})}/></label><div className="company-form-actions"><button type="button" className="company-secondary" onClick={cancelCustomerForm}>Cancelar</button><button className="company-primary" disabled={busy}>{busy?'Salvando...':editingCustomer?'Salvar alterações':'Salvar cliente'}</button></div></form>}
         {loading?<p className="company-empty">Carregando...</p>:customers.length===0?<p className="company-empty">Nenhum cliente cadastrado.</p>:<div className="company-table-wrap"><table><thead><tr><th>NOME</th><th>TELEFONE</th><th>E-MAIL</th><th>DOCUMENTO</th><th>AÇÕES</th></tr></thead><tbody>{customers.map(c=><tr key={c.id}><td>{c.name}</td><td>{c.phone||'—'}</td><td>{c.email||'—'}</td><td>{c.document||'—'}</td><td><button type="button" className="company-secondary" onClick={()=>startEditCustomer(c)}>Editar</button></td></tr>)}</tbody></table></div>}
       </section>}
+      {tab==='whatsappTest'&&canAccessWhatsAppPilot&&<CompanyWhatsAppQrTestPanel/>}
       {tab==='settings'&&<section className="company-settings-stack">
         <div className="company-panel">
           <div className="company-panel-head"><div><b>Segurança da conta</b><small>Altere a senha utilizada para entrar no Edertec OS Pro.</small></div><ShieldCheck size={22}/></div>

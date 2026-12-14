@@ -1,3 +1,5 @@
+project_id = "edertec-os-pro-whatsapp-pilot-local"
+
 [functions.company-login]
 verify_jwt = false
 
