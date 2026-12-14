@@ -10,6 +10,7 @@ import PlatformSalesPage from './PlatformSalesPage'
 
 type CompanyRow = { id:string; name:string; tax_id:string|null; status:string; created_at:string }
 type PlanRow = { id:string; code:string; name:string; description:string|null; price:number; billing_interval:string; max_branches:number|null; max_users:number|null; is_active:boolean }
+type AuthUserRow = { id:string; email:string|null; created_at:string; email_confirmed_at:string|null; last_sign_in_at:string|null; user_metadata?:Record<string,unknown> }
 type SubscriptionRow = { id:string; company_id:string; plan_id:string; status:string; starts_at:string; ends_at:string|null; created_at:string; trial_ends_at?:string|null; companies?:{name:string}|{name:string}[]|null; subscription_plans?:{name:string;billing_interval?:string}|{name:string;billing_interval?:string}[]|null }
 
 type Props = { email:string; onSignOut:()=>void }
@@ -33,7 +34,7 @@ function calculateActivationEnd(start:string,interval:string,status:string){
 const PLATFORM_TAB_KEY='edertec-platform-admin-tab-v1'
 
 export default function PlatformAdminPanel({email,onSignOut}:Props) {
-  const [tab,setTab]=useState<'dashboard'|'companies'|'plans'|'subscriptions'|'support'|'billing'|'whatsapp'|'coexy'|'storage'|'monitoring'|'sales'>(()=>{try{const saved=localStorage.getItem(PLATFORM_TAB_KEY);return saved==='storage'||saved==='coexy'||saved==='whatsapp'||saved==='billing'||saved==='plans'||saved==='subscriptions'||saved==='support'||saved==='companies'||saved==='monitoring'||saved==='sales'||saved==='dashboard'?saved:'dashboard'}catch{return 'dashboard'}})
+  const [tab,setTab]=useState<'dashboard'|'companies'|'plans'|'subscriptions'|'support'|'billing'|'whatsapp'|'coexy'|'storage'|'monitoring'|'sales'|'users'>(()=>{try{const saved=localStorage.getItem(PLATFORM_TAB_KEY);return saved==='users'||saved==='storage'||saved==='coexy'||saved==='whatsapp'||saved==='billing'||saved==='plans'||saved==='subscriptions'||saved==='support'||saved==='companies'||saved==='monitoring'||saved==='sales'||saved==='dashboard'?saved:'dashboard'}catch{return 'dashboard'}})
   const [menuOpen,setMenuOpen]=useState(false)
   const [companies,setCompanies]=useState<CompanyRow[]>([])
   const [plans,setPlans]=useState<PlanRow[]>([])
@@ -56,6 +57,9 @@ export default function PlatformAdminPanel({email,onSignOut}:Props) {
   const [activation,setActivation]=useState({companyId:'',planId:'',status:'active',startsAt:new Date().toISOString().slice(0,10),endsAt:''})
   const [accessCompany,setAccessCompany]=useState<CompanyRow|null>(null)
   const [accessForm,setAccessForm]=useState({name:'',email:'',username:'admin',pin:''})
+  const [authUsers,setAuthUsers]=useState<AuthUserRow[]>([])
+  const [usersLoading,setUsersLoading]=useState(false)
+  const [userSearch,setUserSearch]=useState('')
 
   const load=useCallback(async()=>{
     if(!supabase)return
@@ -143,6 +147,35 @@ export default function PlatformAdminPanel({email,onSignOut}:Props) {
       setNotice('Convite enviado e primeiro administrador vinculado à empresa. O usuário deverá aceitar o convite por e-mail e definir a senha.')
       await load()
     }catch(e){setError(e instanceof Error?e.message:'Não foi possível criar o administrador.')}
+    finally{setBusy(false)}
+  }
+
+  const loadAuthUsers=useCallback(async()=>{
+    if(!supabase)return
+    setUsersLoading(true);setError('')
+    try{
+      const {data,error}=await supabase.functions.invoke('platform-user-activation?action=list',{method:'GET'})
+      if(error)throw error
+      if(data?.error)throw new Error(data.error)
+      setAuthUsers((data?.users||[]) as AuthUserRow[])
+    }catch(e){setError(e instanceof Error?e.message:'Não foi possível consultar os cadastros.')}
+    finally{setUsersLoading(false)}
+  },[])
+
+  useEffect(()=>{if(tab==='users')void loadAuthUsers()},[tab,loadAuthUsers])
+
+  async function activateAuthUser(user:AuthUserRow){
+    if(!supabase||user.email_confirmed_at)return
+    const label=user.email||user.id
+    if(!window.confirm('Confirma a ativação manual do cadastro de '+label+'? O e-mail será marcado como confirmado. A senha e os demais dados não serão alterados.'))return
+    setBusy(true);setError('');setNotice('')
+    try{
+      const {data,error}=await supabase.functions.invoke('platform-user-activation?action=activate',{body:{user_id:user.id}})
+      if(error)throw error
+      if(data?.error)throw new Error(data.error)
+      setNotice('Cadastro ativado. O usuário já pode entrar com a senha atual.')
+      await loadAuthUsers()
+    }catch(e){setError(e instanceof Error?e.message:'Não foi possível ativar o cadastro.')}
     finally{setBusy(false)}
   }
 
@@ -298,9 +331,9 @@ export default function PlatformAdminPanel({email,onSignOut}:Props) {
     ...subscriptions.map(item=>({id:'subscription-'+item.id,title:'Assinatura '+({active:'ativada',trial:'em teste',past_due:'em atraso',cancelled:'cancelada',expired:'expirada'}[item.status]||'atualizada')+' · '+(Array.isArray(item.companies)?item.companies[0]?.name:item.companies?.name||'Empresa'),when:item.created_at||item.starts_at,kind:'subscription'})),
   ].sort((a,b)=>new Date(b.when).getTime()-new Date(a.when).getTime()).slice(0,5),[companies,subscriptions])
   return <main className="platform-admin">
-    <header className="platform-head"><div className="platform-brand"><ShieldCheck/><span><b>EDERTEC OS PRO</b><small>SUPER ADMIN · PAINEL DA PLATAFORMA</small></span></div><div className="platform-head-actions"><button type="button" className="platform-menu-toggle" aria-expanded={menuOpen} aria-controls="platform-menu-options" onClick={()=>setMenuOpen(v=>!v)}><Menu size={19}/><span>Menu</span></button><div className="platform-user"><span>{email}</span><button onClick={onSignOut}><LogOut size={15}/> Sair</button></div></div><nav id="platform-menu-options" className={menuOpen?'platform-tabs platform-tabs-open':'platform-tabs'} hidden={false}><button className={tab==='dashboard'?'active':''} onClick={()=>{setTab('dashboard');setMenuOpen(false)}}><Activity size={15}/> Dashboard</button><button className={tab==='companies'?'active':''} onClick={()=>{setTab('companies');setMenuOpen(false)}}>Empresas</button><button className={tab==='monitoring'?'active':''} onClick={()=>{setTab('monitoring');setMenuOpen(false)}}><Activity size={15}/> Monitoramento</button><button className={tab==='plans'?'active':''} onClick={()=>{setTab('plans');setMenuOpen(false)}}>Planos</button><button className={tab==='sales'?'active':''} onClick={()=>{setTab('sales');setMenuOpen(false)}}>Página de Vendas</button><button className={tab==='subscriptions'?'active':''} onClick={()=>{setTab('subscriptions');setMenuOpen(false)}}>Assinaturas</button><button className={tab==='support'?'active':''} onClick={()=>{setTab('support');setMenuOpen(false)}}><LifeBuoy size={15}/> Chamados</button><button className={tab==='billing'?'active':''} onClick={()=>{setTab('billing');setMenuOpen(false)}}><CreditCard size={15}/> Mercado Pago</button><button className={tab==='whatsapp'?'active':''} onClick={()=>{setTab('whatsapp');setMenuOpen(false)}}><MessageCircle size={15}/> WhatsApp</button><button className={tab==='coexy'?'active':''} onClick={()=>{setTab('coexy');setMenuOpen(false)}}><MessageCircle size={15}/> Coexy</button><button className={tab==='storage'?'active':''} onClick={()=>{setTab('storage');setMenuOpen(false)}}><HardDrive size={15}/> Armazenamento</button></nav></header>
+    <header className="platform-head"><div className="platform-brand"><ShieldCheck/><span><b>EDERTEC OS PRO</b><small>SUPER ADMIN · PAINEL DA PLATAFORMA</small></span></div><div className="platform-head-actions"><button type="button" className="platform-menu-toggle" aria-expanded={menuOpen} aria-controls="platform-menu-options" onClick={()=>setMenuOpen(v=>!v)}><Menu size={19}/><span>Menu</span></button><div className="platform-user"><span>{email}</span><button onClick={onSignOut}><LogOut size={15}/> Sair</button></div></div><nav id="platform-menu-options" className={menuOpen?'platform-tabs platform-tabs-open':'platform-tabs'} hidden={false}><button className={tab==='dashboard'?'active':''} onClick={()=>{setTab('dashboard');setMenuOpen(false)}}><Activity size={15}/> Dashboard</button><button className={tab==='users'?'active':''} onClick={()=>{setTab('users');setMenuOpen(false)}}><Users size={15}/> Usuários</button><button className={tab==='companies'?'active':''} onClick={()=>{setTab('companies');setMenuOpen(false)}}>Empresas</button><button className={tab==='monitoring'?'active':''} onClick={()=>{setTab('monitoring');setMenuOpen(false)}}><Activity size={15}/> Monitoramento</button><button className={tab==='plans'?'active':''} onClick={()=>{setTab('plans');setMenuOpen(false)}}>Planos</button><button className={tab==='sales'?'active':''} onClick={()=>{setTab('sales');setMenuOpen(false)}}>Página de Vendas</button><button className={tab==='subscriptions'?'active':''} onClick={()=>{setTab('subscriptions');setMenuOpen(false)}}>Assinaturas</button><button className={tab==='support'?'active':''} onClick={()=>{setTab('support');setMenuOpen(false)}}><LifeBuoy size={15}/> Chamados</button><button className={tab==='billing'?'active':''} onClick={()=>{setTab('billing');setMenuOpen(false)}}><CreditCard size={15}/> Mercado Pago</button><button className={tab==='whatsapp'?'active':''} onClick={()=>{setTab('whatsapp');setMenuOpen(false)}}><MessageCircle size={15}/> WhatsApp</button><button className={tab==='coexy'?'active':''} onClick={()=>{setTab('coexy');setMenuOpen(false)}}><MessageCircle size={15}/> Coexy</button><button className={tab==='storage'?'active':''} onClick={()=>{setTab('storage');setMenuOpen(false)}}><HardDrive size={15}/> Armazenamento</button></nav></header>
     <section className="platform-content">
-      <div className="platform-title"><div><small>CONTROLE CENTRAL</small><h1>{tab==='dashboard'?'Dashboard':tab==='companies'?'Empresas':tab==='plans'?'Planos e preços':tab==='subscriptions'?'Assinaturas':tab==='support'?'Suporte e chamados':tab==='monitoring'?'Monitoramento':tab==='sales'?'Página de Vendas':'Super Admin'}</h1><p>Central de gestão do Edertec OS Pro.</p></div><button className="platform-refresh" onClick={()=>{void load();if(tab==='dashboard'||tab==='monitoring')void loadMonitoring()}}><RefreshCw size={15}/> Atualizar</button></div>
+      <div className="platform-title"><div><small>CONTROLE CENTRAL</small><h1>{tab==='dashboard'?'Dashboard':tab==='users'?'Ativar cadastros':tab==='companies'?'Empresas':tab==='plans'?'Planos e preços':tab==='subscriptions'?'Assinaturas':tab==='support'?'Suporte e chamados':tab==='monitoring'?'Monitoramento':tab==='sales'?'Página de Vendas':'Super Admin'}</h1><p>Central de gestão do Edertec OS Pro.</p></div><button className="platform-refresh" onClick={()=>{void load();if(tab==='dashboard'||tab==='monitoring')void loadMonitoring()}}><RefreshCw size={15}/> Atualizar</button></div>
       {error&&<div className="platform-error">{error}</div>}{notice&&<div className="platform-notice">{notice}</div>}
       <div className="platform-stats"><article><Building2/><small>Empresas cadastradas</small><b>{companies.length}</b></article><article><Package/><small>Planos disponíveis</small><b>{plans.filter(p=>p.is_active).length}</b></article><article><CreditCard/><small>Assinaturas</small><b>{subscriptions.length}</b></article><button type="button" className="platform-stat-action" onClick={()=>setTab('support')} aria-label={openTickets+' chamados abertos. Abrir central de suporte'}><LifeBuoy/><small>Chamados abertos</small><b>{openTickets}</b><span>Ver chamados →</span></button></div>
       {tab==='dashboard'&&!loading&&<section className="platform-home">
@@ -322,6 +355,15 @@ export default function PlatformAdminPanel({email,onSignOut}:Props) {
       </section>}
       <nav className="platform-bottom-nav" aria-label="Navegação rápida"><button className={tab==='dashboard'?'active':''} onClick={()=>setTab('dashboard')}><Activity/><span>Início</span></button><button className={tab==='companies'?'active':''} onClick={()=>setTab('companies')}><Building2/><span>Empresas</span></button><button className={tab==='plans'?'active':''} onClick={()=>setTab('plans')}><Package/><span>Planos</span></button><button className={tab==='subscriptions'?'active':''} onClick={()=>setTab('subscriptions')}><CreditCard/><span>Assinaturas</span></button><button className={tab==='support'?'active':''} onClick={()=>setTab('support')}><LifeBuoy/><span>Suporte</span></button><button className={tab==='monitoring'?'active':''} onClick={()=>setTab('monitoring')}><Activity/><span>Online</span></button><button className={tab==='whatsapp'||tab==='billing'||tab==='storage'?'active':''} onClick={()=>setMenuOpen(v=>!v)}><Menu/><span>Mais</span></button></nav>
       {loading?<p className="platform-empty">Carregando dados da plataforma...</p>:<>
+        {tab==='users'&&<section className="platform-panel">
+          <div className="platform-panel-title"><div><h2>Ativação manual de cadastros</h2><p className="platform-hint">Somente usuários com e-mail ainda não confirmado aparecem nesta lista.</p></div><button type="button" className="platform-refresh" onClick={()=>void loadAuthUsers()} disabled={usersLoading}><RefreshCw size={15}/> {usersLoading?'Atualizando...':'Atualizar lista'}</button></div>
+          <label className="platform-user-search">Buscar por nome ou e-mail<input type="search" value={userSearch} onChange={e=>setUserSearch(e.target.value)} placeholder="Digite o nome ou e-mail"/></label>
+          {usersLoading?<p className="platform-empty">Consultando cadastros...</p>:<>
+            <div className="platform-monitoring-list-head"><h3>Cadastros pendentes</h3><span>{authUsers.filter(u=>!u.email_confirmed_at).length} pendente(s)</span></div>
+            {authUsers.filter(u=>!u.email_confirmed_at).filter(u=>{const q=userSearch.trim().toLowerCase();const name=String(u.user_metadata?.full_name||u.user_metadata?.name||'');return !q||String(u.email||'').toLowerCase().includes(q)||name.toLowerCase().includes(q)}).length===0?<div className="platform-monitoring-empty"><Users size={25}/><b>Nenhum cadastro pendente encontrado</b><p>Quando houver um cadastro aguardando confirmação, ele aparecerá aqui.</p></div>:<div className="platform-table-wrap"><table><thead><tr><th>USUÁRIO</th><th>CADASTRO</th><th>ÚLTIMO ACESSO</th><th>SITUAÇÃO</th><th>AÇÃO</th></tr></thead><tbody>{authUsers.filter(u=>!u.email_confirmed_at).filter(u=>{const q=userSearch.trim().toLowerCase();const name=String(u.user_metadata?.full_name||u.user_metadata?.name||'');return !q||String(u.email||'').toLowerCase().includes(q)||name.toLowerCase().includes(q)}).map(u=><tr key={u.id}><td><b>{String(u.user_metadata?.full_name||u.user_metadata?.name||u.email||'Usuário sem e-mail')}</b><small>{u.email||u.id}</small></td><td>{new Date(u.created_at).toLocaleString('pt-BR')}</td><td>{u.last_sign_in_at?new Date(u.last_sign_in_at).toLocaleString('pt-BR'):'Nunca entrou'}</td><td><span className="platform-muted">Aguardando confirmação</span></td><td><button type="button" className="platform-toggle" disabled={busy} onClick={()=>void activateAuthUser(u)}><ShieldCheck size={14}/> Ativar cadastro</button></td></tr>)}</tbody></table></div>}
+          </>}
+          <p className="platform-hint">A ativação confirma somente o e-mail no Supabase Auth. A senha, o perfil, a empresa vinculada e as permissões permanecem inalterados.</p>
+        </section>}
         {tab==='sales'&&<PlatformSalesPage/>}
         {tab==='support'&&<PlatformSupportPanel/>}
         {tab==='monitoring'&&<section className="platform-panel platform-monitoring-panel">
