@@ -96,7 +96,8 @@ export async function listCompanyServiceOrders(
     .order('received_at', { ascending: false })
     .limit(Math.min(Math.max(filters.limit ?? 100, 1), 500))
 
-  if (!filters.includeDeleted) query = query.is('deleted_at', null)
+  if (filters.includeDeleted) query = query.not('deleted_at', 'is', null)
+  else query = query.is('deleted_at', null)
   if (filters.branchId) query = query.eq('branch_id', filters.branchId)
   if (filters.status) query = query.eq('status', toDatabaseStatus(filters.status))
 
