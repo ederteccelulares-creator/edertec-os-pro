@@ -10,7 +10,7 @@ import PlatformSalesPage from './PlatformSalesPage'
 
 type CompanyRow = { id:string; name:string; tax_id:string|null; main_phone:string|null; status:string; created_at:string }
 type PlanRow = { id:string; code:string; name:string; description:string|null; price:number; billing_interval:string; max_branches:number|null; max_users:number|null; is_active:boolean }
-type AuthUserRow = { id:string; email:string|null; created_at:string; email_confirmed_at:string|null; last_sign_in_at:string|null; user_metadata?:Record<string,unknown>; app_metadata?:Record<string,unknown> }
+type AuthUserRow = { id:string; email:string|null; created_at:string; email_confirmed_at:string|null; last_sign_in_at:string|null; user_metadata?:Record<string,unknown>; app_metadata?:Record<string,unknown>; company_memberships?:Array<{company_id:string;role:string;is_active:boolean}> }
 type SubscriptionRow = { id:string; company_id:string; plan_id:string; status:string; starts_at:string; ends_at:string|null; created_at:string; trial_ends_at?:string|null; companies?:{name:string}|{name:string}[]|null; subscription_plans?:{name:string;billing_interval?:string}|{name:string;billing_interval?:string}[]|null }
 
 type Props = { email:string; onSignOut:()=>void }
@@ -192,13 +192,9 @@ export default function PlatformAdminPanel({email,onSignOut}:Props) {
   async function resetCompanyPassword(company:CompanyRow){
     if(!supabase)return
     const companyUsers=authUsers.filter(user=>
-      String(user.app_metadata?.company_id||user.user_metadata?.company_id||'')===company.id &&
-      Boolean(user.email)
+      Boolean(user.email) && (user.company_memberships||[]).some(m=>m.company_id===company.id&&m.is_active&&(m.role==='owner'||m.role==='admin'))
     )
-    const target=companyUsers.find(user=>{
-      const role=String(user.app_metadata?.role||user.user_metadata?.role||'').toLowerCase()
-      return role==='owner'||role==='admin'
-    })||companyUsers[0]
+    const target=companyUsers.find(user=>(user.company_memberships||[]).some(m=>m.company_id===company.id&&m.is_active&&m.role==='owner'))||companyUsers[0]
     if(!target?.email){
       setError('Não encontrei um usuário administrador com e-mail vinculado a esta empresa. Atualize os cadastros ou confira o vínculo da conta.')
       return
