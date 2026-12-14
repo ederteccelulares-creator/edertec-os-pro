@@ -195,7 +195,7 @@ export default function PlatformAdminPanel({email,onSignOut}:Props) {
         setError('A empresa foi cadastrada, mas o acesso do responsável não foi concluído: '+reason+' Use o formulário Gerenciar acesso abaixo para tentar novamente.')
         return
       }
-      setCompanyForm({name:'',taxId:'',phone:'',adminName:'',adminEmail:'',username:'admin',pin:''})
+      setCompanyForm({name:'',taxId:'',phone:'',adminName:'',adminEmail:'',password:'',username:'admin',pin:''})
       setShowCompany(false)
       setNotice('Empresa cadastrada e acesso criado. O e-mail foi confirmado automaticamente; o responsável já pode entrar com a senha definida.')
       await load()
@@ -217,7 +217,7 @@ export default function PlatformAdminPanel({email,onSignOut}:Props) {
       const {data,error}=await supabase.functions.invoke('platform-company-admin',{body:{company_id:accessCompany.id,name,email,password,username,pin},headers:{Authorization:'Bearer '+token}})
       if(error)throw new Error(error.message)
       if(data?.error)throw new Error(data.error)
-      setAccessCompany(null);setAccessForm({name:'',email:'',username:'admin',pin:''})
+      setAccessCompany(null);setAccessForm({name:'',email:'',password:'',username:'admin',pin:''})
       setNotice('Administrador criado e e-mail confirmado automaticamente. O usuário já pode entrar com a senha definida.')
       await load()
     }catch(e){setError(e instanceof Error?e.message:'Não foi possível criar o administrador.')}
