@@ -68,7 +68,7 @@ export default function PlatformAdminPanel({email,onSignOut}:Props) {
     setLoading(true);setError('')
     try{
       const [c,p,s,t]=await Promise.all([
-        supabase.from('companies').select('id,name,tax_id,main_phone,status,created_at').order('created_at',{ascending:false}).limit(500),
+        supabase.from('companies').select('id,name,tax_id,main_phone:phone,status,created_at').order('created_at',{ascending:false}).limit(500),
         supabase.from('subscription_plans').select('id,code,name,description,price,billing_interval,max_branches,max_users,is_active').order('price'),
         supabase.from('company_subscriptions').select('id,company_id,plan_id,status,starts_at,ends_at,created_at,trial_ends_at,companies(name),subscription_plans(name,billing_interval)').order('created_at',{ascending:false}).limit(500),
         supabase.from('support_tickets').select('id',{count:'exact',head:true}).eq('status','open'),
