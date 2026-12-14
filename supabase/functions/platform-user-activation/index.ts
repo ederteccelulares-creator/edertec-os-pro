@@ -38,7 +38,18 @@ Deno.serve(async (req: Request) => {
         const { data, error } = await admin.auth.admin.listUsers({ page, perPage: 1000 });
         if (error) throw error;
         const batch = data.users || [];
-        users.push(...batch.map((u) => ({ id:u.id, email:u.email || null, created_at:u.created_at, email_confirmed_at:u.email_confirmed_at || null, last_sign_in_at:u.last_sign_in_at || null, user_metadata:u.user_metadata || {}, app_metadata:u.app_metadata || {} })));
+        const ids = batch.map((u) => u.id);
+        const { data: memberships, error: membershipError } = ids.length
+          ? await admin.from("company_members").select("user_id,company_id,role,is_active").in("user_id", ids)
+          : { data: [], error: null };
+        if (membershipError) throw membershipError;
+        users.push(...batch.map((u) => ({
+          id:u.id, email:u.email || null, created_at:u.created_at,
+          email_confirmed_at:u.email_confirmed_at || null, last_sign_in_at:u.last_sign_in_at || null,
+          user_metadata:u.user_metadata || {}, app_metadata:u.app_metadata || {},
+          company_memberships:(memberships || []).filter((m) => m.user_id === u.id)
+            .map((m) => ({ company_id:m.company_id, role:m.role, is_active:m.is_active }))
+        })));
         if (batch.length < 1000) break;
       }
       return json({ users });
@@ -54,10 +65,16 @@ Deno.serve(async (req: Request) => {
       const { data: found, error: findError } = await admin.auth.admin.getUserById(userId);
       if (findError || !found.user?.email) return json({ error: "Usuário com e-mail não encontrado." }, 404);
       const user = found.user;
-      const linkedCompany = String(user.app_metadata?.company_id || user.user_metadata?.company_id || "");
-      if (linkedCompany !== companyId) return json({ error: "O usuário não está vinculado a esta empresa." }, 403);
-      const role = String(user.app_metadata?.role || user.user_metadata?.role || "").toLowerCase();
-      if (role && role !== "owner" && role !== "admin") return json({ error: "Redefinição disponível apenas para o administrador da empresa." }, 403);
+      const { data: membership, error: membershipError } = await admin
+        .from("company_members")
+        .select("role,is_active")
+        .eq("company_id", companyId)
+        .eq("user_id", userId)
+        .maybeSingle();
+      if (membershipError) throw membershipError;
+      if (!membership?.is_active || !["owner", "admin"].includes(String(membership.role || "").toLowerCase())) {
+        return json({ error: "O usuário não possui vínculo ativo de proprietário ou administrador nesta empresa." }, 403);
+      }
       const publicClient = createClient(SUPABASE_URL, ANON_KEY, { auth: { persistSession: false, autoRefreshToken: false } });
       const { error: resetError } = await publicClient.auth.resetPasswordForEmail(user.email);
       if (resetError) throw resetError;
