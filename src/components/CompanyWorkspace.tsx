@@ -136,6 +136,7 @@ export default function CompanyWorkspace({company,role,email,isPrimaryEmail=fals
   const [editingOrder,setEditingOrder] = useState<CompanyServiceOrder|null>(null)
   const [customerSearch,setCustomerSearch] = usePersistentDraft(`edertec-draft:${company.id}:customer-search`,'')
   const [orderListSearch,setOrderListSearch] = usePersistentDraft(`edertec-draft:${company.id}:order-list-search`,'')
+  const [orderStatusCategory,setOrderStatusCategory] = useState('all')
   const [showCustomer,setShowCustomer] = usePersistentDraft(`edertec-draft:${company.id}:show-customer`,false)
   const [editingCustomer,setEditingCustomer] = useState<CompanyCustomer|null>(null)
   const [showOrderCustomerForm,setShowOrderCustomerForm] = usePersistentDraft(`edertec-draft:${company.id}:show-order-customer`,false)
@@ -478,7 +479,28 @@ export default function CompanyWorkspace({company,role,email,isPrimaryEmail=fals
     finally {setBusy(false)}
   }
 
+  const orderCategoryForStatus = (status:string) => {
+    if(status==='received'||status==='approved') return 'open';
+    if(status==='waiting_approval'||status==='waiting_parts') return 'waiting';
+    if(status==='diagnosis') return 'analysis';
+    if(status==='in_repair') return 'repair';
+    if(status==='ready') return 'completed';
+    if(status==='delivered') return 'delivered';
+    if(status==='cancelled'||status==='rejected') return 'cancelled';
+    return 'open';
+  };
+  const orderCategories = [
+    {id:'all',label:'Todas'},
+    {id:'open',label:'Em Aberto'},
+    {id:'waiting',label:'Aguardando'},
+    {id:'analysis',label:'Em Análise'},
+    {id:'repair',label:'Em Reparo'},
+    {id:'completed',label:'Concluído'},
+    {id:'delivered',label:'Entregue'},
+    {id:'cancelled',label:'Cancelado'},
+  ];
   const filteredOrders = orders.filter(o => {
+    if(orderStatusCategory!=='all'&&orderCategoryForStatus(o.status)!==orderStatusCategory) return false;
     const term = orderListSearch.trim().toLocaleLowerCase('pt-BR');
     if (!term) return true;
     return [o.order_number,o.customers?.name,o.customers?.phone,o.device_brand,o.device_model,o.device_type,o.serial_number,o.reported_issue,statusLabels[o.status]||o.status]
@@ -694,7 +716,10 @@ export default function CompanyWorkspace({company,role,email,isPrimaryEmail=fals
       </section>}
       {error&&<div className="company-error-banner">{error}</div>}{notice&&<div className="company-notice-banner">{notice}</div>}
       {tab==='orders'&&<section className="company-panel">
-        <div className="company-panel-head"><div><b>Ordens cadastradas</b><small>{filteredOrders.length} de {orders.length} ordens</small></div><button className="company-primary" onClick={()=>setShowOrder(v=>!v)}><Plus size={16}/> Nova OS</button></div>
+        <div className="company-panel-head"><div><b>Ordens de Serviço</b><small>Gerenciar ordens de reparo</small></div><button className="company-primary" onClick={()=>setShowOrder(v=>!v)}><Plus size={16}/> Nova OS</button></div>
+        <div className="company-order-categories" role="group" aria-label="Filtrar ordens por categoria">
+          {orderCategories.map(category=><button key={category.id} type="button" className={orderStatusCategory===category.id?'company-primary':'company-secondary'} aria-pressed={orderStatusCategory===category.id} onClick={()=>setOrderStatusCategory(category.id)}>{category.id==='open'?'⚡ ':''}{category.label} <span>{category.id==='all'?orders.length:orders.filter(order=>orderCategoryForStatus(order.status)===category.id).length}</span></button>)}
+        </div>
         <label className="company-order-search"><span>Procurar ordem de serviço</span><input type="search" placeholder="Número da OS, cliente, telefone, aparelho, IMEI ou defeito..." value={orderListSearch} onChange={e=>setOrderListSearch(e.target.value)}/></label>
         {showOrder&&<form className="company-form" onKeyDownCapture={event=>{if(event.key==='Enter'&&(event.target as HTMLElement).tagName!=='TEXTAREA')event.preventDefault()}} onSubmit={submitOrder}>
           <h3>{editingOrder ? 'Editar ordem de serviço #' + editingOrder.order_number : 'Dados do atendimento'}</h3>
