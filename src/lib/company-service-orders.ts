@@ -35,7 +35,10 @@ export type CompanyServiceOrder = {
   notes: string | null
   created_at: string
   updated_at: string
+  deleted_at?: string | null
+  deleted_by?: string | null
   photo_urls?: string[]
+  photoUploadWarning?: string
   customers?: { id: string; name: string; phone: string | null } | null
   employees?: { id: string; name: string } | null
 }
@@ -67,6 +70,7 @@ export type ServiceOrderListFilters = {
   status?: string | null
   search?: string
   limit?: number
+  includeDeleted?: boolean
 }
 
 /**
@@ -84,7 +88,7 @@ export async function listCompanyServiceOrders(
       device_type,device_brand,device_model,device_color,serial_number,device_unlock_code,
       reported_issue,intake_condition,included_accessories,diagnosis,status,
       priority,estimated_price,final_price,received_at,promised_at,delivered_at,
-      warranty_started_at,warranty_expires_at,warranty_days,notes,created_at,updated_at,
+      warranty_started_at,warranty_expires_at,warranty_days,notes,created_at,updated_at,deleted_at,deleted_by,
       customers!service_orders_customer_id_fkey(id,name,phone),
       employees!service_orders_assigned_employee_id_fkey(id,name)
     `)
@@ -92,6 +96,8 @@ export async function listCompanyServiceOrders(
     .order('received_at', { ascending: false })
     .limit(Math.min(Math.max(filters.limit ?? 100, 1), 500))
 
+  if (filters.includeDeleted) query = query.not('deleted_at', 'is', null)
+  else query = query.is('deleted_at', null)
   if (filters.branchId) query = query.eq('branch_id', filters.branchId)
   if (filters.status) query = query.eq('status', toDatabaseStatus(filters.status))
 
@@ -116,6 +122,24 @@ export async function listCompanyServiceOrders(
     const { data: signed } = await db().storage.from('service-order-photos').createSignedUrls(paths, 3600)
     return { ...order, photo_urls: (signed || []).map(item => item.signedUrl).filter((url): url is string => Boolean(url)) }
   }))
+}
+
+/** Arquiva uma OS sem apagar dados, fotos ou vínculos financeiros. */
+export async function archiveCompanyServiceOrder(input: { companyId: string; orderId: string }) {
+  const { error } = await db().rpc('archive_company_service_order', {
+    p_company_id: input.companyId,
+    p_service_order_id: input.orderId,
+  })
+  if (error) throw error
+}
+
+/** Restaura uma OS arquivada anteriormente. */
+export async function restoreCompanyServiceOrder(input: { companyId: string; orderId: string }) {
+  const { error } = await db().rpc('restore_company_service_order', {
+    p_company_id: input.companyId,
+    p_service_order_id: input.orderId,
+  })
+  if (error) throw error
 }
 
 /**
@@ -222,7 +246,7 @@ export async function createCompanyServiceOrder(input: CreateCompanyServiceOrder
       }
     } catch (uploadError) {
       if (uploaded.length) await bucket.remove(uploaded)
-      throw new Error(`A OS #${created.order_number} foi criada, mas houve falha ao anexar as fotos: ${uploadError instanceof Error ? uploadError.message : 'erro no envio'}`)
+      return { ...created, photoUploadWarning: uploadError instanceof Error ? uploadError.message : 'erro no envio' }
     }
   }
   return created

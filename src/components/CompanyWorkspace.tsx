@@ -22,7 +22,7 @@ import './CompanyMobileNavigation.css'
 import { recordCompanyServiceOrderPayment, type PaymentMethod } from '../lib/company-service-order-payments'
 import { invoiceServiceOrderDueDate, listCustomerOverdueReceivables, type OverdueReceivable } from '../lib/company-financial-entries'
 import { listCompanyBranches, listCompanyCustomers, saveCompanyCustomer, updateCompanyCustomer, type Company, type CompanyBranch, type CompanyCustomer, type CompanyRole, updateCompanyProfile } from '../lib/company-data'
-import { createCompanyServiceOrder, createCompanyServiceOrderTrackingLink, listCompanyServiceOrders, updateCompanyServiceOrder, updateCompanyServiceOrderStatus, type CompanyServiceOrder } from '../lib/company-service-orders'
+import { archiveCompanyServiceOrder, createCompanyServiceOrder, createCompanyServiceOrderTrackingLink, listCompanyServiceOrders, restoreCompanyServiceOrder, updateCompanyServiceOrder, updateCompanyServiceOrderStatus, type CompanyServiceOrder } from '../lib/company-service-orders'
 import { downloadCompanyBackup, restoreCompanyBackup } from '../lib/company-backups'
 import { supabase } from '../lib/supabase'
 import { usePersistentDraft } from '../lib/use-persistent-draft'
@@ -120,6 +120,7 @@ export default function CompanyWorkspace({company,role,email,isPrimaryEmail=fals
   const [branchId,setBranchId] = usePersistentDraft(`edertec-draft:${company.id}:selected-branch`,'')
   const [customers,setCustomers] = useState<CompanyCustomer[]>([])
   const [orders,setOrders] = useState<CompanyServiceOrder[]>([])
+  const [showArchivedOrders,setShowArchivedOrders] = useState(false)
   const [loading,setLoading] = useState(true)
   const [busy,setBusy] = useState(false)
   const [backupBusy,setBackupBusy] = useState(false)
@@ -156,30 +157,38 @@ export default function CompanyWorkspace({company,role,email,isPrimaryEmail=fals
   const [customerDebtError,setCustomerDebtError]=useState('')
   const [customerForm,setCustomerForm] = usePersistentDraft(`edertec-draft:${company.id}:customer-form`,{name:'',phone:'',email:'',document:'',notes:''})
   const [orderPhotos,setOrderPhotos] = useState<File[]>([])
-  const [orderForm,setOrderForm] = usePersistentDraft(`edertec-draft:${company.id}:order-form`,{customerId:'',deviceType:'Celular',brand:'',model:'',color:'',serial:'',unlockCode:'',issue:'',condition:'',accessories:'',checklistEnabled:false,checklist:[] as string[],priority:'normal' as 'low'|'normal'|'high'|'urgent',price:'0',finalPrice:'0',diagnosis:'',promisedAt:''})
+  const [orderForm,setOrderForm] = usePersistentDraft(`edertec-draft:${company.id}:order-form`,{customerId:'',deviceType:'Celular',brand:'',model:'',color:'',serial:'',unlockCode:'',issue:'',condition:'',accessories:'',checklistEnabled:false,checklist:[] as string[],priority:'normal' as 'low'|'normal'|'high'|'urgent',price:'0',finalPrice:'0',diagnosis:'',promisedAt:''},value=>({...value,unlockCode:''}))
 
   const load = useCallback(async () => {
     setLoading(true); setError('')
     try {
-      const [b,a,balanceResult] = await Promise.all([
+      // Carrega filiais e dados financeiros de forma independente. Uma falha
+      // nesses módulos auxiliares não pode impedir a consulta de clientes e OS.
+      const [branchesResult,accountsResult,balanceResult] = await Promise.allSettled([
         listCompanyBranches(company.id),
         supabase!.from('company_financial_accounts').select('id,account_name,bank_name,branch_id').eq('company_id',company.id).eq('is_active',true).order('account_name'),
         supabase!.rpc('list_company_financial_account_balances',{p_company_id:company.id}),
       ])
-      // Falhas no resumo de saldos financeiros não podem bloquear o carregamento
-      // das OS, clientes e demais dados operacionais da empresa.
+      const b = branchesResult.status==='fulfilled' ? branchesResult.value : []
+      if(branchesResult.status==='rejected') {
+        console.warn('Não foi possível carregar as filiais; continuando com os dados operacionais:',branchesResult.reason)
+      }
+      const a = accountsResult.status==='fulfilled' ? accountsResult.value : {data:null,error:accountsResult.reason}
+      if(accountsResult.status==='rejected') console.warn('Não foi possível consultar as contas financeiras:',accountsResult.reason)
+      const balances = balanceResult.status==='fulfilled' ? balanceResult.value : {data:null,error:balanceResult.reason}
+      if(balanceResult.status==='rejected') console.warn('Não foi possível consultar os saldos financeiros:',balanceResult.reason)
       setBranches(b)
       if(a.error){
-        console.warn('Não foi possível carregar as contas financeiras:',a.error.message)
+        console.warn('Não foi possível carregar as contas financeiras:',a.error.message||a.error)
         setFinancialAccounts([])
       } else {
         setFinancialAccounts(a.data||[])
       }
-      if(balanceResult.error){
-        console.warn('Não foi possível carregar os saldos financeiros:',balanceResult.error.message)
+      if(balances.error){
+        console.warn('Não foi possível carregar os saldos financeiros:',balances.error.message||balances.error)
         setBranchFinancialBalances({})
       } else {
-        const balanceByAccount=new Map<string,number>(((balanceResult.data||[]) as Array<{account_id:string;current_balance:number}>).map(row=>[row.account_id,Number(row.current_balance||0)]))
+        const balanceByAccount=new Map<string,number>(((balances.data||[]) as Array<{account_id:string;current_balance:number}>).map(row=>[row.account_id,Number(row.current_balance||0)]))
         const balancesByUnit:Record<string,number>={}
         for(const account of (a.data||[]) as Array<{id:string;branch_id:string|null}>){
           const key=account.branch_id||'__matrix__'
@@ -188,12 +197,12 @@ export default function CompanyWorkspace({company,role,email,isPrimaryEmail=fals
         setBranchFinancialBalances(balancesByUnit)
       }
       if(role!=='finance'){
-        const [c,o]=await Promise.all([listCompanyCustomers(company.id),listCompanyServiceOrders({companyId:company.id,branchId:branchId||null,limit:250})])
+        const [c,o]=await Promise.all([listCompanyCustomers(company.id),listCompanyServiceOrders({companyId:company.id,branchId:branchId||null,limit:250,includeDeleted:showArchivedOrders&&(role==='owner'||role==='admin')})])
         setCustomers(c); setOrders(o)
       } else {setCustomers([]);setOrders([])}
     } catch(e) { setError(e instanceof Error?e.message:'Erro ao carregar dados.') }
     finally { setLoading(false) }
-  },[company.id,branchId,role])
+  },[company.id,branchId,role,showArchivedOrders])
 
   useEffect(()=>{void load()},[load])
 
@@ -352,7 +361,6 @@ export default function CompanyWorkspace({company,role,email,isPrimaryEmail=fals
 
   async function submitCustomer(event:FormEvent) {
     event.preventDefault(); setError(''); setNotice('')
-    if(!orderForm.customerId){setError('Selecione um cliente antes de criar a ordem de serviço.');return}
     setBusy(true)
     try {
       if(editingCustomer) {
@@ -435,7 +443,7 @@ export default function CompanyWorkspace({company,role,email,isPrimaryEmail=fals
         setNotice('OS #'+editingOrder.order_number+' atualizada com sucesso.')
       } else {
         const created = await createCompanyServiceOrder({companyId:company.id,branchId:branchId||null,customerId:orderForm.customerId||null,deviceType:orderForm.deviceType,deviceBrand:orderForm.brand,deviceModel:orderForm.model,deviceColor:orderForm.color,serialNumber:orderForm.serial,deviceUnlockCode:orderForm.unlockCode,reportedIssue:orderForm.issue,intakeCondition:encodeIntakeCondition(orderForm.condition,!!orderForm.checklistEnabled,orderForm.checklist||[]),includedAccessories:orderForm.accessories,priority:orderForm.priority,estimatedPrice:Number(orderForm.price||0),promisedAt:orderForm.promisedAt?new Date(orderForm.promisedAt).toISOString():null,photos:orderPhotos})
-        setNotice('OS #'+created.order_number+' criada com sucesso.')
+        setNotice(created.photoUploadWarning ? `OS #${created.order_number} criada, mas as fotos não foram anexadas: ${created.photoUploadWarning} Abra a OS para tentar anexá-las novamente.` : 'OS #'+created.order_number+' criada com sucesso.')
       }
       setShowOrder(false); setEditingOrder(null); setOrderPhotos([]); setShowOrderCustomerForm(false)
       setOrderForm({customerId:'',deviceType:'Celular',brand:'',model:'',color:'',serial:'',unlockCode:'',issue:'',condition:'',accessories:'',checklistEnabled:false,checklist:[],priority:'normal',price:'0',finalPrice:'0',diagnosis:'',promisedAt:''})
@@ -471,6 +479,32 @@ export default function CompanyWorkspace({company,role,email,isPrimaryEmail=fals
     finally {setBusy(false)}
   }
 
+  async function archiveOrder(order:CompanyServiceOrder) {
+    if(role!=='owner'&&role!=='admin')return
+    const confirmed=window.confirm(`Mover a OS #${order.order_number} para a lixeira? Ela poderá ser restaurada depois. Os registros financeiros e a numeração serão preservados.`)
+    if(!confirmed)return
+    setBusy(true);setError('');setNotice('')
+    try {
+      await archiveCompanyServiceOrder({companyId:company.id,orderId:order.id})
+      setNotice(`OS #${order.order_number} movida para a lixeira. Nenhum registro financeiro foi apagado.`)
+      await load()
+    } catch(e) {setError(e instanceof Error?e.message:'Não foi possível arquivar a OS.')}
+    finally {setBusy(false)}
+  }
+
+  async function restoreOrder(order:CompanyServiceOrder) {
+    if(role!=='owner'&&role!=='admin')return
+    const confirmed=window.confirm(`Restaurar a OS #${order.order_number}?`)
+    if(!confirmed)return
+    setBusy(true);setError('');setNotice('')
+    try {
+      await restoreCompanyServiceOrder({companyId:company.id,orderId:order.id})
+      setNotice(`OS #${order.order_number} restaurada.`)
+      await load()
+    } catch(e) {setError(e instanceof Error?e.message:'Não foi possível restaurar a OS.')}
+    finally {setBusy(false)}
+  }
+
   async function changeStatus(order:CompanyServiceOrder,status:string) {
     setBusy(true); setError('')
     try { await updateCompanyServiceOrderStatus({companyId:company.id,orderId:order.id,status}); await load() }
@@ -485,7 +519,7 @@ export default function CompanyWorkspace({company,role,email,isPrimaryEmail=fals
       .some(value => String(value||'').toLocaleLowerCase('pt-BR').includes(term));
   });
   const normalizeCustomerSearch=(value:string)=>String(value||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLocaleLowerCase('pt-BR').replace(/[^a-z0-9]+/g,' ').trim();
-  const customerSearchTerms=normalizeCustomerSearch(customerSearch).split(/\\s+/).filter(Boolean);
+  const customerSearchTerms=normalizeCustomerSearch(customerSearch).split(/\s+/).filter(Boolean);
   const matchingCustomers=customerSearchTerms.length===0?[]:customers.filter(c=>{
     const searchable=normalizeCustomerSearch([c.name,c.phone,c.document].filter(Boolean).join(' '));
     return customerSearchTerms.every(term=>searchable.includes(term));
@@ -694,9 +728,9 @@ export default function CompanyWorkspace({company,role,email,isPrimaryEmail=fals
       </section>}
       {error&&<div className="company-error-banner">{error}</div>}{notice&&<div className="company-notice-banner">{notice}</div>}
       {tab==='orders'&&<section className="company-panel">
-        <div className="company-panel-head"><div><b>Ordens cadastradas</b><small>{filteredOrders.length} de {orders.length} ordens</small></div><button className="company-primary" onClick={()=>setShowOrder(v=>!v)}><Plus size={16}/> Nova OS</button></div>
+        <div className="company-panel-head"><div><b>{showArchivedOrders?"Lixeira de ordens de serviço":"Ordens cadastradas"}</b><small>{filteredOrders.length} de {orders.length} ordens</small></div><div className="company-inline-actions">{(role==="owner"||role==="admin")&&<button type="button" className="company-secondary" onClick={()=>setShowArchivedOrders(v=>!v)}>{showArchivedOrders?"Voltar às OS ativas":"Ver OS excluídas"}</button>}{!showArchivedOrders&&<button className="company-primary" onClick={()=>setShowOrder(v=>!v)}><Plus size={16}/> Nova OS</button>}</div></div>
         <label className="company-order-search"><span>Procurar ordem de serviço</span><input type="search" placeholder="Número da OS, cliente, telefone, aparelho, IMEI ou defeito..." value={orderListSearch} onChange={e=>setOrderListSearch(e.target.value)}/></label>
-        {showOrder&&<form className="company-form" onKeyDownCapture={event=>{if(event.key==='Enter'&&(event.target as HTMLElement).tagName!=='TEXTAREA')event.preventDefault()}} onSubmit={submitOrder}>
+        {showOrder&&<form className="company-form company-order-form" onKeyDownCapture={event=>{if(event.key==='Enter'&&(event.target as HTMLElement).tagName!=='TEXTAREA')event.preventDefault()}} onSubmit={submitOrder}>
           <h3>{editingOrder ? 'Editar ordem de serviço #' + editingOrder.order_number : 'Dados do atendimento'}</h3>
           <label>Buscar cliente<input type="search" autoComplete="off" placeholder="Digite parte do nome, telefone ou CPF/CNPJ..." value={customerSearch} onChange={e=>{setCustomerSearch(e.target.value);setOrderForm(current=>({...current,customerId:''}))}}/></label>
           {customerSearch.trim()&&<div className="company-customer-suggestions" role="listbox" aria-label="Clientes encontrados">
@@ -736,7 +770,7 @@ export default function CompanyWorkspace({company,role,email,isPrimaryEmail=fals
           </div>}
           <div className="company-form-actions"><button type="button" className="company-secondary" onClick={()=>{setShowOrder(false);setEditingOrder(null)}}>Cancelar</button><button className="company-primary" disabled={busy}>{busy?'Salvando...':editingOrder?'Salvar alterações':'Criar ordem de serviço'}</button></div>
         </form>}
-        {loading?<p className="company-empty">Carregando...</p>:orders.length===0?<p className="company-empty">Nenhuma OS cadastrada nesta filial.</p>:filteredOrders.length===0?<p className="company-empty">Nenhuma ordem encontrada para essa pesquisa.</p>:<div className="company-table-wrap"><table><thead><tr><th>OS</th><th>CLIENTE</th><th>APARELHO</th><th>DEFEITO</th>{canManage&&<th>VALOR</th>}<th>STATUS</th><th>GARANTIA</th><th>PAGAMENTO</th><th>FOTOS</th><th>AÇÕES</th></tr></thead><tbody>{filteredOrders.map(o=><tr key={o.id}><td><b>#{o.order_number}</b><small>{new Date(o.received_at).toLocaleDateString('pt-BR')}</small></td><td>{o.customers?.name||'—'}<small>{o.customers?.phone||''}</small></td><td>{[o.device_brand,o.device_model].filter(Boolean).join(' ')||o.device_type||'—'}<small>{o.serial_number||''}</small></td><td>{o.reported_issue}</td>{canManage&&<td>{money(o.estimated_price)}</td>}<td><select disabled={busy||role==='attendant'} value={o.status} onChange={e=>void changeStatus(o,e.target.value)}>{statusFlow.map(s=><option key={s} value={s}>{statusLabels[s]}</option>)}</select></td><td>{o.warranty_expires_at&&o.warranty_started_at?<small><b>{new Date(o.warranty_expires_at).getTime()>=Date.now()?'Garantia ativa':'Garantia expirada'}</b><br/>Até {new Date(o.warranty_expires_at).toLocaleDateString('pt-BR')}<br/>{Math.max(0,Math.ceil((new Date(o.warranty_expires_at).getTime()-Date.now())/86400000))} dia(s) restantes</small>:o.status==='delivered'?<small>Garantia não registrada</small>:<small>Inicia na entrega</small>}</td>{canManage&&<td><div className="company-inline-actions"><button className="company-secondary company-small-action" disabled={busy||o.status==='cancelled'} onClick={()=>{setPaymentOrder(o);setPaymentAmount(String(o.final_price>0?o.final_price:o.estimated_price));setPaymentMethod('pix');setPaymentAccountId('')}}>Receber</button><button className="company-secondary company-small-action" disabled={busy||o.status==='cancelled'||o.status==='rejected'||!o.customer_id} onClick={()=>openInvoiceOrder(o)}>A prazo</button></div></td>}<td>{o.photo_urls?.length?<div className="company-os-photo-list">{o.photo_urls.map((url,i)=><a key={i} href={url} target="_blank" rel="noreferrer"><img src={url} alt={`Foto da OS ${o.order_number} ${i+1}`}/></a>)}</div>:<small>—</small>}<button className="company-secondary company-small-action" onClick={()=>setPendingPrintOrder(o)} title="Imprimir ordem de serviço"><Printer size={15}/> Imprimir</button><button className="company-secondary company-small-action" disabled={busy} onClick={()=>editOrder(o)} title="Editar ordem de serviço">Editar</button></td></tr>)}</tbody></table></div>}
+        {loading?<p className="company-empty">Carregando...</p>:orders.length===0?<p className="company-empty">Nenhuma OS cadastrada nesta filial.</p>:filteredOrders.length===0?<p className="company-empty">Nenhuma ordem encontrada para essa pesquisa.</p>:<div className="company-table-wrap"><table><thead><tr><th>OS</th><th>CLIENTE</th><th>APARELHO</th><th>DEFEITO</th>{canManage&&<th>VALOR</th>}<th>STATUS</th><th>GARANTIA</th><th>PAGAMENTO</th><th>FOTOS</th><th>AÇÕES</th></tr></thead><tbody>{filteredOrders.map(o=><tr key={o.id}><td><b>#{o.order_number}</b><small>{new Date(o.received_at).toLocaleDateString('pt-BR')}</small></td><td>{o.customers?.name||'—'}<small>{o.customers?.phone||''}</small></td><td>{[o.device_brand,o.device_model].filter(Boolean).join(' ')||o.device_type||'—'}<small>{o.serial_number||''}</small></td><td>{o.reported_issue}</td>{canManage&&<td>{money(o.estimated_price)}</td>}<td><select disabled={busy||role==='attendant'||!!o.deleted_at} value={o.status} onChange={e=>void changeStatus(o,e.target.value)}>{statusFlow.map(s=><option key={s} value={s}>{statusLabels[s]}</option>)}</select></td><td>{o.warranty_expires_at&&o.warranty_started_at?<small><b>{new Date(o.warranty_expires_at).getTime()>=Date.now()?'Garantia ativa':'Garantia expirada'}</b><br/>Até {new Date(o.warranty_expires_at).toLocaleDateString('pt-BR')}<br/>{Math.max(0,Math.ceil((new Date(o.warranty_expires_at).getTime()-Date.now())/86400000))} dia(s) restantes</small>:o.status==='delivered'?<small>Garantia não registrada</small>:<small>Inicia na entrega</small>}</td>{canManage&&<td><div className="company-inline-actions"><button className="company-secondary company-small-action" disabled={busy||!!o.deleted_at||o.status==='cancelled'} onClick={()=>{setPaymentOrder(o);setPaymentAmount(String(o.final_price>0?o.final_price:o.estimated_price));setPaymentMethod('pix');setPaymentAccountId('')}}>Receber</button><button className="company-secondary company-small-action" disabled={busy||!!o.deleted_at||o.status==='cancelled'||o.status==='rejected'||!o.customer_id} onClick={()=>openInvoiceOrder(o)}>A prazo</button></div></td>}<td>{o.photo_urls?.length?<div className="company-os-photo-list">{o.photo_urls.map((url,i)=><a key={i} href={url} target="_blank" rel="noreferrer"><img src={url} alt={`Foto da OS ${o.order_number} ${i+1}`}/></a>)}</div>:<small>—</small>}{o.deleted_at?<button type="button" className="company-secondary company-small-action" disabled={busy} onClick={()=>void restoreOrder(o)}>Restaurar OS</button>:<><button className="company-secondary company-small-action" onClick={()=>setPendingPrintOrder(o)} title="Imprimir ordem de serviço"><Printer size={15}/> Imprimir</button><button className="company-secondary company-small-action" disabled={busy} onClick={()=>editOrder(o)} title="Editar ordem de serviço">Editar</button>{(role==="owner"||role==="admin")&&<button type="button" className="company-secondary company-small-action" disabled={busy} onClick={()=>void archiveOrder(o)} title="Mover OS para a lixeira">Excluir</button>}</>}</td></tr>)}</tbody></table></div>}
       </section>}
       {pendingPrintOrder&&<div className="company-modal-backdrop"><div className="company-form company-payment-modal"><h3>Escolher formato de impressão</h3><p>OS #{pendingPrintOrder.order_number} · {pendingPrintOrder.customers?.name||'Cliente'}</p><div className="company-form-actions"><button type="button" className="company-primary" disabled={busy} onClick={()=>void prepareOrderPrint(printFormat,'both')}>Imprimir duas vias · {printFormat==='a4'?'A4':'Térmica 80 mm'}</button><button type="button" className="company-secondary" disabled={busy} onClick={()=>void prepareOrderPrint(printFormat,'customer')}>Somente via do cliente</button><button type="button" className="company-secondary" disabled={busy} onClick={()=>void prepareOrderPrint(printFormat,'assistance')}>Somente via da assistência</button><button type="button" className="company-secondary" disabled={busy} onClick={()=>void prepareOrderPrint(printFormat==='a4'?'thermal80':'a4','both')}>Alternar para {printFormat==='a4'?'térmica 80 mm':'A4'}</button><button type="button" className="company-secondary" onClick={()=>setPendingPrintOrder(null)}>Cancelar</button></div></div></div>}
       {canManage&&invoiceOrder&&<div className="company-modal-backdrop"><form className="company-form company-payment-modal" onSubmit={submitInvoiceOrder}><h3>Faturar a prazo · OS #{invoiceOrder.order_number}</h3><p>{invoiceOrder.customers?.name||'Cliente'} · Valor: {money(invoiceOrder.final_price>0?invoiceOrder.final_price:invoiceOrder.estimated_price)}</p><label>Prazo de vencimento</label><div className="company-inline-actions"><button type="button" className={invoiceDueMode==='15'?'company-primary':'company-secondary'} onClick={()=>{const d=new Date();d.setHours(12,0,0,0);d.setDate(d.getDate()+15);setInvoiceDueMode('15');setInvoiceDueDate(d.toLocaleDateString('en-CA'))}}>15 dias</button><button type="button" className={invoiceDueMode==='30'?'company-primary':'company-secondary'} onClick={()=>{const d=new Date();d.setHours(12,0,0,0);d.setDate(d.getDate()+30);setInvoiceDueMode('30');setInvoiceDueDate(d.toLocaleDateString('en-CA'))}}>30 dias</button><button type="button" className={invoiceDueMode==='custom'?'company-primary':'company-secondary'} onClick={()=>setInvoiceDueMode('custom')}>Personalizada</button></div>{invoiceDueMode==='custom'&&<label>Data de vencimento<input required type="date" min={new Date().toLocaleDateString('en-CA')} value={invoiceDueDate} onChange={e=>setInvoiceDueDate(e.target.value)}/></label>}<p>Vencimento: <b>{new Date(invoiceDueDate+'T12:00:00').toLocaleDateString('pt-BR')}</b>. Será criada uma única conta em Contas a Receber, vinculada ao cliente e à OS.</p><div className="company-form-actions"><button type="button" className="company-secondary" disabled={busy} onClick={()=>setInvoiceOrder(null)}>Cancelar</button><button className="company-primary" disabled={busy}>{busy?'Registrando...':'Confirmar faturamento'}</button></div></form></div>}{canManage&&paymentOrder&&<div className="company-modal-backdrop"><form className="company-form company-payment-modal" onSubmit={submitOrderPayment}><h3>Receber pagamento · OS #{paymentOrder.order_number}</h3><p>{paymentOrder.customers?.name||'Cliente não informado'} · {[paymentOrder.device_brand,paymentOrder.device_model].filter(Boolean).join(' ')}</p><label>Valor recebido (R$)<input required type="number" min="0.01" step="0.01" value={paymentAmount} onChange={e=>setPaymentAmount(e.target.value)}/></label><label>Forma de pagamento<select value={paymentMethod} onChange={e=>setPaymentMethod(e.target.value as PaymentMethod)}><option value="pix">PIX</option><option value="cash">Dinheiro</option><option value="debit_card">Cartão de débito</option><option value="credit_card">Cartão de crédito</option><option value="bank_transfer">Transferência</option><option value="boleto">Boleto</option><option value="other">Outro</option></select></label><label>Conta de recebimento<select value={paymentAccountId} onChange={e=>setPaymentAccountId(e.target.value)}><option value="">Não vincular conta</option>{financialAccounts.filter(a=>!a.branch_id||a.branch_id===paymentOrder.branch_id).map(a=><option key={a.id} value={a.id}>{a.account_name} · {a.bank_name}</option>)}</select></label><label>Observações<input value={paymentNotes} onChange={e=>setPaymentNotes(e.target.value)}/></label><div className="company-form-actions"><button type="button" className="company-secondary" onClick={()=>setPaymentOrder(null)}>Cancelar</button><button className="company-primary" disabled={busy}>{busy?'Registrando...':'Confirmar recebimento'}</button></div></form></div>}
