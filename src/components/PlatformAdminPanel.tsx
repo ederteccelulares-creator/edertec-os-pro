@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, useMemo, type FormEvent } from 'react'
+import { useCallback, useEffect, useState, useMemo, useRef, type FormEvent } from 'react'
 import './PlatformAdminDashboard.css'
 import { Building2, ShieldCheck, CreditCard, Package, RefreshCw, LogOut, Plus, LifeBuoy, Menu, MessageCircle, HardDrive, UserPlus, X, Activity, Monitor, Users, Clock3 } from 'lucide-react'
 import { supabase } from '../lib/supabase'
@@ -8,9 +8,9 @@ import PlatformCoexyPanel from './PlatformCoexyPanel'
 import PlatformStoragePanel from './PlatformStoragePanel'
 import PlatformSalesPage from './PlatformSalesPage'
 
-type CompanyRow = { id:string; name:string; tax_id:string|null; status:string; created_at:string }
+type CompanyRow = { id:string; name:string; tax_id:string|null; main_phone:string|null; status:string; created_at:string }
 type PlanRow = { id:string; code:string; name:string; description:string|null; price:number; billing_interval:string; max_branches:number|null; max_users:number|null; is_active:boolean }
-type AuthUserRow = { id:string; email:string|null; created_at:string; email_confirmed_at:string|null; last_sign_in_at:string|null; user_metadata?:Record<string,unknown> }
+type AuthUserRow = { id:string; email:string|null; created_at:string; email_confirmed_at:string|null; last_sign_in_at:string|null; user_metadata?:Record<string,unknown>; app_metadata?:Record<string,unknown>; company_memberships?:Array<{company_id:string;role:string;is_active:boolean}> }
 type SubscriptionRow = { id:string; company_id:string; plan_id:string; status:string; starts_at:string; ends_at:string|null; created_at:string; trial_ends_at?:string|null; companies?:{name:string}|{name:string}[]|null; subscription_plans?:{name:string;billing_interval?:string}|{name:string;billing_interval?:string}[]|null }
 
 type Props = { email:string; onSignOut:()=>void }
@@ -68,7 +68,7 @@ export default function PlatformAdminPanel({email,onSignOut}:Props) {
     setLoading(true);setError('')
     try{
       const [c,p,s,t]=await Promise.all([
-        supabase.from('companies').select('id,name,tax_id,status,created_at').order('created_at',{ascending:false}).limit(500),
+        supabase.from('companies').select('id,name,tax_id,main_phone,status,created_at').order('created_at',{ascending:false}).limit(500),
         supabase.from('subscription_plans').select('id,code,name,description,price,billing_interval,max_branches,max_users,is_active').order('price'),
         supabase.from('company_subscriptions').select('id,company_id,plan_id,status,starts_at,ends_at,created_at,trial_ends_at,companies(name),subscription_plans(name,billing_interval)').order('created_at',{ascending:false}).limit(500),
         supabase.from('support_tickets').select('id',{count:'exact',head:true}).eq('status','open'),
@@ -187,7 +187,35 @@ export default function PlatformAdminPanel({email,onSignOut}:Props) {
     finally{setUsersLoading(false)}
   },[])
 
-  useEffect(()=>{if(tab==='users')void loadAuthUsers()},[tab,loadAuthUsers])
+  useEffect(()=>{if(tab==='users'||tab==='companies')void loadAuthUsers()},[tab,loadAuthUsers])
+
+  async function resetCompanyPassword(company:CompanyRow){
+    if(!supabase)return
+    const companyUsers=authUsers.filter(user=>
+      Boolean(user.email) && (user.company_memberships||[]).some(m=>m.company_id===company.id&&m.is_active&&(m.role==='owner'||m.role==='admin'))
+    )
+    const target=companyUsers.find(user=>(user.company_memberships||[]).some(m=>m.company_id===company.id&&m.is_active&&m.role==='owner'))||companyUsers[0]
+    if(!target?.email){
+      setError('Não encontrei um usuário administrador com e-mail vinculado a esta empresa. Atualize os cadastros ou confira o vínculo da conta.')
+      return
+    }
+    if(!window.confirm('Enviar um link de redefinição de senha para '+target.email+'? A senha atual continuará válida até o responsável concluir o processo.'))return
+    setBusy(true);setError('');setNotice('')
+    try{
+      const {data:sessionData,error:sessionError}=await supabase.auth.getSession()
+      if(sessionError)throw sessionError
+      const token=sessionData.session?.access_token
+      if(!token)throw new Error('Sessão expirada. Entre novamente como Super Admin.')
+      const {data,error}=await supabase.functions.invoke('platform-user-activation?action=reset-password',{
+        body:{user_id:target.id,company_id:company.id},
+        headers:{Authorization:'Bearer '+token}
+      })
+      if(error)throw new Error(error.message)
+      if(data?.error)throw new Error(data.error)
+      setNotice('Link de redefinição enviado para '+target.email+'. Oriente o responsável a verificar também a caixa de spam.')
+    }catch(e){setError(e instanceof Error?e.message:'Não foi possível enviar o link de redefinição.')}
+    finally{setBusy(false)}
+  }
 
   async function activateAuthUser(user:AuthUserRow){
     if(!supabase||user.email_confirmed_at)return
@@ -222,6 +250,14 @@ export default function PlatformAdminPanel({email,onSignOut}:Props) {
       await loadAuthUsers()
     }catch(e){setError(e instanceof Error?e.message:'Não foi possível excluir a conta.')}
     finally{setBusy(false)}
+  }
+
+  function contactCompany(company:CompanyRow){
+    const phone=String(company.main_phone||'').replace(/\D/g,'')
+    if(!phone){setNotice('Esta empresa ainda não possui telefone cadastrado.');return}
+    const whatsappNumber=phone.startsWith('55')?phone:'55'+phone
+    const message=`Olá! Aqui é da equipe Edertec OS Pro. Gostaríamos de saber como foi sua experiência durante o período de teste do sistema. Teve alguma dificuldade ou sugestão? Podemos ajudar?`
+    window.open(`https://wa.me/${whatsappNumber}?text=${encodeURIComponent(message)}`,'_blank','noopener,noreferrer')
   }
 
   async function updateCompanyStatus(company:CompanyRow,status:string){
@@ -378,7 +414,7 @@ export default function PlatformAdminPanel({email,onSignOut}:Props) {
   return <main className="platform-admin">
     <header className="platform-head"><div className="platform-brand"><ShieldCheck/><span><b>EDERTEC OS PRO</b><small>SUPER ADMIN · PAINEL DA PLATAFORMA</small></span></div><div className="platform-head-actions"><button type="button" className="platform-menu-toggle" aria-expanded={menuOpen} aria-controls="platform-menu-options" onClick={()=>setMenuOpen(v=>!v)}><Menu size={19}/><span>Menu</span></button><div className="platform-user"><span>{email}</span><button onClick={onSignOut}><LogOut size={15}/> Sair</button></div></div><nav id="platform-menu-options" className={menuOpen?'platform-tabs platform-tabs-open':'platform-tabs'} hidden={false}><button className={tab==='dashboard'?'active':''} onClick={()=>{setTab('dashboard');setMenuOpen(false)}}><Activity size={15}/> Dashboard</button><button className={tab==='users'?'active':''} onClick={()=>{setTab('users');setMenuOpen(false)}}><Users size={15}/> Usuários</button><button className={tab==='companies'?'active':''} onClick={()=>{setTab('companies');setMenuOpen(false)}}>Empresas</button><button className={tab==='monitoring'?'active':''} onClick={()=>{setTab('monitoring');setMenuOpen(false)}}><Activity size={15}/> Monitoramento</button><button className={tab==='plans'?'active':''} onClick={()=>{setTab('plans');setMenuOpen(false)}}>Planos</button><button className={tab==='sales'?'active':''} onClick={()=>{setTab('sales');setMenuOpen(false)}}>Página de Vendas</button><button className={tab==='subscriptions'?'active':''} onClick={()=>{setTab('subscriptions');setMenuOpen(false)}}>Assinaturas</button><button className={tab==='support'?'active':''} onClick={()=>{setTab('support');setMenuOpen(false)}}><LifeBuoy size={15}/> Chamados</button><button className={tab==='billing'?'active':''} onClick={()=>{setTab('billing');setMenuOpen(false)}}><CreditCard size={15}/> Mercado Pago</button><button className={tab==='whatsapp'?'active':''} onClick={()=>{setTab('whatsapp');setMenuOpen(false)}}><MessageCircle size={15}/> WhatsApp</button><button className={tab==='coexy'?'active':''} onClick={()=>{setTab('coexy');setMenuOpen(false)}}><MessageCircle size={15}/> Coexy</button><button className={tab==='storage'?'active':''} onClick={()=>{setTab('storage');setMenuOpen(false)}}><HardDrive size={15}/> Armazenamento</button></nav></header>
     <section className="platform-content">
-      <div className="platform-title"><div><small>CONTROLE CENTRAL</small><h1>{tab==='dashboard'?'Dashboard':tab==='users'?'Ativar cadastros':tab==='companies'?'Empresas':tab==='plans'?'Planos e preços':tab==='subscriptions'?'Assinaturas':tab==='support'?'Suporte e chamados':tab==='monitoring'?'Monitoramento':tab==='sales'?'Página de Vendas':'Super Admin'}</h1><p>Central de gestão do Edertec OS Pro.</p></div><div className="platform-head-actions"><button type="button" className="platform-refresh" onClick={()=>{if(!notificationAudio.current&&window.AudioContext)notificationAudio.current=new window.AudioContext();if(notificationAudio.current)void notificationAudio.current.resume();setSoundEnabled(v=>!v)}}>{soundEnabled?'🔔 Aviso sonoro ativado':'🔕 Ativar aviso sonoro'}</button><button className="platform-refresh" onClick={()=>{void load();if(tab==='dashboard'||tab==='monitoring')void loadMonitoring()}}><RefreshCw size={15}/> Atualizar</button></div>
+      <div className="platform-title"><div><small>CONTROLE CENTRAL</small><h1>{tab==='dashboard'?'Dashboard':tab==='users'?'Ativar cadastros':tab==='companies'?'Empresas':tab==='plans'?'Planos e preços':tab==='subscriptions'?'Assinaturas':tab==='support'?'Suporte e chamados':tab==='monitoring'?'Monitoramento':tab==='sales'?'Página de Vendas':'Super Admin'}</h1><p>Central de gestão do Edertec OS Pro.</p></div><div className="platform-head-actions"><button type="button" className="platform-refresh" onClick={()=>{if(!notificationAudio.current&&window.AudioContext)notificationAudio.current=new window.AudioContext();if(notificationAudio.current)void notificationAudio.current.resume();setSoundEnabled(v=>!v)}}>{soundEnabled?'🔔 Aviso sonoro ativado':'🔕 Ativar aviso sonoro'}</button><button className="platform-refresh" onClick={()=>{void load();if(tab==='dashboard'||tab==='monitoring')void loadMonitoring()}}><RefreshCw size={15}/> Atualizar</button></div></div>
       {error&&<div className="platform-error">{error}</div>}{notice&&<div className="platform-notice">{notice}</div>}
       <div className="platform-stats"><article><Building2/><small>Empresas cadastradas</small><b>{companies.length}</b></article><article><Package/><small>Planos disponíveis</small><b>{plans.filter(p=>p.is_active).length}</b></article><article><CreditCard/><small>Assinaturas</small><b>{subscriptions.length}</b></article><button type="button" className="platform-stat-action" onClick={()=>setTab('support')} aria-label={openTickets+' chamados abertos. Abrir central de suporte'}><LifeBuoy/><small>Chamados abertos</small><b>{openTickets}</b><span>Ver chamados →</span></button></div>
       {tab==='dashboard'&&!loading&&<section className="platform-home">
@@ -457,8 +493,8 @@ export default function PlatformAdminPanel({email,onSignOut}:Props) {
             <label>PIN inicial (6 números)<input required type="password" inputMode="numeric" autoComplete="new-password" minLength={6} maxLength={6} value={accessForm.pin} onChange={e=>setAccessForm(v=>({...v,pin:e.target.value.replace(/\D/g,'').slice(0,6)}))} placeholder="••••••"/></label>
             <div className="platform-form-actions"><button type="button" onClick={()=>setAccessCompany(null)}>Cancelar</button><button type="submit" disabled={busy}>{busy?'Criando acesso...':'Enviar convite e criar administrador'}</button></div>
           </form>}
-          <div className="platform-company-mobile-list">{companies.map(c=><article className="platform-company-mobile-card" key={'mobile-'+c.id}><div><b>{c.name}</b><small>{c.status==='active'?'Empresa ativa':c.status==='suspended'?'Empresa suspensa':'Empresa '+c.status}</small></div><button type="button" disabled={busy} onClick={()=>{setAccessCompany(c);setAccessForm({name:'',email:'',username:'admin',pin:''});setError('');setNotice('')}}><UserPlus size={15}/> Gerenciar acesso</button></article>)}</div>
-          <div className="platform-table-wrap platform-companies-table-wrap"><table><thead><tr><th>EMPRESA</th><th>PLANO</th><th>DOCUMENTO</th><th>CADASTRO</th><th>SITUAÇÃO</th><th>ACESSO</th></tr></thead><tbody>{companies.map(c=>{const sub=subscriptions.find(item=>item.company_id===c.id);const planName=(sub?.plan_id?plans.find(plan=>plan.id===sub.plan_id)?.name:null)||(Array.isArray(sub?.subscription_plans)?sub.subscription_plans[0]?.name:sub?.subscription_plans?.name);const subStatus:Record<string,string>={trial:"Em teste",active:"Ativo",past_due:"Em atraso",cancelled:"Cancelado",expired:"Expirado"};return <tr key={c.id}><td><b>{c.name}</b><small>{c.id}</small></td><td>{planName?<><b>{planName}</b><small>{subStatus[sub?.status||'']||sub?.status||'Status não informado'}</small></>:<span className="platform-muted">Sem plano atribuído</span>}</td><td>{c.tax_id||'—'}</td><td>{new Date(c.created_at).toLocaleDateString('pt-BR')}</td><td><select disabled={busy} value={c.status} onChange={e=>void updateCompanyStatus(c,e.target.value)}><option value="active">Ativa</option><option value="suspended">Suspensa</option><option value="cancelled">Cancelada</option></select></td><td><button type="button" className="platform-toggle" disabled={busy} onClick={()=>{setAccessCompany(c);setAccessForm({name:'',email:'',username:'admin',pin:''});setError('');setNotice('')}}><UserPlus size={14}/> Gerenciar acesso</button></td></tr>})}</tbody></table></div></section>}
+          <div className="platform-company-mobile-list">{companies.map(c=><article className="platform-company-mobile-card" key={'mobile-'+c.id}><div><b>{c.name}</b><small>{c.status==='active'?'Empresa ativa':c.status==='suspended'?'Empresa suspensa':'Empresa '+c.status}</small></div><div className="platform-company-actions">{c.main_phone&&<button type="button" className="platform-toggle" onClick={()=>contactCompany(c)}><MessageCircle size={14}/> Contatar</button>}<button type="button" className="platform-toggle" disabled={busy||usersLoading} onClick={()=>void resetCompanyPassword(c)}><ShieldCheck size={14}/> Redefinir senha</button><button type="button" disabled={busy} onClick={()=>{setAccessCompany(c);setAccessForm({name:'',email:'',username:'admin',pin:''});setError('');setNotice('')}}><UserPlus size={15}/> Gerenciar acesso</button></div></article>)}</div>
+          <div className="platform-table-wrap platform-companies-table-wrap"><table><thead><tr><th>EMPRESA</th><th>PLANO</th><th>DOCUMENTO</th><th>CADASTRO</th><th>SITUAÇÃO</th><th>CONTATO</th><th>SENHA</th><th>ACESSO</th></tr></thead><tbody>{companies.map(c=>{const sub=subscriptions.find(item=>item.company_id===c.id);const planName=(sub?.plan_id?plans.find(plan=>plan.id===sub.plan_id)?.name:null)||(Array.isArray(sub?.subscription_plans)?sub.subscription_plans[0]?.name:sub?.subscription_plans?.name);const subStatus:Record<string,string>={trial:"Em teste",active:"Ativo",past_due:"Em atraso",cancelled:"Cancelado",expired:"Expirado"};return <tr key={c.id}><td><b>{c.name}</b><small>{c.id}</small></td><td>{planName?<><b>{planName}</b><small>{subStatus[sub?.status||'']||sub?.status||'Status não informado'}</small></>:<span className="platform-muted">Sem plano atribuído</span>}</td><td>{c.tax_id||'—'}</td><td>{new Date(c.created_at).toLocaleDateString('pt-BR')}</td><td><select disabled={busy} value={c.status} onChange={e=>void updateCompanyStatus(c,e.target.value)}><option value="active">Ativa</option><option value="suspended">Suspensa</option><option value="cancelled">Cancelada</option></select></td><td>{c.main_phone?<button type="button" className="platform-toggle" onClick={()=>contactCompany(c)}><MessageCircle size={14}/> WhatsApp</button>:<span className="platform-muted">Sem telefone</span>}</td><td><button type="button" className="platform-toggle" disabled={busy||usersLoading} onClick={()=>void resetCompanyPassword(c)}><ShieldCheck size={14}/> Redefinir senha</button></td><td><button type="button" className="platform-toggle" disabled={busy} onClick={()=>{setAccessCompany(c);setAccessForm({name:'',email:'',username:'admin',pin:''});setError('');setNotice('')}}><UserPlus size={14}/> Gerenciar acesso</button></td></tr>})}</tbody></table></div></section>}
         {tab==='plans'&&<section className="platform-panel"><div className="platform-panel-title"><h2>Planos e preços</h2><button onClick={()=>{if(showPlan)cancelPlanForm();else{setEditingPlanId(null);setShowPlan(true)}}}><Plus size={15}/> Novo plano</button></div>
           {showPlan&&<form className="platform-form" onSubmit={createPlan}><label>Código<input required value={planForm.code} onChange={e=>setPlanForm({...planForm,code:e.target.value})} placeholder="basico"/></label><label>Nome<input required value={planForm.name} onChange={e=>setPlanForm({...planForm,name:e.target.value})} placeholder="Plano Básico"/></label><label>Preço (R$)<input required type="number" min="0" step="0.01" value={planForm.price} onChange={e=>setPlanForm({...planForm,price:e.target.value})}/></label><label>Periodicidade<select value={planForm.billing_interval} onChange={e=>setPlanForm({...planForm,billing_interval:e.target.value})}><option value="monthly">Mensal</option><option value="six_months">Semestral</option><option value="yearly">Anual</option><option value="lifetime">Vitalício</option></select></label><label>Limite de filiais<input type="number" min="1" value={planForm.max_branches} onChange={e=>setPlanForm({...planForm,max_branches:e.target.value})} placeholder="Sem limite"/></label><label>Limite de usuários<input type="number" min="1" value={planForm.max_users} onChange={e=>setPlanForm({...planForm,max_users:e.target.value})} placeholder="Sem limite"/></label><label className="platform-wide">Descrição<input value={planForm.description} onChange={e=>setPlanForm({...planForm,description:e.target.value})}/></label><div className="platform-form-actions"><button type="button" onClick={cancelPlanForm}>Cancelar</button><button type="submit" disabled={busy}>{busy?'Salvando...':editingPlanId?'Salvar alterações':'Criar plano'}</button></div></form>}
           <div className="platform-table-wrap"><table><thead><tr><th>PLANO</th><th>VALOR</th><th>PERÍODO</th><th>LIMITES</th><th>STATUS</th><th>AÇÕES</th></tr></thead><tbody>{plans.map(p=><tr key={p.id}><td><b>{p.name}</b><small>{p.code}</small></td><td>{money(p.price)}</td><td>{intervalLabels[p.billing_interval]||p.billing_interval}</td><td>{p.max_branches??'∞'} filiais · {p.max_users??'∞'} usuários</td><td><button className="platform-toggle" disabled={busy} onClick={()=>void togglePlan(p)}>{p.is_active?'Ativo':'Inativo'}</button></td><td><button type="button" className="platform-toggle" disabled={busy} onClick={()=>startEditPlan(p)}>Editar</button></td></tr>)}</tbody></table></div>

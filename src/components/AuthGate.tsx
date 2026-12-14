@@ -38,6 +38,8 @@ export default function AuthGate() {
   const [platformAdmin, setPlatformAdmin] = useState(false)
   const [selectedOrg, setSelectedOrg] = useState<Organization | null>(null)
   const [mode, setMode] = useState<'login' | 'signup'>('login')
+  const [forgotMode, setForgotMode] = useState(false)
+  const [recoveryMode, setRecoveryMode] = useState(false)
   const [loading, setLoading] = useState(true)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
@@ -84,7 +86,8 @@ export default function AuthGate() {
       }
       if (alive) setLoading(false)
     })
-    const { data: listener } = supabase.auth.onAuthStateChange((_event, nextSession) => {
+    const { data: listener } = supabase.auth.onAuthStateChange((event, nextSession) => {
+      if (event === 'PASSWORD_RECOVERY') setRecoveryMode(true)
       setSession(nextSession)
       if (!nextSession) {
         setLoading(false)
@@ -124,7 +127,16 @@ export default function AuthGate() {
   const submitAuth = async (event: FormEvent) => {
     event.preventDefault(); setBusy(true); setError(''); setNotice('')
     try {
-      if (mode === 'signup') {
+      if (recoveryMode) {
+        const { error: updateError } = await db.auth.updateUser({ password })
+        if (updateError) throw updateError
+        setRecoveryMode(false); setPassword(''); setNotice('Senha alterada com sucesso. Entre com a nova senha.'); await db.auth.signOut()
+      } else if (forgotMode) {
+        const appUrl = (import.meta.env.VITE_APP_URL as string | undefined)?.trim() || window.location.origin
+        const { error: recoveryError } = await db.auth.resetPasswordForEmail(email.trim(), { redirectTo: appUrl })
+        if (recoveryError) throw recoveryError
+        setNotice('Se existir uma conta com esse e-mail, enviaremos um link seguro. Verifique também o spam.')
+      } else if (mode === 'signup') {
         const appUrl = (import.meta.env.VITE_APP_URL as string | undefined)?.trim() || 'https://edertecospro.com.br'
         const { data, error: authError } = await db.auth.signUp({
           email,
@@ -166,19 +178,34 @@ export default function AuthGate() {
 
   const signOut = async () => { await db.auth.signOut(); setSelectedOrg(null); setMemberships([]) }
 
+  if (recoveryMode) return <main className="auth-page"><section className="auth-card">
+    <div className="auth-brand"><span><Smartphone size={25}/></span><div><b>EDERTEC <i>OS PRO</i></b><small>PLATAFORMA DE GESTÃO</small></div></div>
+    <h1>Crie uma nova senha</h1><p className="auth-subtitle">Escolha uma senha com pelo menos 8 caracteres.</p>
+    <form className="auth-form" onSubmit={submitAuth}><label>Nova senha<input type="password" required minLength={8} autoComplete="new-password" value={password} onChange={e=>setPassword(e.target.value)} placeholder="Mínimo de 8 caracteres"/></label>
+      {error && <div className="auth-error">{error}</div>}{notice && <div className="auth-notice">{notice}</div>}
+      <button className="primary auth-submit" disabled={busy}>{busy?<LoaderCircle className="spin" size={17}/>:<ShieldCheck size={17}/>} Salvar nova senha</button></form>
+  </section></main>
+
   if (!session) return <main className="auth-page"><section className="auth-card">
     <div className="auth-brand"><span><Smartphone size={25}/></span><div><b>EDERTEC <i>OS PRO</i></b><small>PLATAFORMA DE GESTÃO</small></div></div>
     <div className="auth-eyebrow">GESTÃO PROFISSIONAL PARA ASSISTÊNCIAS</div>
     <h1>{mode === 'login' ? 'Acesse sua conta' : 'Crie sua conta'}</h1>
     <p className="auth-subtitle">Seu ambiente de trabalho, com dados protegidos por empresa.</p>
-    <form className="auth-form" onSubmit={submitAuth}>
+    {forgotMode ? <form className="auth-form" onSubmit={submitAuth}>
+      <p className="auth-subtitle">Informe o e-mail cadastrado para receber um link seguro de recuperação.</p>
+      <label>E-mail<div className="auth-input"><Mail size={17}/><input type="email" required autoComplete="email" value={email} onChange={e=>setEmail(e.target.value)} placeholder="voce@empresa.com"/></div></label>
+      {error && <div className="auth-error">{error}</div>}{notice && <div className="auth-notice">{notice}</div>}
+      <button className="primary auth-submit" disabled={busy}>{busy?<LoaderCircle className="spin" size={17}/>:<Mail size={17}/>} Enviar link de recuperação</button>
+      <button type="button" className="auth-switch" onClick={()=>{setForgotMode(false);setError('');setNotice('')}}>Voltar ao login</button>
+    </form> : <form className="auth-form" onSubmit={submitAuth}>
       {mode === 'signup' && <label>Seu nome<input required value={fullName} onChange={e=>setFullName(e.target.value)} placeholder="Nome completo"/></label>}
       <label>E-mail<div className="auth-input"><Mail size={17}/><input type="email" required autoComplete="email" value={email} onChange={e=>setEmail(e.target.value)} placeholder="voce@empresa.com"/></div></label>
       <label>Senha<input type="password" required minLength={8} autoComplete={mode === 'login' ? 'current-password' : 'new-password'} value={password} onChange={e=>setPassword(e.target.value)} placeholder="Mínimo de 8 caracteres"/></label>
+      {mode === 'login' && <button type="button" className="auth-switch" onClick={()=>{setForgotMode(true);setError('');setNotice('')}}>Esqueci minha senha</button>}
       {error && <div className="auth-error">{error}</div>}{notice && <div className="auth-notice">{notice}</div>}
       <button className="primary auth-submit" disabled={busy}>{busy ? <LoaderCircle className="spin" size={17}/> : <ShieldCheck size={17}/>} {mode === 'login' ? 'Entrar com segurança' : 'Criar conta'}</button>
-    </form>
-    <button className="auth-switch" onClick={()=>{setMode(mode==='login'?'signup':'login');setError('');setNotice('')}}>{mode==='login'?'Ainda não tem conta? Criar acesso':'Já possui conta? Fazer login'}</button>
+    </form>}
+    {!forgotMode && <button className="auth-switch" onClick={()=>{setMode(mode==='login'?'signup':'login');setError('');setNotice('')}}>{mode==='login'?'Ainda não tem conta? Criar acesso':'Já possui conta? Fazer login'}</button>}
     <div className="auth-security"><ShieldCheck size={15}/> Conexão autenticada e separação de dados por assistência</div>
   </section></main>
 
