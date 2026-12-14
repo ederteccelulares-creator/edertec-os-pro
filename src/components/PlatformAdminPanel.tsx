@@ -155,6 +155,16 @@ export default function PlatformAdminPanel({email,onSignOut}:Props) {
       setError('Confira o nome do responsável, e-mail, usuário e PIN de 6 números.')
       return
     }
+    const normalizedCompanyName=companyForm.name.trim().replace(/\\s+/g,' ').toLowerCase()
+    const normalizedTaxId=companyForm.taxId.replace(/\\D/g,'')
+    const duplicateCompany=companies.some(company=>
+      company.name.trim().replace(/\\s+/g,' ').toLowerCase()===normalizedCompanyName ||
+      (normalizedTaxId.length>0 && String(company.tax_id||'').replace(/\\D/g,'')===normalizedTaxId)
+    )
+    if(duplicateCompany){
+      setError('Já existe uma empresa com esse nome ou documento. Confira a lista antes de cadastrar para evitar vincular o acesso à empresa errada.')
+      return
+    }
     setBusy(true);setError('');setNotice('')
     try{
       const {data:companyId,error}=await supabase.rpc('register_company',{
