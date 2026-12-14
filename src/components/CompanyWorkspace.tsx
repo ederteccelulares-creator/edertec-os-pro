@@ -125,6 +125,11 @@ export default function CompanyWorkspace({company,role,email,isPrimaryEmail=fals
   const [backupBusy,setBackupBusy] = useState(false)
   const [error,setError] = useState('')
   const [notice,setNotice] = useState('')
+  const [passwordChangeOpen,setPasswordChangeOpen] = useState(false)
+  const [passwordChangeBusy,setPasswordChangeBusy] = useState(false)
+  const [passwordChangeError,setPasswordChangeError] = useState('')
+  const [passwordChangeNotice,setPasswordChangeNotice] = useState('')
+  const [passwordChangeForm,setPasswordChangeForm] = useState({current:'',next:'',confirm:''})
   useEffect(()=>{if(!notice)return;const timer=window.setTimeout(()=>setNotice(''),5000);return()=>window.clearTimeout(timer)},[notice])
   useEffect(()=>{if(!error)return;const timer=window.setTimeout(()=>setError(''),8000);return()=>window.clearTimeout(timer)},[error])
   const [showOrder,setShowOrder] = usePersistentDraft(`edertec-draft:${company.id}:show-order`,false)
@@ -224,6 +229,29 @@ export default function CompanyWorkspace({company,role,email,isPrimaryEmail=fals
 
 
 
+  async function changeAccountPassword(event:FormEvent) {
+    event.preventDefault()
+    if(!supabase){setPasswordChangeError('Serviço de autenticação indisponível.');return}
+    const {current,next,confirm}=passwordChangeForm
+    if(current.length<1){setPasswordChangeError('Informe sua senha atual.');return}
+    if(next.length<8){setPasswordChangeError('A nova senha deve ter pelo menos 8 caracteres.');return}
+    if(next!==confirm){setPasswordChangeError('A confirmação não corresponde à nova senha.');return}
+    if(next===current){setPasswordChangeError('A nova senha precisa ser diferente da senha atual.');return}
+    setPasswordChangeBusy(true);setPasswordChangeError('');setPasswordChangeNotice('')
+    try {
+      if(!email.trim()) throw new Error('Esta sessão não possui e-mail de acesso. Entre novamente com e-mail e senha para alterar a senha.')
+      const {error:reauthError}=await supabase.auth.signInWithPassword({email:email.trim(),password:current})
+      if(reauthError) throw new Error('A senha atual está incorreta.')
+      const {error:updateError}=await supabase.auth.updateUser({password:next})
+      if(updateError) throw updateError
+      setPasswordChangeForm({current:'',next:'',confirm:''})
+      setPasswordChangeOpen(false)
+      setPasswordChangeNotice('Senha alterada com sucesso.')
+      setNotice('Senha da sua conta alterada com sucesso.')
+    } catch(e) {
+      setPasswordChangeError(e instanceof Error?e.message:'Não foi possível alterar a senha.')
+    } finally { setPasswordChangeBusy(false) }
+  }
   async function saveCompanyDetails(event:FormEvent) {
     event.preventDefault(); setCompanySaving(true); setError(''); setNotice('')
     try {
@@ -730,6 +758,17 @@ export default function CompanyWorkspace({company,role,email,isPrimaryEmail=fals
         {loading?<p className="company-empty">Carregando...</p>:customers.length===0?<p className="company-empty">Nenhum cliente cadastrado.</p>:<div className="company-table-wrap"><table><thead><tr><th>NOME</th><th>TELEFONE</th><th>E-MAIL</th><th>DOCUMENTO</th><th>AÇÕES</th></tr></thead><tbody>{customers.map(c=><tr key={c.id}><td>{c.name}</td><td>{c.phone||'—'}</td><td>{c.email||'—'}</td><td>{c.document||'—'}</td><td><button type="button" className="company-secondary" onClick={()=>startEditCustomer(c)}>Editar</button></td></tr>)}</tbody></table></div>}
       </section>}
       {tab==='settings'&&<section className="company-settings-stack">
+        <div className="company-panel">
+          <div className="company-panel-head"><div><b>Segurança da conta</b><small>Altere a senha utilizada para entrar no Edertec OS Pro.</small></div><ShieldCheck size={22}/></div>
+          {passwordChangeNotice&&<p className="company-notice" role="status">{passwordChangeNotice}</p>}
+          {!passwordChangeOpen?<div className="company-print-settings"><p>Por segurança, será necessário informar a senha atual e confirmar a nova senha.</p><button type="button" className="company-primary" onClick={()=>{setPasswordChangeOpen(true);setPasswordChangeError('');setPasswordChangeNotice('')}}>Alterar minha senha</button></div>:<form className="company-form" onSubmit={changeAccountPassword}>
+            <label>Senha atual<input required type="password" autoComplete="current-password" value={passwordChangeForm.current} onChange={e=>setPasswordChangeForm(v=>({...v,current:e.target.value}))}/></label>
+            <label>Nova senha<input required type="password" minLength={8} autoComplete="new-password" value={passwordChangeForm.next} onChange={e=>setPasswordChangeForm(v=>({...v,next:e.target.value}))} placeholder="Mínimo de 8 caracteres"/></label>
+            <label>Confirmar nova senha<input required type="password" minLength={8} autoComplete="new-password" value={passwordChangeForm.confirm} onChange={e=>setPasswordChangeForm(v=>({...v,confirm:e.target.value}))} placeholder="Digite novamente a nova senha"/></label>
+            {passwordChangeError&&<p className="company-error" role="alert">{passwordChangeError}</p>}
+            <div className="company-form-actions"><button type="button" className="company-secondary" disabled={passwordChangeBusy} onClick={()=>{setPasswordChangeOpen(false);setPasswordChangeForm({current:'',next:'',confirm:''});setPasswordChangeError('')}}>Cancelar</button><button type="submit" className="company-primary" disabled={passwordChangeBusy}>{passwordChangeBusy?'Alterando...':'Salvar nova senha'}</button></div>
+          </form>}
+        </div>
         <div className="company-panel company-theme-settings">
           <div className="company-panel-head"><div><b>Aparência / Temas</b><small>Escolha as cores do Edertec OS Pro. A alteração é salva neste dispositivo e pode ser revertida quando quiser.</small></div><Settings size={22}/></div>
           <div className="company-theme-options" role="group" aria-label="Tema do sistema">
