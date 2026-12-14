@@ -6,7 +6,7 @@ const DRAFT_MAX_AGE = 7 * 24 * 60 * 60 * 1000
  * Keeps an unfinished form draft in this browser only.
  * Callers must not include passwords, PINs, files, or other secrets in the value.
  */
-export function usePersistentDraft<T>(key: string, initialValue: T) {
+export function usePersistentDraft<T>(key: string, initialValue: T, sanitizeForStorage: (value: T) => T = value => value) {
   const [value, setValue] = useState<T>(() => {
     try {
       const raw = window.localStorage.getItem(key)
@@ -26,7 +26,7 @@ export function usePersistentDraft<T>(key: string, initialValue: T) {
   useEffect(() => {
     valueRef.current = value
     try {
-      window.localStorage.setItem(key, JSON.stringify({ savedAt: Date.now(), value }))
+      window.localStorage.setItem(key, JSON.stringify({ savedAt: Date.now(), value: sanitizeForStorage(value) }))
     } catch {
       // Draft persistence is best-effort; form use must continue if storage is unavailable.
     }
@@ -34,11 +34,11 @@ export function usePersistentDraft<T>(key: string, initialValue: T) {
 
   const persistNow = useCallback(() => {
     try {
-      window.localStorage.setItem(key, JSON.stringify({ savedAt: Date.now(), value: valueRef.current }))
+      window.localStorage.setItem(key, JSON.stringify({ savedAt: Date.now(), value: sanitizeForStorage(valueRef.current) }))
     } catch {
       // Keep the form usable when browser storage is unavailable or full.
     }
-  }, [key])
+  }, [key, sanitizeForStorage])
 
   useEffect(() => {
     const handlePageHide = () => persistNow()
@@ -60,11 +60,11 @@ export function usePersistentDraft<T>(key: string, initialValue: T) {
     valueRef.current = resolved
     setValue(resolved)
     try {
-      window.localStorage.setItem(key, JSON.stringify({ savedAt: Date.now(), value: resolved }))
+      window.localStorage.setItem(key, JSON.stringify({ savedAt: Date.now(), value: sanitizeForStorage(resolved) }))
     } catch {
       // The in-memory form remains usable if persistence is unavailable.
     }
-  }, [key])
+  }, [key, sanitizeForStorage])
 
   return [value, updateValue] as const
 }
