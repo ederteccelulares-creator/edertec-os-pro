@@ -60,6 +60,8 @@ export default function PlatformAdminPanel({email,onSignOut}:Props) {
   const [authUsers,setAuthUsers]=useState<AuthUserRow[]>([])
   const [usersLoading,setUsersLoading]=useState(false)
   const [userSearch,setUserSearch]=useState('')
+  const [soundEnabled,setSoundEnabled]=useState(false)
+  const notificationAudio=useRef<AudioContext|null>(null)
 
   const load=useCallback(async()=>{
     if(!supabase)return
@@ -99,6 +101,29 @@ export default function PlatformAdminPanel({email,onSignOut}:Props) {
     const timer=window.setInterval(()=>void loadMonitoring(),30_000)
     return()=>window.clearInterval(timer)
   },[tab,loadMonitoring])
+
+  useEffect(()=>{
+    const client=supabase
+    if(!client)return
+    const channel=client.channel('platform-company-registration-alert')
+      .on('postgres_changes',{event:'INSERT',schema:'public',table:'companies'},()=>{
+        void load()
+        if(!soundEnabled)return
+        try{
+          const AudioContextClass=window.AudioContext
+          if(!AudioContextClass)return
+          const audio=notificationAudio.current||new AudioContextClass()
+          notificationAudio.current=audio
+          void audio.resume().then(()=>{
+            const oscillator=audio.createOscillator(),gain=audio.createGain()
+            oscillator.type='sine';oscillator.frequency.setValueAtTime(880,audio.currentTime);oscillator.frequency.setValueAtTime(1174,audio.currentTime+0.16)
+            gain.gain.setValueAtTime(0.0001,audio.currentTime);gain.gain.exponentialRampToValueAtTime(0.2,audio.currentTime+0.025);gain.gain.exponentialRampToValueAtTime(0.0001,audio.currentTime+0.48)
+            oscillator.connect(gain);gain.connect(audio.destination);oscillator.start();oscillator.stop(audio.currentTime+0.5)
+          })
+        }catch(error){console.warn('Falha ao reproduzir aviso sonoro.',error)}
+      }).subscribe()
+    return()=>{void client.removeChannel(channel)}
+  },[load,soundEnabled])
 
   useEffect(()=>{
     const client=supabase
@@ -353,7 +378,7 @@ export default function PlatformAdminPanel({email,onSignOut}:Props) {
   return <main className="platform-admin">
     <header className="platform-head"><div className="platform-brand"><ShieldCheck/><span><b>EDERTEC OS PRO</b><small>SUPER ADMIN · PAINEL DA PLATAFORMA</small></span></div><div className="platform-head-actions"><button type="button" className="platform-menu-toggle" aria-expanded={menuOpen} aria-controls="platform-menu-options" onClick={()=>setMenuOpen(v=>!v)}><Menu size={19}/><span>Menu</span></button><div className="platform-user"><span>{email}</span><button onClick={onSignOut}><LogOut size={15}/> Sair</button></div></div><nav id="platform-menu-options" className={menuOpen?'platform-tabs platform-tabs-open':'platform-tabs'} hidden={false}><button className={tab==='dashboard'?'active':''} onClick={()=>{setTab('dashboard');setMenuOpen(false)}}><Activity size={15}/> Dashboard</button><button className={tab==='users'?'active':''} onClick={()=>{setTab('users');setMenuOpen(false)}}><Users size={15}/> Usuários</button><button className={tab==='companies'?'active':''} onClick={()=>{setTab('companies');setMenuOpen(false)}}>Empresas</button><button className={tab==='monitoring'?'active':''} onClick={()=>{setTab('monitoring');setMenuOpen(false)}}><Activity size={15}/> Monitoramento</button><button className={tab==='plans'?'active':''} onClick={()=>{setTab('plans');setMenuOpen(false)}}>Planos</button><button className={tab==='sales'?'active':''} onClick={()=>{setTab('sales');setMenuOpen(false)}}>Página de Vendas</button><button className={tab==='subscriptions'?'active':''} onClick={()=>{setTab('subscriptions');setMenuOpen(false)}}>Assinaturas</button><button className={tab==='support'?'active':''} onClick={()=>{setTab('support');setMenuOpen(false)}}><LifeBuoy size={15}/> Chamados</button><button className={tab==='billing'?'active':''} onClick={()=>{setTab('billing');setMenuOpen(false)}}><CreditCard size={15}/> Mercado Pago</button><button className={tab==='whatsapp'?'active':''} onClick={()=>{setTab('whatsapp');setMenuOpen(false)}}><MessageCircle size={15}/> WhatsApp</button><button className={tab==='coexy'?'active':''} onClick={()=>{setTab('coexy');setMenuOpen(false)}}><MessageCircle size={15}/> Coexy</button><button className={tab==='storage'?'active':''} onClick={()=>{setTab('storage');setMenuOpen(false)}}><HardDrive size={15}/> Armazenamento</button></nav></header>
     <section className="platform-content">
-      <div className="platform-title"><div><small>CONTROLE CENTRAL</small><h1>{tab==='dashboard'?'Dashboard':tab==='users'?'Ativar cadastros':tab==='companies'?'Empresas':tab==='plans'?'Planos e preços':tab==='subscriptions'?'Assinaturas':tab==='support'?'Suporte e chamados':tab==='monitoring'?'Monitoramento':tab==='sales'?'Página de Vendas':'Super Admin'}</h1><p>Central de gestão do Edertec OS Pro.</p></div><button className="platform-refresh" onClick={()=>{void load();if(tab==='dashboard'||tab==='monitoring')void loadMonitoring()}}><RefreshCw size={15}/> Atualizar</button></div>
+      <div className="platform-title"><div><small>CONTROLE CENTRAL</small><h1>{tab==='dashboard'?'Dashboard':tab==='users'?'Ativar cadastros':tab==='companies'?'Empresas':tab==='plans'?'Planos e preços':tab==='subscriptions'?'Assinaturas':tab==='support'?'Suporte e chamados':tab==='monitoring'?'Monitoramento':tab==='sales'?'Página de Vendas':'Super Admin'}</h1><p>Central de gestão do Edertec OS Pro.</p></div><div className="platform-head-actions"><button type="button" className="platform-refresh" onClick={()=>{if(!notificationAudio.current&&window.AudioContext)notificationAudio.current=new window.AudioContext();if(notificationAudio.current)void notificationAudio.current.resume();setSoundEnabled(v=>!v)}}>{soundEnabled?'🔔 Aviso sonoro ativado':'🔕 Ativar aviso sonoro'}</button><button className="platform-refresh" onClick={()=>{void load();if(tab==='dashboard'||tab==='monitoring')void loadMonitoring()}}><RefreshCw size={15}/> Atualizar</button></div>
       {error&&<div className="platform-error">{error}</div>}{notice&&<div className="platform-notice">{notice}</div>}
       <div className="platform-stats"><article><Building2/><small>Empresas cadastradas</small><b>{companies.length}</b></article><article><Package/><small>Planos disponíveis</small><b>{plans.filter(p=>p.is_active).length}</b></article><article><CreditCard/><small>Assinaturas</small><b>{subscriptions.length}</b></article><button type="button" className="platform-stat-action" onClick={()=>setTab('support')} aria-label={openTickets+' chamados abertos. Abrir central de suporte'}><LifeBuoy/><small>Chamados abertos</small><b>{openTickets}</b><span>Ver chamados →</span></button></div>
       {tab==='dashboard'&&!loading&&<section className="platform-home">
