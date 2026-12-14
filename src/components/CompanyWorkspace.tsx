@@ -330,16 +330,27 @@ export default function CompanyWorkspace({company,role,email,isPrimaryEmail=fals
   async function prepareOrderPrint(format:'a4'|'thermal80',copies:'both'|'customer'|'assistance'='both') {
     const order=pendingPrintOrder
     if(!order)return
-    // Abrir a janela dentro do clique evita bloqueio de pop-up no Safari/iPhone.
-    const popup=window.open('','_blank','width=900,height=700')
-    if(!popup){setError('Permita janelas pop-up para imprimir a ordem de serviço.');return}
+    // O PWA instalado no iOS pode bloquear window.open. Nesse caso, usa uma
+    // área de impressão em tela cheia dentro do próprio app, sem depender de pop-up.
+    let popup=window.open('','_blank','width=900,height=700')
+    let printFrame:HTMLIFrameElement|null=null
+    if(!popup) {
+      printFrame=document.createElement('iframe')
+      printFrame.title='Pré-visualização da ordem de serviço'
+      printFrame.setAttribute('aria-label','Pré-visualização da ordem de serviço')
+      printFrame.style.cssText='position:fixed;inset:0;width:100%;height:100%;border:0;background:#fff;z-index:2147483647'
+      document.body.appendChild(printFrame)
+      popup=printFrame.contentWindow
+    }
+    if(!popup){printFrame?.remove();setError('Não foi possível abrir a área de impressão neste dispositivo.');return}
     setBusy(true);setError('')
     try {
       const link=copies==='assistance'?'':await createCompanyServiceOrderTrackingLink({companyId:company.id,orderId:order.id})
       setPendingPrintOrder(null)
       printServiceOrder(order,format,link,popup,copies)
     } catch(e) {
-      popup.close()
+      if(printFrame)printFrame.remove()
+      else popup.close()
       setError(e instanceof Error?e.message:'Não foi possível gerar o QR Code.')
     } finally {setBusy(false)}
   }
