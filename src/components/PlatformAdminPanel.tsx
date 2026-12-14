@@ -179,6 +179,26 @@ export default function PlatformAdminPanel({email,onSignOut}:Props) {
     finally{setBusy(false)}
   }
 
+  async function deleteBrunoAuthUser(){
+    if(!supabase)return
+    const expectedEmail='brunopirajuba@hotmail.com'
+    const confirmation=window.confirm('Excluir o usuário '+expectedEmail+'? Esta ação não pode ser desfeita.')
+    if(!confirmation)return
+    setBusy(true);setError('');setNotice('')
+    try{
+      const {data:sessionData,error:sessionError}=await supabase.auth.getSession()
+      if(sessionError)throw sessionError
+      const token=sessionData.session?.access_token
+      if(!token)throw new Error('Sessão expirada. Entre novamente como Super Admin.')
+      const {data,error}=await supabase.functions.invoke('platform-user-delete',{body:{user_id:'54bcbc08-8df9-4cd8-a031-efd5abde49ec',confirm_email:expectedEmail},headers:{Authorization:'Bearer '+token}})
+      if(error)throw new Error(error.message)
+      if(data?.error)throw new Error(data.error)
+      setNotice(data?.already_absent?'A conta já não existe no Supabase Auth.':'Conta Bruno excluída e ausência confirmada no Supabase Auth.')
+      await loadAuthUsers()
+    }catch(e){setError(e instanceof Error?e.message:'Não foi possível excluir a conta.')}
+    finally{setBusy(false)}
+  }
+
   async function updateCompanyStatus(company:CompanyRow,status:string){
     if(!supabase)return
     setBusy(true);setError('');setNotice('')
@@ -358,6 +378,11 @@ export default function PlatformAdminPanel({email,onSignOut}:Props) {
         {tab==='users'&&<section className="platform-panel">
           <div className="platform-panel-title"><div><h2>Ativação manual de cadastros</h2><p className="platform-hint">Somente usuários com e-mail ainda não confirmado aparecem nesta lista.</p></div><button type="button" className="platform-refresh" onClick={()=>void loadAuthUsers()} disabled={usersLoading}><RefreshCw size={15}/> {usersLoading?'Atualizando...':'Atualizar lista'}</button></div>
           <label className="platform-user-search">Buscar por nome ou e-mail<input type="search" value={userSearch} onChange={e=>setUserSearch(e.target.value)} placeholder="Digite o nome ou e-mail"/></label>
+          <div className="platform-monitoring-empty" style={{marginTop:16}}>
+            <b>Usuário Bruno</b>
+            <p>Remove somente o acesso deste usuário. Os dados da empresa e as ordens de serviço permanecem.</p>
+            <button type="button" className="platform-toggle" disabled={busy} onClick={()=>void deleteBrunoAuthUser()}>{busy?'Excluindo...':'Excluir usuário'}</button>
+          </div>
           {usersLoading?<p className="platform-empty">Consultando cadastros...</p>:<>
             <div className="platform-monitoring-list-head"><h3>Cadastros pendentes</h3><span>{authUsers.filter(u=>!u.email_confirmed_at).length} pendente(s)</span></div>
             {authUsers.filter(u=>!u.email_confirmed_at).filter(u=>{const q=userSearch.trim().toLowerCase();const name=String(u.user_metadata?.full_name||u.user_metadata?.name||'');return !q||String(u.email||'').toLowerCase().includes(q)||name.toLowerCase().includes(q)}).length===0?<div className="platform-monitoring-empty"><Users size={25}/><b>Nenhum cadastro pendente encontrado</b><p>Quando houver um cadastro aguardando confirmação, ele aparecerá aqui.</p></div>:<div className="platform-table-wrap"><table><thead><tr><th>USUÁRIO</th><th>CADASTRO</th><th>ÚLTIMO ACESSO</th><th>SITUAÇÃO</th><th>AÇÃO</th></tr></thead><tbody>{authUsers.filter(u=>!u.email_confirmed_at).filter(u=>{const q=userSearch.trim().toLowerCase();const name=String(u.user_metadata?.full_name||u.user_metadata?.name||'');return !q||String(u.email||'').toLowerCase().includes(q)||name.toLowerCase().includes(q)}).map(u=><tr key={u.id}><td><b>{String(u.user_metadata?.full_name||u.user_metadata?.name||u.email||'Usuário sem e-mail')}</b><small>{u.email||u.id}</small></td><td>{new Date(u.created_at).toLocaleString('pt-BR')}</td><td>{u.last_sign_in_at?new Date(u.last_sign_in_at).toLocaleString('pt-BR'):'Nunca entrou'}</td><td><span className="platform-muted">Aguardando confirmação</span></td><td><button type="button" className="platform-toggle" disabled={busy} onClick={()=>void activateAuthUser(u)}><ShieldCheck size={14}/> Ativar cadastro</button></td></tr>)}</tbody></table></div>}
