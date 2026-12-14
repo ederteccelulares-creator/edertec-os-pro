@@ -61,7 +61,7 @@ Deno.serve(async (req) => {
     return reply({ error: "Acesso restrito ao Super Admin da plataforma." }, 403);
   }
 
-  let body: { company_id?: string; name?: string; email?: string; username?: string; pin?: string };
+  let body: { company_id?: string; name?: string; email?: string; password?: string; username?: string; pin?: string };
   try {
     body = await req.json();
   } catch {
@@ -71,6 +71,7 @@ Deno.serve(async (req) => {
   const companyId = String(body.company_id || "").trim();
   const name = String(body.name || "").trim();
   const email = String(body.email || "").trim().toLowerCase();
+  const password = String(body.password || "");
   const username = String(body.username || "").trim().toLowerCase();
   const pin = String(body.pin || "");
 
@@ -79,6 +80,7 @@ Deno.serve(async (req) => {
   if (!email || email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
     return reply({ error: "Informe um e-mail válido." }, 400);
   }
+  if (password.length < 8 || password.length > 128) return reply({ error: "A senha inicial deve ter entre 8 e 128 caracteres." }, 400);
   if (!/^[a-z0-9._-]{3,30}$/.test(username)) {
     return reply({ error: "O usuário deve ter de 3 a 30 caracteres: letras, números, ponto, hífen ou underline." }, 400);
   }
@@ -100,20 +102,22 @@ Deno.serve(async (req) => {
   if (employeeLookupError) return reply({ error: "Não foi possível validar o usuário informado." }, 500);
   if (existingEmployee) return reply({ error: "Este nome de usuário já está cadastrado nesta empresa." }, 409);
 
-  const { data: invitation, error: inviteError } = await adminClient.auth.admin.inviteUserByEmail(email, {
-    data: { full_name: name, company_id: companyId, username },
-    ...(Deno.env.get("APP_SITE_URL") ? { redirectTo: Deno.env.get("APP_SITE_URL") } : {}),
+  const { data: createdAuth, error: createAuthError } = await adminClient.auth.admin.createUser({
+    email,
+    password,
+    email_confirm: true,
+    user_metadata: { full_name: name, company_id: companyId, username },
   });
-  if (inviteError || !invitation.user) {
-    const message = inviteError?.message || "Não foi possível enviar o convite.";
+  if (createAuthError || !createdAuth.user) {
+    const message = createAuthError?.message || "Não foi possível criar o usuário.";
     return reply({
       error: message.toLowerCase().includes("already been registered")
         ? "Este e-mail já possui uma conta no sistema. Use outro e-mail ou faça a vinculação pelo fluxo de usuários existente."
-        : "O convite não foi enviado: " + message,
+        : "Não foi possível criar o acesso: " + message,
     }, 400);
   }
 
-  const userId = invitation.user.id;
+  const userId = createdAuth.user.id;
   const rollback = async () => {
     await adminClient.from("employees").delete().eq("company_id", companyId).eq("user_id", userId);
     await adminClient.from("company_members").delete().eq("company_id", companyId).eq("user_id", userId);
@@ -163,7 +167,7 @@ Deno.serve(async (req) => {
 
   return reply({
     success: true,
-    message: "Convite enviado. O responsável deverá abrir o e-mail e criar sua própria senha.",
+    message: "Usuário criado com e-mail confirmado automaticamente. O acesso já está liberado com a senha inicial definida pelo Super Admin.",
     email,
   });
 });
