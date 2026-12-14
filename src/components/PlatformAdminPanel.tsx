@@ -151,7 +151,7 @@ export default function PlatformAdminPanel({email,onSignOut}:Props) {
     const adminEmail=companyForm.adminEmail.trim().toLowerCase()
     const username=companyForm.username.trim().toLowerCase()
     const pin=companyForm.pin
-    if(adminName.length<2||!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(adminEmail)||!/^[a-z0-9._-]{3,30}$/.test(username)||!/^\\d{6}$/.test(pin)){
+    if(adminName.length<2||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(adminEmail)||!/^[a-z0-9._-]{3,30}$/.test(username)||!/^\d{6}$/.test(pin)){
       setError('Confira o nome do responsável, e-mail, usuário e PIN de 6 números.')
       return
     }
@@ -529,7 +529,7 @@ export default function PlatformAdminPanel({email,onSignOut}:Props) {
             <label>Nome do responsável<input required minLength={2} value={companyForm.adminName} onChange={e=>setCompanyForm(v=>({...v,adminName:e.target.value}))} placeholder="Nome completo"/></label>
             <label>E-mail de acesso<input required type="email" value={companyForm.adminEmail} onChange={e=>setCompanyForm(v=>({...v,adminEmail:e.target.value}))} placeholder="responsavel@empresa.com"/></label>
             <label>Usuário de acesso<input required minLength={3} maxLength={30} value={companyForm.username} onChange={e=>setCompanyForm(v=>({...v,username:e.target.value.toLowerCase().replace(/[^a-z0-9._-]/g,'').slice(0,30)}))} placeholder="admin"/></label>
-            <label>PIN inicial (6 números)<input required type="password" inputMode="numeric" autoComplete="new-password" minLength={6} maxLength={6} value={companyForm.pin} onChange={e=>setCompanyForm(v=>({...v,pin:e.target.value.replace(/\\D/g,'').slice(0,6)}))} placeholder="••••••"/></label>
+            <label>PIN inicial (6 números)<input required type="password" inputMode="numeric" autoComplete="new-password" minLength={6} maxLength={6} value={companyForm.pin} onChange={e=>setCompanyForm(v=>({...v,pin:e.target.value.replace(/\D/g,'').slice(0,6)}))} placeholder="••••••"/></label>
             <p className="platform-hint platform-wide">A senha não é definida aqui: enviaremos um convite seguro para o e-mail informado, onde o responsável criará sua própria senha. O PIN é uma credencial separada para o acesso rápido.</p>
             <div className="platform-form-actions"><button type="button" onClick={()=>setShowCompany(false)}>Cancelar</button><button type="submit" disabled={busy}>{busy?'Cadastrando e enviando convite...':'Criar empresa e enviar acesso'}</button></div>
           </form>}
