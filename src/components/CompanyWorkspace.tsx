@@ -351,7 +351,9 @@ export default function CompanyWorkspace({company,role,email,isPrimaryEmail=fals
   }
 
   async function submitCustomer(event:FormEvent) {
-    event.preventDefault(); setBusy(true); setError(''); setNotice('')
+    event.preventDefault(); setError(''); setNotice('')
+    if(!orderForm.customerId){setError('Selecione um cliente antes de criar a ordem de serviço.');return}
+    setBusy(true)
     try {
       if(editingCustomer) {
         await updateCompanyCustomer({companyId:company.id,customerId:editingCustomer.id,...customerForm})

@@ -167,6 +167,7 @@ export type CreateCompanyServiceOrderInput = {
  */
 export async function createCompanyServiceOrder(input: CreateCompanyServiceOrderInput) {
   const reportedIssue = input.reportedIssue.trim()
+  if (!input.customerId?.trim()) throw new Error('Selecione um cliente antes de criar a ordem de serviço.')
   if (!reportedIssue) throw new Error('Descreva o defeito informado pelo cliente.')
   const estimatedPrice = Math.max(0, Number(input.estimatedPrice ?? 0))
   if (!Number.isFinite(estimatedPrice)) throw new Error('Valor estimado inválido.')
