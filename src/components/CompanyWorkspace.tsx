@@ -166,16 +166,27 @@ export default function CompanyWorkspace({company,role,email,isPrimaryEmail=fals
         supabase!.from('company_financial_accounts').select('id,account_name,bank_name,branch_id').eq('company_id',company.id).eq('is_active',true).order('account_name'),
         supabase!.rpc('list_company_financial_account_balances',{p_company_id:company.id}),
       ])
-      if(a.error)throw a.error
-      if(balanceResult.error)throw balanceResult.error
-      const balanceByAccount=new Map<string,number>(((balanceResult.data||[]) as Array<{account_id:string;current_balance:number}>).map(row=>[row.account_id,Number(row.current_balance||0)]))
-      const balancesByUnit:Record<string,number>={}
-      for(const account of (a.data||[]) as Array<{id:string;branch_id:string|null}>){
-        const key=account.branch_id||'__matrix__'
-        balancesByUnit[key]=(balancesByUnit[key]||0)+(balanceByAccount.get(account.id)||0)
+      // Falhas no resumo de saldos financeiros não podem bloquear o carregamento
+      // das OS, clientes e demais dados operacionais da empresa.
+      setBranches(b)
+      if(a.error){
+        console.warn('Não foi possível carregar as contas financeiras:',a.error.message)
+        setFinancialAccounts([])
+      } else {
+        setFinancialAccounts(a.data||[])
       }
-      setBranchFinancialBalances(balancesByUnit)
-      setBranches(b); setFinancialAccounts(a.data||[])
+      if(balanceResult.error){
+        console.warn('Não foi possível carregar os saldos financeiros:',balanceResult.error.message)
+        setBranchFinancialBalances({})
+      } else {
+        const balanceByAccount=new Map<string,number>(((balanceResult.data||[]) as Array<{account_id:string;current_balance:number}>).map(row=>[row.account_id,Number(row.current_balance||0)]))
+        const balancesByUnit:Record<string,number>={}
+        for(const account of (a.data||[]) as Array<{id:string;branch_id:string|null}>){
+          const key=account.branch_id||'__matrix__'
+          balancesByUnit[key]=(balancesByUnit[key]||0)+(balanceByAccount.get(account.id)||0)
+        }
+        setBranchFinancialBalances(balancesByUnit)
+      }
       if(role!=='finance'){
         const [c,o]=await Promise.all([listCompanyCustomers(company.id),listCompanyServiceOrders({companyId:company.id,branchId:branchId||null,limit:250})])
         setCustomers(c); setOrders(o)
