@@ -162,25 +162,33 @@ export default function CompanyWorkspace({company,role,email,isPrimaryEmail=fals
   const load = useCallback(async () => {
     setLoading(true); setError('')
     try {
-      const [b,a,balanceResult] = await Promise.all([
+      // Carrega filiais e dados financeiros de forma independente. Uma falha
+      // nesses módulos auxiliares não pode impedir a consulta de clientes e OS.
+      const [branchesResult,accountsResult,balanceResult] = await Promise.allSettled([
         listCompanyBranches(company.id),
         supabase!.from('company_financial_accounts').select('id,account_name,bank_name,branch_id').eq('company_id',company.id).eq('is_active',true).order('account_name'),
         supabase!.rpc('list_company_financial_account_balances',{p_company_id:company.id}),
       ])
-      // Falhas no resumo de saldos financeiros não podem bloquear o carregamento
-      // das OS, clientes e demais dados operacionais da empresa.
+      const b = branchesResult.status==='fulfilled' ? branchesResult.value : []
+      if(branchesResult.status==='rejected') {
+        console.warn('Não foi possível carregar as filiais; continuando com os dados operacionais:',branchesResult.reason)
+      }
+      const a = accountsResult.status==='fulfilled' ? accountsResult.value : {data:null,error:accountsResult.reason}
+      if(accountsResult.status==='rejected') console.warn('Não foi possível consultar as contas financeiras:',accountsResult.reason)
+      const balances = balanceResult.status==='fulfilled' ? balanceResult.value : {data:null,error:balanceResult.reason}
+      if(balanceResult.status==='rejected') console.warn('Não foi possível consultar os saldos financeiros:',balanceResult.reason)
       setBranches(b)
       if(a.error){
-        console.warn('Não foi possível carregar as contas financeiras:',a.error.message)
+        console.warn('Não foi possível carregar as contas financeiras:',a.error.message||a.error)
         setFinancialAccounts([])
       } else {
         setFinancialAccounts(a.data||[])
       }
-      if(balanceResult.error){
-        console.warn('Não foi possível carregar os saldos financeiros:',balanceResult.error.message)
+      if(balances.error){
+        console.warn('Não foi possível carregar os saldos financeiros:',balances.error.message||balances.error)
         setBranchFinancialBalances({})
       } else {
-        const balanceByAccount=new Map<string,number>(((balanceResult.data||[]) as Array<{account_id:string;current_balance:number}>).map(row=>[row.account_id,Number(row.current_balance||0)]))
+        const balanceByAccount=new Map<string,number>(((balances.data||[]) as Array<{account_id:string;current_balance:number}>).map(row=>[row.account_id,Number(row.current_balance||0)]))
         const balancesByUnit:Record<string,number>={}
         for(const account of (a.data||[]) as Array<{id:string;branch_id:string|null}>){
           const key=account.branch_id||'__matrix__'
