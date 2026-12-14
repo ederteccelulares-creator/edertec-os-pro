@@ -182,8 +182,8 @@ export default function PlatformAdminPanel({email,onSignOut}:Props) {
   async function deleteBrunoAuthUser(){
     if(!supabase)return
     const expectedEmail='brunopirajuba@hotmail.com'
-    const confirmation=window.prompt('Ação irreversível. Para excluir somente a conta de Bruno, digite exatamente: '+expectedEmail)
-    if(confirmation?.trim().toLowerCase()!==expectedEmail)return
+    const confirmation=window.confirm('Excluir o usuário '+expectedEmail+'? Esta ação não pode ser desfeita.')
+    if(!confirmation)return
     setBusy(true);setError('');setNotice('')
     try{
       const {data:sessionData,error:sessionError}=await supabase.auth.getSession()
@@ -379,9 +379,9 @@ export default function PlatformAdminPanel({email,onSignOut}:Props) {
           <div className="platform-panel-title"><div><h2>Ativação manual de cadastros</h2><p className="platform-hint">Somente usuários com e-mail ainda não confirmado aparecem nesta lista.</p></div><button type="button" className="platform-refresh" onClick={()=>void loadAuthUsers()} disabled={usersLoading}><RefreshCw size={15}/> {usersLoading?'Atualizando...':'Atualizar lista'}</button></div>
           <label className="platform-user-search">Buscar por nome ou e-mail<input type="search" value={userSearch} onChange={e=>setUserSearch(e.target.value)} placeholder="Digite o nome ou e-mail"/></label>
           <div className="platform-monitoring-empty" style={{marginTop:16}}>
-            <b>Exclusão autorizada · Bruno</b>
-            <p>Esta ação remove somente o usuário brunopirajuba@hotmail.com do Supabase Auth. Não exclui empresas, ordens de serviço ou dados de negócio.</p>
-            <button type="button" className="platform-toggle" disabled={busy} onClick={()=>void deleteBrunoAuthUser()}>Excluir conta específica</button>
+            <b>Usuário Bruno</b>
+            <p>Remove somente o acesso deste usuário. Os dados da empresa e as ordens de serviço permanecem.</p>
+            <button type="button" className="platform-toggle" disabled={busy} onClick={()=>void deleteBrunoAuthUser()}>{busy?'Excluindo...':'Excluir usuário'}</button>
           </div>
           {usersLoading?<p className="platform-empty">Consultando cadastros...</p>:<>
             <div className="platform-monitoring-list-head"><h3>Cadastros pendentes</h3><span>{authUsers.filter(u=>!u.email_confirmed_at).length} pendente(s)</span></div>
