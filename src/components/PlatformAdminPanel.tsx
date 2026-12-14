@@ -225,7 +225,7 @@ export default function PlatformAdminPanel({email,onSignOut}:Props) {
   }
 
   function contactCompany(company:CompanyRow){
-    const phone=String(company.main_phone||'').replace(/\\D/g,'')
+    const phone=String(company.main_phone||'').replace(/\D/g,'')
     if(!phone){setNotice('Esta empresa ainda não possui telefone cadastrado.');return}
     const whatsappNumber=phone.startsWith('55')?phone:'55'+phone
     const message=`Olá! Aqui é da equipe Edertec OS Pro. Gostaríamos de saber como foi sua experiência durante o período de teste do sistema. Teve alguma dificuldade ou sugestão? Podemos ajudar?`
