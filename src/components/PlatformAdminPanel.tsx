@@ -73,8 +73,16 @@ export default function PlatformAdminPanel({email,onSignOut}:Props) {
         supabase.from('company_subscriptions').select('id,company_id,plan_id,status,starts_at,ends_at,created_at,trial_ends_at,companies(name),subscription_plans(name,billing_interval)').order('created_at',{ascending:false}).limit(500),
         supabase.from('support_tickets').select('id',{count:'exact',head:true}).eq('status','open'),
       ])
-      if(c.error)throw c.error;if(p.error)throw p.error;if(s.error)throw s.error;if(t.error)throw t.error
-      setCompanies((c.data||[]) as CompanyRow[]);setPlans((p.data||[]) as PlanRow[]);setSubscriptions((s.data||[]) as SubscriptionRow[]);setOpenTickets(t.count||0)
+      const loadErrors:string[]=[]
+      if(c.error)loadErrors.push('Empresas: '+c.error.message)
+      else setCompanies((c.data||[]) as CompanyRow[])
+      if(p.error)loadErrors.push('Planos: '+p.error.message)
+      else setPlans((p.data||[]) as PlanRow[])
+      if(s.error)loadErrors.push('Assinaturas: '+s.error.message)
+      else setSubscriptions((s.data||[]) as SubscriptionRow[])
+      if(t.error)loadErrors.push('Chamados: '+t.error.message)
+      else setOpenTickets(t.count||0)
+      if(loadErrors.length)setError('Algumas informações não puderam ser carregadas. '+loadErrors.join(' · '))
     }catch(e){setError(e instanceof Error?e.message:'Não foi possível carregar o painel.')}
     finally{setLoading(false)}
   },[])
