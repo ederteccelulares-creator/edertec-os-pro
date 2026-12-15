@@ -197,11 +197,20 @@ export default function CompanyWorkspace({company,role,email,isPrimaryEmail=fals
         // nos orçamentos não impeça a lista de clientes de aparecer no formulário.
         const c=await listCompanyCustomers(company.id)
         setCustomers(c)
-        const [o,q]=await Promise.all([
-          listCompanyServiceOrders({companyId:company.id,branchId:branchId||null,limit:250}),
-          listCompanyBudgets(company.id,branchId||null)
-        ])
-        setOrders(o); setBudgets(q)
+        try {
+          const o=await listCompanyServiceOrders({companyId:company.id,branchId:branchId||null,limit:250})
+          setOrders(o)
+        } catch(e) {
+          setOrders([])
+          setError(e instanceof Error?'Não foi possível carregar as ordens de serviço: '+e.message:'Não foi possível carregar as ordens de serviço.')
+        }
+        try {
+          const q=await listCompanyBudgets(company.id,branchId||null)
+          setBudgets(q)
+        } catch(e) {
+          setBudgets([])
+          setError(e instanceof Error?'Não foi possível carregar os orçamentos: '+e.message:'Não foi possível carregar os orçamentos.')
+        }
       } else {setCustomers([]);setOrders([]);setBudgets([])}
     } catch(e) { setError(e instanceof Error?e.message:'Erro ao carregar dados.') }
     finally { setLoading(false) }
