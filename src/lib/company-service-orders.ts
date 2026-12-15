@@ -77,45 +77,68 @@ export type ServiceOrderListFilters = {
 export async function listCompanyServiceOrders(
   filters: ServiceOrderListFilters,
 ): Promise<CompanyServiceOrder[]> {
-  let query = db()
-    .from('service_orders')
-    .select(`
-      id,company_id,branch_id,customer_id,assigned_employee_id,order_number,
-      device_type,device_brand,device_model,device_color,serial_number,device_unlock_code,
-      reported_issue,intake_condition,included_accessories,diagnosis,status,
-      priority,estimated_price,final_price,received_at,promised_at,delivered_at,
-      warranty_started_at,warranty_expires_at,warranty_days,notes,created_at,updated_at,
-      customers!service_orders_customer_company_fkey(id,name,phone),
-      employees!service_orders_employee_company_fkey(id,name)
-    `)
-    .eq('company_id', filters.companyId)
-    .order('received_at', { ascending: false })
-    .limit(Math.min(Math.max(filters.limit ?? 100, 1), 500))
+  const pageSize = 500
+  const requestedLimit = filters.limit ? Math.max(1, filters.limit) : Number.POSITIVE_INFINITY
+  const rows: unknown[] = []
 
-  if (filters.branchId) query = query.eq('branch_id', filters.branchId)
-  if (filters.status) query = query.eq('status', toDatabaseStatus(filters.status))
+  for (let offset = 0; offset < requestedLimit; offset += pageSize) {
+    const take = Math.min(pageSize, requestedLimit - offset)
+    let query = db()
+      .from('service_orders')
+      .select(`
+        id,company_id,branch_id,customer_id,assigned_employee_id,order_number,
+        device_type,device_brand,device_model,device_color,serial_number,device_unlock_code,
+        reported_issue,intake_condition,included_accessories,diagnosis,status,
+        priority,estimated_price,final_price,received_at,promised_at,delivered_at,
+        warranty_started_at,warranty_expires_at,warranty_days,notes,created_at,updated_at,
+        customers!service_orders_customer_company_fkey(id,name,phone),
+        employees!service_orders_employee_company_fkey(id,name)
+      `)
+      .eq('company_id', filters.companyId)
+      .order('received_at', { ascending: false })
+      .order('id', { ascending: false })
+      .range(offset, offset + take - 1)
 
-  const search = filters.search?.trim()
-  if (search) {
-    const safe = search.replace(/[,%()]/g, ' ').trim()
-    if (safe) {
-      query = query.or(
-        `reported_issue.ilike.%${safe}%,device_brand.ilike.%${safe}%,device_model.ilike.%${safe}%,serial_number.ilike.%${safe}%`
-      )
+    if (filters.branchId) query = query.eq('branch_id', filters.branchId)
+    if (filters.status) query = query.eq('status', toDatabaseStatus(filters.status))
+
+    const search = filters.search?.trim()
+    if (search) {
+      const safe = search.replace(/[,%()]/g, ' ').trim()
+      if (safe) {
+        query = query.or(
+          `reported_issue.ilike.%${safe}%,device_brand.ilike.%${safe}%,device_model.ilike.%${safe}%,serial_number.ilike.%${safe}%`
+        )
+      }
     }
+
+    const { data, error } = await query
+    if (error) throw error
+    const page = data ?? []
+    rows.push(...page)
+    if (page.length < take) break
   }
 
-  const { data, error } = await query
-  if (error) throw error
-  const orders = (data ?? []) as unknown as CompanyServiceOrder[]
-  return Promise.all(orders.map(async order => {
-    const folder = `${order.company_id}/${order.id}`
-    const { data: files, error: listError } = await db().storage.from('service-order-photos').list(folder, { limit: 30, sortBy: { column: 'created_at', order: 'asc' } })
-    if (listError || !files?.length) return { ...order, photo_urls: [] }
-    const paths = files.filter(file => file.name && !file.name.startsWith('.')).map(file => `${folder}/${file.name}`)
-    const { data: signed } = await db().storage.from('service-order-photos').createSignedUrls(paths, 3600)
-    return { ...order, photo_urls: (signed || []).map(item => item.signedUrl).filter((url): url is string => Boolean(url)) }
-  }))
+  const orders = rows as CompanyServiceOrder[]
+  const enriched: CompanyServiceOrder[] = []
+  const photoLookupConcurrency = 10
+
+  // Evita disparar centenas de consultas ao Storage simultaneamente quando
+  // a empresa possui muitas OS. Mantém a ordem original da listagem.
+  for (let index = 0; index < orders.length; index += photoLookupConcurrency) {
+    const batch = orders.slice(index, index + photoLookupConcurrency)
+    const batchWithPhotos = await Promise.all(batch.map(async order => {
+      const folder = `${order.company_id}/${order.id}`
+      const { data: files, error: listError } = await db().storage.from('service-order-photos').list(folder, { limit: 30, sortBy: { column: 'created_at', order: 'asc' } })
+      if (listError || !files?.length) return { ...order, photo_urls: [] }
+      const paths = files.filter(file => file.name && !file.name.startsWith('.')).map(file => `${folder}/${file.name}`)
+      const { data: signed } = await db().storage.from('service-order-photos').createSignedUrls(paths, 3600)
+      return { ...order, photo_urls: (signed || []).map(item => item.signedUrl).filter((url): url is string => Boolean(url)) }
+    }))
+    enriched.push(...batchWithPhotos)
+  }
+
+  return enriched
 }
 
 /**

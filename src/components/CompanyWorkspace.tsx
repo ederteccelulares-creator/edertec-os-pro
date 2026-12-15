@@ -163,7 +163,7 @@ export default function CompanyWorkspace({company,role,email,isPrimaryEmail=fals
   const [orderPhotos,setOrderPhotos] = useState<File[]>([])
   const [orderForm,setOrderForm] = usePersistentDraft(`edertec-draft:${company.id}:order-form`,{customerId:'',deviceType:'Celular',brand:'',model:'',color:'',serial:'',unlockCode:'',issue:'',condition:'',accessories:'',checklistEnabled:false,checklist:[] as string[],priority:'normal' as 'low'|'normal'|'high'|'urgent',price:'0',finalPrice:'0',diagnosis:'',promisedAt:''})
 
-  const load = useCallback(async () => {
+  const load = useCallback(async (options: { preserveOrdersOnError?: boolean } = {}) => {
     setLoading(true); setError('')
     try {
       const [b,a,balanceResult] = await Promise.all([
@@ -198,10 +198,13 @@ export default function CompanyWorkspace({company,role,email,isPrimaryEmail=fals
         const c=await listCompanyCustomers(company.id)
         setCustomers(c)
         try {
-          const o=await listCompanyServiceOrders({companyId:company.id,branchId:branchId||null,limit:250})
+          const o=await listCompanyServiceOrders({companyId:company.id,branchId:branchId||null})
           setOrders(o)
         } catch(e) {
-          setOrders([])
+          // Em uma atualização após mudar o status, preserve a lista já exibida.
+          // Nas cargas normais (incluindo troca de filial), limpe-a para não
+          // deixar ordens de outra unidade visíveis após uma falha.
+          if (!options.preserveOrdersOnError) setOrders([])
           setError(e instanceof Error?'Não foi possível carregar as ordens de serviço: '+e.message:'Não foi possível carregar as ordens de serviço.')
         }
         try {
@@ -496,7 +499,13 @@ export default function CompanyWorkspace({company,role,email,isPrimaryEmail=fals
 
   async function changeStatus(order:CompanyServiceOrder,status:string) {
     setBusy(true); setError('')
-    try { await updateCompanyServiceOrderStatus({companyId:company.id,orderId:order.id,status}); await load() }
+    try {
+      const updated=await updateCompanyServiceOrderStatus({companyId:company.id,orderId:order.id,status})
+      // Atualiza a OS em memória imediatamente: a categoria acompanha o status
+      // salvo mesmo se a consulta de atualização da lista falhar.
+      setOrders(current=>current.map(item=>item.id===order.id?{...item,status:updated.status,updated_at:updated.updated_at}:item))
+      await load({preserveOrdersOnError:true})
+    }
     catch(e) {setError(e instanceof Error?e.message:'Não foi possível atualizar o status.')}
     finally {setBusy(false)}
   }
