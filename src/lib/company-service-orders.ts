@@ -120,14 +120,25 @@ export async function listCompanyServiceOrders(
   }
 
   const orders = rows as CompanyServiceOrder[]
-  return Promise.all(orders.map(async order => {
-    const folder = `${order.company_id}/${order.id}`
-    const { data: files, error: listError } = await db().storage.from('service-order-photos').list(folder, { limit: 30, sortBy: { column: 'created_at', order: 'asc' } })
-    if (listError || !files?.length) return { ...order, photo_urls: [] }
-    const paths = files.filter(file => file.name && !file.name.startsWith('.')).map(file => `${folder}/${file.name}`)
-    const { data: signed } = await db().storage.from('service-order-photos').createSignedUrls(paths, 3600)
-    return { ...order, photo_urls: (signed || []).map(item => item.signedUrl).filter((url): url is string => Boolean(url)) }
-  }))
+  const enriched: CompanyServiceOrder[] = []
+  const photoLookupConcurrency = 10
+
+  // Evita disparar centenas de consultas ao Storage simultaneamente quando
+  // a empresa possui muitas OS. Mantém a ordem original da listagem.
+  for (let index = 0; index < orders.length; index += photoLookupConcurrency) {
+    const batch = orders.slice(index, index + photoLookupConcurrency)
+    const batchWithPhotos = await Promise.all(batch.map(async order => {
+      const folder = `${order.company_id}/${order.id}`
+      const { data: files, error: listError } = await db().storage.from('service-order-photos').list(folder, { limit: 30, sortBy: { column: 'created_at', order: 'asc' } })
+      if (listError || !files?.length) return { ...order, photo_urls: [] }
+      const paths = files.filter(file => file.name && !file.name.startsWith('.')).map(file => `${folder}/${file.name}`)
+      const { data: signed } = await db().storage.from('service-order-photos').createSignedUrls(paths, 3600)
+      return { ...order, photo_urls: (signed || []).map(item => item.signedUrl).filter((url): url is string => Boolean(url)) }
+    }))
+    enriched.push(...batchWithPhotos)
+  }
+
+  return enriched
 }
 
 /**
