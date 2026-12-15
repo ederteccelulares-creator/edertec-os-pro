@@ -8520,3 +8520,66 @@ html body .company-app:not(.eparts-workspace) > .company-sidebar .company-mobile
     white-space: normal !important;
   }
 }
+
+
+/* Ajuste final: resultados da busca de cliente não podem ser cobertos pelo botão de cadastro no iOS */
+@media (max-width: 760px) {
+  html body .company-app:not(.eparts-workspace) .company-order-modal .company-customer-suggestions {
+    display: flex !important;
+    flex-direction: column !important;
+    position: static !important;
+    inset: auto !important;
+    float: none !important;
+    clear: both !important;
+    width: 100% !important;
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: min(34dvh, 260px) !important;
+    overflow-x: hidden !important;
+    overflow-y: auto !important;
+    padding: 10px !important;
+    margin: 10px 0 22px !important;
+    box-sizing: border-box !important;
+    transform: none !important;
+  }
+  html body .company-app:not(.eparts-workspace) .company-order-modal .company-customer-suggestions > button {
+    position: static !important;
+    flex: 0 0 auto !important;
+    display: flex !important;
+    width: 100% !important;
+    height: auto !important;
+    min-height: 58px !important;
+    white-space: normal !important;
+    overflow: visible !important;
+    box-sizing: border-box !important;
+  }
+  html body .company-app:not(.eparts-workspace) .company-order-modal .company-customer-suggestions > button b,
+  html body .company-app:not(.eparts-workspace) .company-order-modal .company-customer-suggestions > button small {
+    display: block !important;
+    width: 100% !important;
+    white-space: normal !important;
+    overflow-wrap: anywhere !important;
+    line-height: 1.4 !important;
+  }
+  html body .company-app:not(.eparts-workspace) .company-order-modal .company-inline-actions {
+    display: flex !important;
+    position: static !important;
+    inset: auto !important;
+    float: none !important;
+    clear: both !important;
+    width: 100% !important;
+    height: auto !important;
+    min-height: 0 !important;
+    margin: 0 0 18px !important;
+    padding: 0 !important;
+    transform: none !important;
+  }
+  html body .company-app:not(.eparts-workspace) .company-order-modal .company-inline-actions > button {
+    position: static !important;
+    flex: 1 1 100% !important;
+    width: 100% !important;
+    min-height: 50px !important;
+    height: auto !important;
+    white-space: normal !important;
+  }
+}
