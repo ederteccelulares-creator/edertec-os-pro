@@ -8442,223 +8442,35 @@ html body .company-app:not(.eparts-workspace) > .company-sidebar .company-mobile
 .company-intake-checklist>small{display:block;margin-top:8px;color:var(--company-muted,#929baa);font-size:10px}
 @media(max-width:700px){.company-intake-checklist-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 
-/* Ajuste mobile da busca de cliente dentro do modal de OS */
-@media (max-width: 760px) {
-  html body .company-app:not(.eparts-workspace) .company-order-modal .company-customer-suggestions {
-    position: relative;
-    z-index: 5;
-    flex: 0 0 auto;
-    width: 100%;
-    max-height: 190px;
-    margin: 0 0 14px;
-    box-sizing: border-box;
-  }
-  html body .company-app:not(.eparts-workspace) .company-order-modal .company-inline-actions {
-    position: relative;
-    z-index: 1;
-    display: flex;
-    width: 100%;
-    margin: 0;
-    clear: both;
-  }
-  html body .company-app:not(.eparts-workspace) .company-order-modal .company-inline-actions > button {
-    position: static;
-    width: 100%;
-    min-height: 48px;
-  }
-}
 
-
-/* Modal de OS: rolagem segura no iPhone quando o teclado de busca abre */
+/* Busca de cliente na OS: fluxo simples, sem sobrepor os campos seguintes */
 @media (max-width: 760px) {
-  html body .company-app:not(.eparts-workspace) .company-order-modal-backdrop {
-    align-items: flex-start !important;
-    justify-content: center !important;
-    padding: max(8px, env(safe-area-inset-top)) 8px max(12px, env(safe-area-inset-bottom)) !important;
-    overflow-y: auto !important;
-    -webkit-overflow-scrolling: touch !important;
-  }
-  html body .company-app:not(.eparts-workspace) .company-order-modal-backdrop > .company-order-modal {
-    width: 100% !important;
-    max-width: 100% !important;
-    max-height: calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 20px) !important;
-    min-height: 0 !important;
-    margin: 0 auto !important;
-    padding: 14px 12px calc(24px + env(safe-area-inset-bottom)) !important;
-    box-sizing: border-box !important;
-    overflow-x: hidden !important;
-    overflow-y: auto !important;
-    overscroll-behavior-y: contain !important;
-    -webkit-overflow-scrolling: touch !important;
-    scroll-padding-bottom: 32px !important;
-  }
-  html body .company-app:not(.eparts-workspace) .company-order-modal > label {
-    min-width: 0 !important;
-    scroll-margin-top: 16px !important;
-    scroll-margin-bottom: 28px !important;
+  html body .company-app:not(.eparts-workspace) .company-order-modal .company-customer-picker {
+    display:flex; flex-direction:column; align-items:stretch; gap:10px;
+    width:100%; min-width:0; margin:8px 0 16px; padding:0;
+    position:static; overflow:visible; box-sizing:border-box;
   }
   html body .company-app:not(.eparts-workspace) .company-order-modal .company-customer-suggestions {
-    max-height: min(32dvh, 220px) !important;
-    overflow-y: auto !important;
-    overscroll-behavior: contain !important;
-    -webkit-overflow-scrolling: touch !important;
-    margin: 8px 0 16px !important;
-  }
-  html body .company-app:not(.eparts-workspace) .company-order-modal .company-inline-actions {
-    display: flex !important;
-    flex: none !important;
-    position: static !important;
-    clear: both !important;
-    width: 100% !important;
-    margin: 10px 0 16px !important;
-  }
-  html body .company-app:not(.eparts-workspace) .company-order-modal .company-inline-actions > button {
-    position: static !important;
-    display: inline-flex !important;
-    width: 100% !important;
-    min-height: 48px !important;
-    white-space: normal !important;
-  }
-}
-
-
-/* Ajuste final: resultados da busca de cliente não podem ser cobertos pelo botão de cadastro no iOS */
-@media (max-width: 760px) {
-  html body .company-app:not(.eparts-workspace) .company-order-modal .company-customer-suggestions {
-    display: flex !important;
-    flex-direction: column !important;
-    position: static !important;
-    inset: auto !important;
-    float: none !important;
-    clear: both !important;
-    width: 100% !important;
-    height: auto !important;
-    min-height: 0 !important;
-    max-height: min(34dvh, 260px) !important;
-    overflow-x: hidden !important;
-    overflow-y: auto !important;
-    padding: 10px !important;
-    margin: 10px 0 22px !important;
-    box-sizing: border-box !important;
-    transform: none !important;
+    display:flex; flex-direction:column; gap:6px; width:100%;
+    max-height:200px; margin:0; padding:8px; position:static;
+    overflow-x:hidden; overflow-y:auto; box-sizing:border-box;
   }
   html body .company-app:not(.eparts-workspace) .company-order-modal .company-customer-suggestions > button {
-    position: static !important;
-    flex: 0 0 auto !important;
-    display: flex !important;
-    width: 100% !important;
-    height: auto !important;
-    min-height: 58px !important;
-    white-space: normal !important;
-    overflow: visible !important;
-    box-sizing: border-box !important;
+    display:flex; flex-direction:column; align-items:flex-start;
+    width:100%; min-height:58px; height:auto; padding:10px 12px;
+    position:static; white-space:normal; box-sizing:border-box;
   }
   html body .company-app:not(.eparts-workspace) .company-order-modal .company-customer-suggestions > button b,
   html body .company-app:not(.eparts-workspace) .company-order-modal .company-customer-suggestions > button small {
-    display: block !important;
-    width: 100% !important;
-    white-space: normal !important;
-    overflow-wrap: anywhere !important;
-    line-height: 1.4 !important;
+    display:block; width:100%; white-space:normal; overflow-wrap:anywhere; line-height:1.4;
   }
-  html body .company-app:not(.eparts-workspace) .company-order-modal .company-inline-actions {
-    display: flex !important;
-    position: static !important;
-    inset: auto !important;
-    float: none !important;
-    clear: both !important;
-    width: 100% !important;
-    height: auto !important;
-    min-height: 0 !important;
-    margin: 0 0 18px !important;
-    padding: 0 !important;
-    transform: none !important;
-  }
-  html body .company-app:not(.eparts-workspace) .company-order-modal .company-inline-actions > button {
-    position: static !important;
-    flex: 1 1 100% !important;
-    width: 100% !important;
-    min-height: 50px !important;
-    height: auto !important;
-    white-space: normal !important;
-  }
-}
-
-
-/* Layout estrutural da busca de clientes no modal de OS para iOS */
-@media (max-width: 760px) {
-  html body .company-app:not(.eparts-workspace) .company-order-modal .company-customer-picker {
-    display: flex !important;
-    flex: 0 0 auto !important;
-    flex-direction: column !important;
-    align-items: stretch !important;
-    gap: 12px !important;
-    width: 100% !important;
-    min-width: 0 !important;
-    height: auto !important;
-    min-height: 0 !important;
-    max-height: none !important;
-    margin: 8px 0 16px !important;
-    padding: 0 !important;
-    position: static !important;
-    overflow: visible !important;
-    box-sizing: border-box !important;
-  }
-  html body .company-app:not(.eparts-workspace) .company-order-modal .company-customer-picker .company-customer-suggestions {
-    display: flex !important;
-    flex: 0 0 auto !important;
-    flex-direction: column !important;
-    gap: 8px !important;
-    position: static !important;
-    width: 100% !important;
-    height: auto !important;
-    min-height: max-content !important;
-    max-height: 240px !important;
-    overflow-x: hidden !important;
-    overflow-y: auto !important;
-    margin: 0 !important;
-    padding: 10px !important;
-    box-sizing: border-box !important;
-    contain: none !important;
-  }
-  html body .company-app:not(.eparts-workspace) .company-order-modal .company-customer-picker .company-customer-suggestions > button {
-    display: flex !important;
-    flex: 0 0 auto !important;
-    position: static !important;
-    width: 100% !important;
-    min-height: 64px !important;
-    height: auto !important;
-    padding: 12px !important;
-    white-space: normal !important;
-    overflow: visible !important;
-    box-sizing: border-box !important;
-  }
-  html body .company-app:not(.eparts-workspace) .company-order-modal .company-customer-picker .company-customer-suggestions > button b,
-  html body .company-app:not(.eparts-workspace) .company-order-modal .company-customer-picker .company-customer-suggestions > button small {
-    display: block !important;
-    width: 100% !important;
-    white-space: normal !important;
-    overflow-wrap: anywhere !important;
-    line-height: 1.45 !important;
+  html body .company-app:not(.eparts-workspace) .company-order-modal .company-selected-customer {
+    position:static; width:100%; min-width:0; margin:0; box-sizing:border-box;
   }
   html body .company-app:not(.eparts-workspace) .company-order-modal .company-customer-picker .company-inline-actions {
-    display: flex !important;
-    flex: 0 0 auto !important;
-    position: static !important;
-    width: 100% !important;
-    height: auto !important;
-    min-height: 0 !important;
-    margin: 0 !important;
-    padding: 0 !important;
-    overflow: visible !important;
+    display:flex; position:static; width:100%; margin:0; padding:0;
   }
   html body .company-app:not(.eparts-workspace) .company-order-modal .company-customer-picker .company-inline-actions > button {
-    display: flex !important;
-    flex: 1 1 auto !important;
-    position: static !important;
-    width: 100% !important;
-    min-height: 54px !important;
-    height: auto !important;
-    white-space: normal !important;
+    width:100%; min-height:50px; height:auto; position:static; white-space:normal;
   }
 }
