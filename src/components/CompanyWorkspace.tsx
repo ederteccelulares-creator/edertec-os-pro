@@ -198,7 +198,7 @@ export default function CompanyWorkspace({company,role,email,isPrimaryEmail=fals
         const c=await listCompanyCustomers(company.id)
         setCustomers(c)
         try {
-          const o=await listCompanyServiceOrders({companyId:company.id,branchId:branchId||null,limit:250})
+          const o=await listCompanyServiceOrders({companyId:company.id,branchId:branchId||null})
           setOrders(o)
         } catch(e) {
           setOrders([])
