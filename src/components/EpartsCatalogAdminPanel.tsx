@@ -416,6 +416,22 @@ export default function EpartsCatalogAdminPanel({companyId,companyName='EPARTS',
     if(!productForm.name.trim()||!productForm.supplierId||!Number.isFinite(cost)||!Number.isFinite(price)||!Number.isInteger(stock)||!Number.isFinite(minimumStock)||!Number.isInteger(minimumStock)||cost<0||price<0||stock<0||minimumStock<0){setError('Informe o nome, selecione o fornecedor e confira preços e estoque.');return}
     setBusy(true);setError('');setNotice('')
     try{
+      const skuValue=productForm.sku.trim()
+      if(skuValue){
+        let skuQuery=supabase.from('eparts_products').select('id,name').eq('company_id',companyId).eq('sku',skuValue)
+        if(editingProductId)skuQuery=skuQuery.neq('id',editingProductId)
+        const {data:skuConflict,error:skuCheckError}=await skuQuery.maybeSingle()
+        if(skuCheckError)throw skuCheckError
+        if(skuConflict){setError('Este SKU já está cadastrado no produto "'+skuConflict.name+'". Informe um código diferente para este produto.');return}
+      }
+      const barcodeValue=productForm.barcode.trim()
+      if(barcodeValue){
+        let barcodeQuery=supabase.from('eparts_products').select('id,name').eq('company_id',companyId).eq('barcode',barcodeValue)
+        if(editingProductId)barcodeQuery=barcodeQuery.neq('id',editingProductId)
+        const {data:barcodeConflict,error:barcodeCheckError}=await barcodeQuery.maybeSingle()
+        if(barcodeCheckError)throw barcodeCheckError
+        if(barcodeConflict){setError('Este código de barras já está cadastrado no produto "'+barcodeConflict.name+'". Informe outro código.');return}
+      }
       let savedImageUrl=productForm.imageUrl.trim()||null
       if(savedImageUrl?.startsWith('data:image/')){
         const response=await fetch(savedImageUrl)
