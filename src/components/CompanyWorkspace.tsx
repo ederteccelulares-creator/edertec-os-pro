@@ -499,7 +499,13 @@ export default function CompanyWorkspace({company,role,email,isPrimaryEmail=fals
 
   async function changeStatus(order:CompanyServiceOrder,status:string) {
     setBusy(true); setError('')
-    try { await updateCompanyServiceOrderStatus({companyId:company.id,orderId:order.id,status}); await load({preserveOrdersOnError:true}) }
+    try {
+      const updated=await updateCompanyServiceOrderStatus({companyId:company.id,orderId:order.id,status})
+      // Atualiza a OS em memória imediatamente: a categoria acompanha o status
+      // salvo mesmo se a consulta de atualização da lista falhar.
+      setOrders(current=>current.map(item=>item.id===order.id?{...item,status:updated.status,updated_at:updated.updated_at}:item))
+      await load({preserveOrdersOnError:true})
+    }
     catch(e) {setError(e instanceof Error?e.message:'Não foi possível atualizar o status.')}
     finally {setBusy(false)}
   }
