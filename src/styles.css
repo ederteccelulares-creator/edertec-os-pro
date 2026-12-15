@@ -8467,3 +8467,56 @@ html body .company-app:not(.eparts-workspace) > .company-sidebar .company-mobile
     min-height: 48px;
   }
 }
+
+
+/* Modal de OS: rolagem segura no iPhone quando o teclado de busca abre */
+@media (max-width: 760px) {
+  html body .company-app:not(.eparts-workspace) .company-order-modal-backdrop {
+    align-items: flex-start !important;
+    justify-content: center !important;
+    padding: max(8px, env(safe-area-inset-top)) 8px max(12px, env(safe-area-inset-bottom)) !important;
+    overflow-y: auto !important;
+    -webkit-overflow-scrolling: touch !important;
+  }
+  html body .company-app:not(.eparts-workspace) .company-order-modal-backdrop > .company-order-modal {
+    width: 100% !important;
+    max-width: 100% !important;
+    max-height: calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 20px) !important;
+    min-height: 0 !important;
+    margin: 0 auto !important;
+    padding: 14px 12px calc(24px + env(safe-area-inset-bottom)) !important;
+    box-sizing: border-box !important;
+    overflow-x: hidden !important;
+    overflow-y: auto !important;
+    overscroll-behavior-y: contain !important;
+    -webkit-overflow-scrolling: touch !important;
+    scroll-padding-bottom: 32px !important;
+  }
+  html body .company-app:not(.eparts-workspace) .company-order-modal > label {
+    min-width: 0 !important;
+    scroll-margin-top: 16px !important;
+    scroll-margin-bottom: 28px !important;
+  }
+  html body .company-app:not(.eparts-workspace) .company-order-modal .company-customer-suggestions {
+    max-height: min(32dvh, 220px) !important;
+    overflow-y: auto !important;
+    overscroll-behavior: contain !important;
+    -webkit-overflow-scrolling: touch !important;
+    margin: 8px 0 16px !important;
+  }
+  html body .company-app:not(.eparts-workspace) .company-order-modal .company-inline-actions {
+    display: flex !important;
+    flex: none !important;
+    position: static !important;
+    clear: both !important;
+    width: 100% !important;
+    margin: 10px 0 16px !important;
+  }
+  html body .company-app:not(.eparts-workspace) .company-order-modal .company-inline-actions > button {
+    position: static !important;
+    display: inline-flex !important;
+    width: 100% !important;
+    min-height: 48px !important;
+    white-space: normal !important;
+  }
+}
