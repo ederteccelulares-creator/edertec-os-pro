@@ -193,8 +193,15 @@ export default function CompanyWorkspace({company,role,email,isPrimaryEmail=fals
         setBranchFinancialBalances(balancesByUnit)
       }
       if(role!=='finance'){
-        const [c,o,q]=await Promise.all([listCompanyCustomers(company.id),listCompanyServiceOrders({companyId:company.id,branchId:branchId||null,limit:250}),listCompanyBudgets(company.id,branchId||null)])
-        setCustomers(c); setOrders(o); setBudgets(q)
+        // Clientes são carregados separadamente para que uma falha nas OS ou
+        // nos orçamentos não impeça a lista de clientes de aparecer no formulário.
+        const c=await listCompanyCustomers(company.id)
+        setCustomers(c)
+        const [o,q]=await Promise.all([
+          listCompanyServiceOrders({companyId:company.id,branchId:branchId||null,limit:250}),
+          listCompanyBudgets(company.id,branchId||null)
+        ])
+        setOrders(o); setBudgets(q)
       } else {setCustomers([]);setOrders([]);setBudgets([])}
     } catch(e) { setError(e instanceof Error?e.message:'Erro ao carregar dados.') }
     finally { setLoading(false) }
@@ -723,7 +730,7 @@ export default function CompanyWorkspace({company,role,email,isPrimaryEmail=fals
       </section>}
       {error&&<div className="company-error-banner">{error}</div>}{notice&&<div className="company-notice-banner">{notice}</div>}
       {tab==='budgets'&&<section className="company-panel">
-        <div className="company-panel-head"><div><b>Orçamentos</b><small>{budgets.length} orçamento(s) · aprove e transforme em ordem de serviço</small></div><button className="company-primary" onClick={()=>setShowBudgetForm(v=>!v)}><Plus size={16}/> Novo orçamento</button></div>
+        <div className="company-panel-head"><div><b>Orçamentos</b><small>{budgets.length} orçamento(s) · aprove e transforme em ordem de serviço</small></div><button className="company-primary" onClick={async()=>{const opening=!showBudgetForm;setShowBudgetForm(opening);if(opening){setError('');try{const freshCustomers=await listCompanyCustomers(company.id);setCustomers(freshCustomers);if(freshCustomers.length===0)setNotice('Nenhum cliente encontrado nesta empresa. Confira a aba Clientes.')}catch(e){setError(e instanceof Error?'Não foi possível carregar os clientes: '+e.message:'Não foi possível carregar os clientes.')}}}}><Plus size={16}/> Novo orçamento</button></div>
         {showBudgetForm&&<form className="company-form" onSubmit={async event=>{event.preventDefault();setBusy(true);setError('');setNotice('');try{await createCompanyBudget({companyId:company.id,branchId:branchId||null,customerId:budgetForm.customerId,deviceType:budgetForm.deviceType,deviceBrand:budgetForm.brand,deviceModel:budgetForm.model,deviceColor:budgetForm.color,serialNumber:budgetForm.serial,reportedIssue:budgetForm.issue,description:budgetForm.description,totalAmount:Number(budgetForm.price||0),validUntil:budgetForm.validUntil||null,notes:budgetForm.notes});setBudgetForm({customerId:'',deviceType:'Celular',brand:'',model:'',color:'',serial:'',issue:'',description:'',price:'0',validUntil:'',notes:''});setShowBudgetForm(false);setNotice('Orçamento cadastrado.');await load()}catch(e){setError(e instanceof Error?e.message:'Não foi possível salvar o orçamento.')}finally{setBusy(false)}}}>
           <div className="company-form-grid">
             <label>Cliente<select required value={budgetForm.customerId} onChange={e=>setBudgetForm(v=>({...v,customerId:e.target.value}))}><option value="">Selecione um cliente</option>{customers.map(c=><option key={c.id} value={c.id}>{c.name} {c.phone?' · '+c.phone:''}</option>)}</select></label>
