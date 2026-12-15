@@ -36,20 +36,20 @@ grant select,insert,update,delete on public.company_budgets to authenticated;
 
 drop policy if exists "Company members read budgets" on public.company_budgets;
 create policy "Company members read budgets" on public.company_budgets for select to authenticated
-using (exists(select 1 from public.company_members m where m.company_id=company_budgets.company_id and m.user_id=auth.uid() and m.is_active=true));
+using (exists(select 1 from public.company_members m where m.company_id=company_budgets.company_id and m.user_id=auth.uid()));
 
 drop policy if exists "Company managers create budgets" on public.company_budgets;
 create policy "Company managers create budgets" on public.company_budgets for insert to authenticated
-with check (exists(select 1 from public.company_members m where m.company_id=company_budgets.company_id and m.user_id=auth.uid() and m.is_active=true and m.role in ('owner','admin','manager','attendant')));
+with check (exists(select 1 from public.company_members m where m.company_id=company_budgets.company_id and m.user_id=auth.uid() and m.role in ('owner','admin','manager','attendant')));
 
 drop policy if exists "Company managers update budgets" on public.company_budgets;
 create policy "Company managers update budgets" on public.company_budgets for update to authenticated
-using (exists(select 1 from public.company_members m where m.company_id=company_budgets.company_id and m.user_id=auth.uid() and m.is_active=true and m.role in ('owner','admin','manager','attendant')))
-with check (exists(select 1 from public.company_members m where m.company_id=company_budgets.company_id and m.user_id=auth.uid() and m.is_active=true and m.role in ('owner','admin','manager','attendant')));
+using (exists(select 1 from public.company_members m where m.company_id=company_budgets.company_id and m.user_id=auth.uid() and m.role in ('owner','admin','manager','attendant')))
+with check (exists(select 1 from public.company_members m where m.company_id=company_budgets.company_id and m.user_id=auth.uid() and m.role in ('owner','admin','manager','attendant')));
 
 drop policy if exists "Company managers delete budgets" on public.company_budgets;
 create policy "Company managers delete budgets" on public.company_budgets for delete to authenticated
-using (exists(select 1 from public.company_members m where m.company_id=company_budgets.company_id and m.user_id=auth.uid() and m.is_active=true and m.role in ('owner','admin','manager')));
+using (exists(select 1 from public.company_members m where m.company_id=company_budgets.company_id and m.user_id=auth.uid() and m.role in ('owner','admin','manager')));
 
 create or replace function public.convert_company_budget_to_order(p_company_id uuid,p_budget_id uuid)
 returns jsonb language plpgsql security definer set search_path=public
@@ -57,7 +57,7 @@ as $$
 declare v_budget public.company_budgets; v_order public.service_orders;
 begin
  if auth.uid() is null then raise exception 'Authentication required'; end if;
- if not exists(select 1 from public.company_members m where m.company_id=p_company_id and m.user_id=auth.uid() and m.is_active=true and m.role in ('owner','admin','manager','attendant')) then
+ if not exists(select 1 from public.company_members m where m.company_id=p_company_id and m.user_id=auth.uid() and m.role in ('owner','admin','manager','attendant')) then
    raise exception 'Você não tem permissão para converter orçamentos.';
  end if;
  select * into v_budget from public.company_budgets where id=p_budget_id and company_id=p_company_id for update;
