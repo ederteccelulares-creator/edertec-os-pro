@@ -8441,3 +8441,29 @@ html body .company-app:not(.eparts-workspace) > .company-sidebar .company-mobile
 .company-intake-checklist-grid label{display:flex;align-items:center;gap:7px;font-size:11px;line-height:1.35;cursor:pointer}
 .company-intake-checklist>small{display:block;margin-top:8px;color:var(--company-muted,#929baa);font-size:10px}
 @media(max-width:700px){.company-intake-checklist-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* Ajuste mobile da busca de cliente dentro do modal de OS */
+@media (max-width: 760px) {
+  html body .company-app:not(.eparts-workspace) .company-order-modal .company-customer-suggestions {
+    position: relative;
+    z-index: 5;
+    flex: 0 0 auto;
+    width: 100%;
+    max-height: 190px;
+    margin: 0 0 14px;
+    box-sizing: border-box;
+  }
+  html body .company-app:not(.eparts-workspace) .company-order-modal .company-inline-actions {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    width: 100%;
+    margin: 0;
+    clear: both;
+  }
+  html body .company-app:not(.eparts-workspace) .company-order-modal .company-inline-actions > button {
+    position: static;
+    width: 100%;
+    min-height: 48px;
+  }
+}
