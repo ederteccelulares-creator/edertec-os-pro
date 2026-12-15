@@ -429,7 +429,9 @@ export default function CompanyWorkspace({company,role,email,isPrimaryEmail=fals
   }
 
   async function submitOrder(event:FormEvent) {
-    event.preventDefault(); setBusy(true); setError(''); setNotice('')
+    event.preventDefault();
+    if(!editingOrder&&!orderForm.customerId){setError('Selecione um cliente cadastrado ou cadastre um novo cliente antes de salvar a OS.');return}
+    setBusy(true); setError(''); setNotice('')
     try {
       if(editingOrder) {
         await updateCompanyServiceOrder({companyId:company.id,orderId:editingOrder.id,customerId:orderForm.customerId||null,deviceType:orderForm.deviceType,deviceBrand:orderForm.brand,deviceModel:orderForm.model,deviceColor:orderForm.color,serialNumber:orderForm.serial,deviceUnlockCode:orderForm.unlockCode,reportedIssue:orderForm.issue,intakeCondition:encodeIntakeCondition(orderForm.condition,!!orderForm.checklistEnabled,orderForm.checklist||[]),includedAccessories:orderForm.accessories,priority:orderForm.priority,estimatedPrice:Number(orderForm.price||0),finalPrice:Number(orderForm.finalPrice||0),diagnosis:orderForm.diagnosis,promisedAt:orderForm.promisedAt?new Date(orderForm.promisedAt).toISOString():null})
@@ -507,7 +509,7 @@ export default function CompanyWorkspace({company,role,email,isPrimaryEmail=fals
       .some(value => String(value||'').toLocaleLowerCase('pt-BR').includes(term));
   });
   const normalizeCustomerSearch=(value:string)=>String(value||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLocaleLowerCase('pt-BR').replace(/[^a-z0-9]+/g,' ').trim();
-  const customerSearchTerms=normalizeCustomerSearch(customerSearch).split(/\\s+/).filter(Boolean);
+  const customerSearchTerms=normalizeCustomerSearch(customerSearch).split(/\s+/).filter(Boolean);
   const matchingCustomers=customerSearchTerms.length===0?[]:customers.filter(c=>{
     const searchable=normalizeCustomerSearch([c.name,c.phone,c.document].filter(Boolean).join(' '));
     return customerSearchTerms.every(term=>searchable.includes(term));
@@ -729,7 +731,7 @@ export default function CompanyWorkspace({company,role,email,isPrimaryEmail=fals
               {matchingCustomers.length>0?matchingCustomers.slice(0,50).map(c=><button type="button" className="company-secondary" key={c.id} role="option" aria-selected={orderForm.customerId===c.id} onClick={()=>{setCustomerSearch(c.name);void checkSelectedCustomerDebt(c.id)}}><b>{c.name}</b><small>{c.phone||'Sem telefone'}{c.document?' · '+c.document:''}</small></button>):<small>Nenhum cliente encontrado. Você pode cadastrá-lo aqui mesmo.</small>}
             </div>}
             {orderForm.customerId&&<div className="company-selected-customer"><b>Cliente selecionado:</b> {customers.find(c=>c.id===orderForm.customerId)?.name||'Cliente selecionado'} <button type="button" className="company-text-link" onClick={()=>{setOrderForm(current=>({...current,customerId:''}));setCustomerSearch('')}}>Trocar</button></div>}
-            {(!customerSearch.trim()||matchingCustomers.length===0)&&<div className="company-inline-actions"><button type="button" className="company-secondary company-small-action" onClick={()=>{setCustomerForm({name:customerSearch.trim(),phone:'',email:'',document:'',notes:''});setShowOrderCustomerForm(v=>!v)}}><Plus size={14}/> Cadastrar novo cliente</button></div>}
+            {(!customerSearch.trim()||matchingCustomers.length===0)&&<div className="company-inline-actions"><button type="button" className="company-text-link" onClick={()=>{setCustomerForm({name:customerSearch.trim(),phone:'',email:'',document:'',notes:''});setShowOrderCustomerForm(v=>!v)}}><Plus size={14}/> Novo cliente</button></div>}
           </div>
           {showOrderCustomerForm&&<div className="company-form company-order-customer-form" onKeyDown={event=>{if(event.key==='Enter'&&(event.target as HTMLElement).tagName!=='TEXTAREA')event.preventDefault()}}>
             <h4>Novo cliente para esta OS</h4>
