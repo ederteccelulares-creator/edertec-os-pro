@@ -23,6 +23,7 @@ import { recordCompanyServiceOrderPayment, type PaymentMethod } from '../lib/com
 import { invoiceServiceOrderDueDate, listCustomerOverdueReceivables, type OverdueReceivable } from '../lib/company-financial-entries'
 import { listCompanyBranches, listCompanyCustomers, saveCompanyCustomer, updateCompanyCustomer, type Company, type CompanyBranch, type CompanyCustomer, type CompanyRole, updateCompanyProfile } from '../lib/company-data'
 import { createCompanyServiceOrder, createCompanyServiceOrderTrackingLink, listCompanyServiceOrders, updateCompanyServiceOrder, updateCompanyServiceOrderStatus, type CompanyServiceOrder } from '../lib/company-service-orders'
+import { createCompanyBudget, listCompanyBudgets, updateCompanyBudgetStatus, convertCompanyBudgetToOrder, type CompanyBudget } from '../lib/company-budgets'
 import { downloadCompanyBackup, restoreCompanyBackup } from '../lib/company-backups'
 import { supabase } from '../lib/supabase'
 import { usePersistentDraft } from '../lib/use-persistent-draft'
@@ -30,7 +31,7 @@ import { usePersistentDraft } from '../lib/use-persistent-draft'
 type Props = { company: Company; role: CompanyRole; email: string; isPrimaryEmail?: boolean; onSignOut: () => void }
 const statusLabels: Record<string,string> = {received:'Recebido',diagnosis:'Em diagnóstico',waiting_approval:'Aguardando aprovação',approved:'Aprovado',in_repair:'Em conserto',waiting_parts:'Aguardando peça',ready:'Pronto',delivered:'Entregue',cancelled:'Cancelado',rejected:'Serviço recusado'}
 const statusFlow = ['received','diagnosis','waiting_approval','approved','waiting_parts','in_repair','ready','delivered','cancelled','rejected']
-type WorkspaceTab = 'dashboard'|'orders'|'customers'|'inventory'|'suppliers'|'purchases'|'receipts'|'partPurchases'|'phoneTransactions'|'cash'|'entries'|'expenseReport'|'accounts'|'creditCards'|'cardInvoices'|'branches'|'pos'|'posHistory'|'posReports'|'backup'|'settings'|'customerPortal'|'support'|'help'|'team'|'plans'
+type WorkspaceTab = 'dashboard'|'orders'|'budgets'|'customers'|'inventory'|'suppliers'|'purchases'|'receipts'|'partPurchases'|'phoneTransactions'|'cash'|'entries'|'expenseReport'|'accounts'|'creditCards'|'cardInvoices'|'branches'|'pos'|'posHistory'|'posReports'|'backup'|'settings'|'customerPortal'|'support'|'help'|'team'|'plans'
 const money = (n:number) => Number(n||0).toLocaleString('pt-BR',{style:'currency',currency:'BRL'})
 const intakeChecklistItems = ['Aparelho liga normalmente','Tela sem trincas','Touch funcionando','Câmeras funcionando','Áudio e microfone funcionando','Botões funcionando','Conector de carga funcionando','Wi-Fi e Bluetooth funcionando','Sem riscos ou marcas','Sem sinais de líquido / oxidação','Chip / cartão de memória recebido','Acessórios conferidos']
 const checklistMarker = '[[EDERTEC_CHECKLIST_V1:'
@@ -62,7 +63,7 @@ export default function CompanyWorkspace({company,role,email,isPrimaryEmail=fals
   const [tab,setTab] = useState<WorkspaceTab>(() => {
     try {
       const saved = window.localStorage.getItem(tabStorageKey)
-      const commonTabs: WorkspaceTab[] = role==='finance' ? financeOnlyTabs : ['dashboard','orders','customers','cash','support','help']
+      const commonTabs: WorkspaceTab[] = role==='finance' ? financeOnlyTabs : ['dashboard','orders','budgets','customers','cash','support','help']
       const managerTabs: WorkspaceTab[] = ['inventory','suppliers','purchases','receipts','partPurchases','phoneTransactions','cash','pos','posHistory','posReports','customerPortal','entries','expenseReport','accounts','creditCards','cardInvoices','branches']
       const adminTabs: WorkspaceTab[] = ['backup','settings','team','plans']
       const allowedTabs = [...commonTabs, ...(['owner','admin','manager'].includes(role) ? managerTabs : []), ...(['owner','admin'].includes(role) ? adminTabs : [])]
@@ -120,6 +121,9 @@ export default function CompanyWorkspace({company,role,email,isPrimaryEmail=fals
   const [branchId,setBranchId] = usePersistentDraft(`edertec-draft:${company.id}:selected-branch`,'')
   const [customers,setCustomers] = useState<CompanyCustomer[]>([])
   const [orders,setOrders] = useState<CompanyServiceOrder[]>([])
+  const [budgets,setBudgets] = useState<CompanyBudget[]>([])
+  const [showBudgetForm,setShowBudgetForm] = useState(false)
+  const [budgetForm,setBudgetForm] = useState({customerId:'',deviceType:'Celular',brand:'',model:'',color:'',serial:'',issue:'',description:'',price:'0',validUntil:'',notes:''})
   const [loading,setLoading] = useState(true)
   const [busy,setBusy] = useState(false)
   const [backupBusy,setBackupBusy] = useState(false)
@@ -189,9 +193,9 @@ export default function CompanyWorkspace({company,role,email,isPrimaryEmail=fals
         setBranchFinancialBalances(balancesByUnit)
       }
       if(role!=='finance'){
-        const [c,o]=await Promise.all([listCompanyCustomers(company.id),listCompanyServiceOrders({companyId:company.id,branchId:branchId||null,limit:250})])
-        setCustomers(c); setOrders(o)
-      } else {setCustomers([]);setOrders([])}
+        const [c,o,q]=await Promise.all([listCompanyCustomers(company.id),listCompanyServiceOrders({companyId:company.id,branchId:branchId||null,limit:250}),listCompanyBudgets(company.id,branchId||null)])
+        setCustomers(c); setOrders(o); setBudgets(q)
+      } else {setCustomers([]);setOrders([]);setBudgets([])}
     } catch(e) { setError(e instanceof Error?e.message:'Erro ao carregar dados.') }
     finally { setLoading(false) }
   },[company.id,branchId,role])
@@ -573,6 +577,7 @@ export default function CompanyWorkspace({company,role,email,isPrimaryEmail=fals
         <div className="company-nav-section">
           <span className="company-nav-section-label">GESTÃO</span>
           <button className={tab==='orders'?'active':''} onClick={()=>navigate('orders')}><ClipboardList size={18}/> Ordens de serviço</button>
+          <button className={tab==='budgets'?'active':''} onClick={()=>navigate('budgets')}><Receipt size={18}/> Orçamentos</button>
           {canManage&&<button className={tab==='pos'?'active':''} onClick={()=>navigate('pos')}><ShoppingCart size={18}/> PDV / Vendas</button>}
           {canManage&&<button className={tab==='posHistory'?'active':''} onClick={()=>navigate('posHistory')}><Receipt size={18}/> Histórico de vendas</button>}
           {canManage&&<button className={tab==='posReports'?'active':''} onClick={()=>navigate('posReports')}><LayoutDashboard size={18}/> Relatórios do PDV</button>}
@@ -717,6 +722,33 @@ export default function CompanyWorkspace({company,role,email,isPrimaryEmail=fals
         <small className="company-branch-balance-note">Saldo calculado pelas contas bancárias ativas vinculadas a cada unidade.</small>
       </section>}
       {error&&<div className="company-error-banner">{error}</div>}{notice&&<div className="company-notice-banner">{notice}</div>}
+      {tab==='budgets'&&<section className="company-panel">
+        <div className="company-panel-head"><div><b>Orçamentos</b><small>{budgets.length} orçamento(s) · aprove e transforme em ordem de serviço</small></div><button className="company-primary" onClick={()=>setShowBudgetForm(v=>!v)}><Plus size={16}/> Novo orçamento</button></div>
+        {showBudgetForm&&<form className="company-form" onSubmit={async event=>{event.preventDefault();setBusy(true);setError('');setNotice('');try{await createCompanyBudget({companyId:company.id,branchId:branchId||null,customerId:budgetForm.customerId,deviceType:budgetForm.deviceType,deviceBrand:budgetForm.brand,deviceModel:budgetForm.model,deviceColor:budgetForm.color,serialNumber:budgetForm.serial,reportedIssue:budgetForm.issue,description:budgetForm.description,totalAmount:Number(budgetForm.price||0),validUntil:budgetForm.validUntil||null,notes:budgetForm.notes});setBudgetForm({customerId:'',deviceType:'Celular',brand:'',model:'',color:'',serial:'',issue:'',description:'',price:'0',validUntil:'',notes:''});setShowBudgetForm(false);setNotice('Orçamento cadastrado.');await load()}catch(e){setError(e instanceof Error?e.message:'Não foi possível salvar o orçamento.')}finally{setBusy(false)}}}>
+          <div className="company-form-grid">
+            <label>Cliente<select required value={budgetForm.customerId} onChange={e=>setBudgetForm(v=>({...v,customerId:e.target.value}))}><option value="">Selecione um cliente</option>{customers.map(c=><option key={c.id} value={c.id}>{c.name} {c.phone?' · '+c.phone:''}</option>)}</select></label>
+            <label>Tipo de aparelho<input value={budgetForm.deviceType} onChange={e=>setBudgetForm(v=>({...v,deviceType:e.target.value}))}/></label>
+            <label>Marca<input value={budgetForm.brand} onChange={e=>setBudgetForm(v=>({...v,brand:e.target.value}))}/></label>
+            <label>Modelo<input value={budgetForm.model} onChange={e=>setBudgetForm(v=>({...v,model:e.target.value}))}/></label>
+            <label>Cor<input value={budgetForm.color} onChange={e=>setBudgetForm(v=>({...v,color:e.target.value}))}/></label>
+            <label>IMEI / Série<input value={budgetForm.serial} onChange={e=>setBudgetForm(v=>({...v,serial:e.target.value}))}/></label>
+            <label>Valor total (R$)<input required type="number" min="0" step="0.01" value={budgetForm.price} onChange={e=>setBudgetForm(v=>({...v,price:e.target.value}))}/></label>
+            <label>Validade<input type="date" value={budgetForm.validUntil} onChange={e=>setBudgetForm(v=>({...v,validUntil:e.target.value}))}/></label>
+          </div>
+          <label>Serviço / defeito informado<input required value={budgetForm.issue} onChange={e=>setBudgetForm(v=>({...v,issue:e.target.value}))} placeholder="Ex.: troca de tela"/></label>
+          <label>Descrição do orçamento<textarea value={budgetForm.description} onChange={e=>setBudgetForm(v=>({...v,description:e.target.value}))} rows={3}/></label>
+          <label>Observações<textarea value={budgetForm.notes} onChange={e=>setBudgetForm(v=>({...v,notes:e.target.value}))} rows={2}/></label>
+          <div className="company-form-actions"><button type="button" className="company-secondary" onClick={()=>setShowBudgetForm(false)}>Cancelar</button><button className="company-primary" disabled={busy}><Plus size={15}/> Salvar orçamento</button></div>
+        </form>}
+        {budgets.length===0?<p>Nenhum orçamento cadastrado.</p>:<div className="company-table-wrap"><table className="company-table"><thead><tr><th>Nº</th><th>Cliente</th><th>Aparelho / serviço</th><th>Valor</th><th>Situação</th><th>Ações</th></tr></thead><tbody>
+          {budgets.map(b=><tr key={b.id}><td>#{b.budget_number}</td><td>{b.customers?.name||'Cliente'}</td><td>{[b.device_brand,b.device_model].filter(Boolean).join(' ')}<small>{b.reported_issue}</small></td><td>{money(Number(b.total_amount))}</td><td>{({pending:'Pendente',sent:'Enviado',approved:'Aprovado',declined:'Recusado',converted:'Convertido em OS'} as Record<string,string>)[b.status]}</td><td><div className="company-inline-actions">
+            {b.status!=='converted'&&b.status!=='declined'&&<><button className="company-secondary" disabled={busy} onClick={async()=>{setBusy(true);try{await updateCompanyBudgetStatus(company.id,b.id,'sent');await load()}catch(e){setError(e instanceof Error?e.message:'Falha ao atualizar orçamento.')}finally{setBusy(false)}}}>Marcar enviado</button><button className="company-secondary" disabled={busy} onClick={async()=>{setBusy(true);try{await updateCompanyBudgetStatus(company.id,b.id,'approved');setNotice('Orçamento marcado como aprovado.');await load()}catch(e){setError(e instanceof Error?e.message:'Falha ao aprovar orçamento.')}finally{setBusy(false)}}}>Aprovar</button></>}
+            {b.status!=='converted'&&b.status!=='declined'&&<button className="company-secondary" disabled={busy} onClick={async()=>{setBusy(true);try{await updateCompanyBudgetStatus(company.id,b.id,'declined');await load()}catch(e){setError(e instanceof Error?e.message:'Falha ao recusar orçamento.')}finally{setBusy(false)}}}>Recusar</button>}
+            {b.status==='approved'&&<button className="company-primary" disabled={busy} onClick={async()=>{if(!window.confirm('Transformar o orçamento #'+b.budget_number+' em uma nova OS?'))return;setBusy(true);try{const result=await convertCompanyBudgetToOrder(company.id,b.id);setNotice('Orçamento convertido na OS #'+result.order_number+'.');await load()}catch(e){setError(e instanceof Error?e.message:'Não foi possível converter o orçamento.')}finally{setBusy(false)}}}>Transformar em OS</button>}
+            {b.status==='converted'&&<small>OS vinculada: {b.converted_service_order_id?.slice(0,8)||'sim'}</small>}
+          </div></td></tr>)}
+        </tbody></table></div>}
+      </section>}
       {tab==='orders'&&<section className="company-panel">
         <div className="company-panel-head"><div><b>Ordens de Serviço</b><small>Gerenciar ordens de reparo</small></div><button className="company-primary" onClick={()=>setShowOrder(v=>!v)}><Plus size={16}/> Nova OS</button></div>
         <div className="company-order-categories" role="group" aria-label="Filtrar ordens por categoria">
