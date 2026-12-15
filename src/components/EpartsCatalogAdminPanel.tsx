@@ -433,11 +433,19 @@ export default function EpartsCatalogAdminPanel({companyId,companyName='EPARTS',
       if(promotionStartsAt&&promotionEndsAt&&new Date(promotionEndsAt)<=new Date(promotionStartsAt)){setError('O fim da promoção deve ser posterior ao início.');return}
       const payload={name:productForm.name.trim(),sku:productForm.sku.trim()||null,barcode:productForm.barcode.trim()||null,description:productForm.description.trim()||null,image_url:savedImageUrl,category_id:productForm.categoryId||null,brand_id:productForm.brandId||null,supplier_id:productForm.supplierId||null,cost_price:cost,sale_price:price,promotion_price:promotionPrice,promotion_starts_at:promotionStartsAt,promotion_ends_at:promotionEndsAt,stock_quantity:stock,minimum_stock:minimumStock,show_in_catalog:productForm.showInCatalog}
       const result=editingProductId
-        ?await supabase.from('eparts_products').update(payload).eq('company_id',companyId).eq('id',editingProductId)
-        :await supabase.from('eparts_products').insert({company_id:companyId,...payload,is_active:true})
+        ?await supabase.from('eparts_products').update(payload).eq('company_id',companyId).eq('id',editingProductId).select('id').maybeSingle()
+        :await supabase.from('eparts_products').insert({company_id:companyId,...payload,is_active:true}).select('id').single()
       if(result.error)throw result.error
+      if(!result.data?.id)throw new Error('O produto não foi atualizado. Confira se ele ainda pertence a esta empresa e se sua conta tem permissão de edição.')
       setProductForm({name:'',sku:'',barcode:'',description:'',imageUrl:'',categoryId:'',brandId:'',supplierId:'',costPrice:'0',salePrice:'0',promotionPrice:'',promotionStartsAt:'',promotionEndsAt:'',stock:'0',minimumStock:'0',showInCatalog:true});setEditingProductId(null);setShowForm(false);setNotice(editingProductId?'Produto atualizado com sucesso.':'Produto cadastrado no Eparts.');await load()
-    }catch(e){setError(e instanceof Error?e.message:'Falha ao cadastrar produto.')}
+    }catch(e){
+      const failure=e as {message?:unknown;details?:unknown;hint?:unknown;code?:unknown}
+      const message=typeof failure?.message==='string'?failure.message:'Falha ao salvar o produto.'
+      const details=typeof failure?.details==='string'&&failure.details.trim()?failure.details:null
+      const hint=typeof failure?.hint==='string'&&failure.hint.trim()?failure.hint:null
+      const code=typeof failure?.code==='string'&&failure.code.trim()?' (código '+failure.code+')':''
+      setError([message,details,hint].filter(Boolean).join(' · ')+code)
+    }
     finally{setBusy(false)}
   }
   async function updatePaymentRequest(request:SupplierPaymentRequest,status:'approved'|'rejected'){
