@@ -131,9 +131,23 @@ export default function EpartsSupplierPortal(){
   async function logout(){await supplierSupabase?.auth.signOut();setSession(null);setSupplier(null)}
   async function openPayoutProof(path:string){
     if(!supplierSupabase)return
-    const {data,error}=await supplierSupabase.storage.from('eparts-supplier-payout-proofs').createSignedUrl(path,300)
-    if(error){setError('Não foi possível abrir o comprovante: '+error.message);return}
-    window.open(data.signedUrl,'_blank','noopener,noreferrer')
+    // Abrir a aba de forma síncrona no clique evita bloqueio de pop-up após a chamada assíncrona.
+    const preview=window.open('about:blank','_blank')
+    setError('')
+    try{
+      const {data,error}=await supplierSupabase.storage.from('eparts-supplier-payout-proofs').createSignedUrl(path,300)
+      if(error)throw error
+      if(preview){
+        preview.opener=null
+        preview.location.href=data.signedUrl
+      }else{
+        // Em navegadores móveis que bloqueiam novas abas, abre o comprovante na própria aba.
+        window.location.assign(data.signedUrl)
+      }
+    }catch(e){
+      preview?.close()
+      setError('Não foi possível abrir o comprovante. Verifique sua conexão e tente novamente. '+(e instanceof Error?e.message:''))
+    }
   }
 
   async function requestPayment(event:FormEvent){
