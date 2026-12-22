@@ -113,13 +113,6 @@ export default function EpartsSupplierPortal(){
   useEffect(()=>{
     if(!supplierSupabase){setLoading(false);setError('Conexão com o banco não configurada.');return}
     let alive=true
-    // Watchdog: nunca deixar o portal preso indefinidamente no estado de carregamento
-    const loadingWatchdog=window.setTimeout(()=>{
-      if(alive){
-        setLoading(false)
-        setError(current=>current||'O painel demorou mais que o esperado para responder. Verifique a conexão e tente atualizar. Se persistir, saia e entre novamente.')
-      }
-    },20000)
     supplierSupabase.auth.getSession()
       .then(({data})=>{
         if(!alive)return
@@ -138,8 +131,17 @@ export default function EpartsSupplierPortal(){
       if(next)window.setTimeout(()=>{if(alive)void loadSupplier(next.user.id)},0)
       else{setProducts([]);setItems([]);setSales([]);setPayouts([]);setStockMovements([]);setLoading(false)}
     })
-    return()=>{alive=false;window.clearTimeout(loadingWatchdog);subscription.unsubscribe()}
+    return()=>{alive=false;subscription.unsubscribe()}
   },[])
+
+  useEffect(()=>{
+    if(!loading)return
+    const watchdog=window.setTimeout(()=>{
+      setLoading(false)
+      setError(current=>current||'O painel demorou mais que o esperado para responder. Verifique a conexão e tente atualizar. Se persistir, saia e entre novamente.')
+    },20000)
+    return()=>window.clearTimeout(watchdog)
+  },[loading])
 
   useEffect(()=>{
     const client=supplierSupabase
