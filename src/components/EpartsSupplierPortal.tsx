@@ -503,6 +503,7 @@ export default function EpartsSupplierPortal(){
           <div className="ep-supplier-stat"><span>Valor vendido</span><strong>{money(gross)}</strong></div>
           <div className="ep-supplier-stat ep-highlight"><span>Comissão EPARTS ({commissionRate.toLocaleString('pt-BR',{maximumFractionDigits:2})}%)</span><strong>{money(epartsCommission)}</strong></div>
           <div className="ep-supplier-stat ep-positive"><span>Seu valor após comissão</span><strong>{money(supplierTotal)}</strong></div>
+          <div className="ep-supplier-stat ep-positive"><span>Total já repassado</span><strong>{money(paidAllTime)}</strong></div>
           <div className="ep-supplier-stat ep-highlight" style={{gridColumn:"1 / -1"}}><span>Valor pendente a receber</span><strong>{money(pending)}</strong></div>
         </div>
         <style>{`
